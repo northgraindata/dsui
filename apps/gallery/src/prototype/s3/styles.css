@@ -446,33 +446,6 @@
 .s3-hex {
   padding: 12px !important;
 }
-.s3-markdown {
-  color: var(--color-secondary);
-  font-size: 13px;
-  line-height: 1.65;
-}
-.s3-markdown h2 {
-  margin: 0 0 8px;
-  color: var(--color-primary);
-  font-size: 19px;
-}
-.s3-markdown h3 {
-  margin: 16px 0 6px;
-  color: var(--color-primary);
-  font-size: 14px;
-}
-.s3-markdown p,
-.s3-markdown ul {
-  margin: 0 0 10px;
-}
-.s3-markdown pre {
-  margin: 0 0 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--color-canvas);
-  font-size: 12px;
-  overflow: auto;
-}
 .s3-image {
   display: grid;
   flex: 1;
@@ -901,10 +874,6 @@
   }
 }
 
-.s3-markdown ul {
-  padding-left: 20px;
-  list-style: disc;
-}
 /* A long link or name must not widen the dialog past its window. */
 .s3-modal {
   grid-template-columns: minmax(0, 1fr);

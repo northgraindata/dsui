@@ -1,12 +1,10 @@
 import { Tooltip } from "@northgraindata/dsui-ui";
-import type { ComponentProps, CSSProperties } from "react";
-import {
-  kindKey,
-  kindStyle,
-} from "../../../../../packages/adapter-dagster/src/components/kinds";
+import type { ComponentProps } from "react";
+import { Art, type ArtName } from "../shared/art";
 import { Glyph } from "../shared/glyphs";
+import { KindMark, kindLabel } from "../shared/kind";
+import { stamp } from "../shared/time";
 import { go, Header as PageHeader } from "../shared/ui";
-import { Art, type ArtName } from "./art";
 import {
   type AssetNow,
   assetStates,
@@ -15,7 +13,6 @@ import {
 } from "./catalog";
 import { type Launcher, type Run, runTitle } from "./runs";
 import { type BackfillStatus, backfillStates, runStates } from "./states";
-import { stamp } from "./time";
 
 export function Header({
   art,
@@ -59,44 +56,6 @@ export function BackfillPill({ status }: { status: BackfillStatus }) {
   const [label, tone] = backfillStates[status];
   return <Pill tone={tone} label={label} />;
 }
-
-/** The technology's own icon from Dagster's set, or a plain mark. */
-export function KindMark({ kind, size = 16 }: { kind: string; size?: number }) {
-  const style = kindStyle(kind);
-  return (
-    <span
-      className="dx-kind"
-      style={
-        {
-          "--kind": style.color ?? "var(--color-text-faint)",
-          width: size,
-          height: size,
-        } as CSSProperties
-      }
-      title={kindLabel(kind)}
-      role="img"
-      aria-label={kindLabel(kind)}
-    >
-      {style.icon ? (
-        <i
-          data-mono={style.mono || undefined}
-          style={
-            style.mono
-              ? { maskImage: `url("${style.icon}")` }
-              : { backgroundImage: `url("${style.icon}")` }
-          }
-        />
-      ) : (
-        <Glyph name="plug" size={size - 3} />
-      )}
-    </span>
-  );
-}
-
-/** Names Dagster has no icon or label for, written as their owners do. */
-const names: Record<string, string> = { hubspot: "HubSpot" };
-export const kindLabel = (kind: string) => names[kind] ?? kindStyle(kind).label;
-export { kindKey };
 
 export function Kinds({ kinds }: { kinds: readonly string[] }) {
   return (
@@ -235,3 +194,5 @@ export function LaunchedBy({ by }: { by: Launcher }) {
 
 export const runLabel = (run: Run) =>
   `${runTitle(run)}${run.partition ? ` · ${run.partition}` : ""}`;
+
+export { KindMark, kindLabel };

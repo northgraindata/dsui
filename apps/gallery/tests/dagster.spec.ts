@@ -62,20 +62,18 @@ test("lineage opens a group, explains a failure and narrows by query", async ({
   await expect(panel).toContainText("invalid identifier");
 
   // The picked asset is outside this query, so nothing may stay dimmed by it.
-  const query = view.getByLabel("Asset selection");
+  const query = view.getByLabel("Selection", { exact: true });
   await query.fill("+churn_scores");
-  await expect(view.locator(".dx-count")).toContainText("of 141 assets");
+  await expect(view.locator(".gx-count")).toContainText("of 141 assets");
   await expect(panel).toHaveCount(0);
   // A card that lands under a resting pointer is hovered, which dims others.
   await page.mouse.move(0, 0);
-  await expect(view.locator('.dx-world [data-dim="true"]')).toHaveCount(0);
+  await expect(view.locator('.gx-world [data-dim="true"]')).toHaveCount(0);
 
   await query.fill("nothing_like_this");
-  await expect(view.locator(".dx-canvas-empty")).toContainText(
-    "No asset matches",
-  );
+  await expect(view.locator(".gx-empty")).toContainText("Nothing matches");
   await view.getByRole("button", { name: "Show all assets" }).click();
-  await expect(view.locator(".dx-count")).toHaveText("141 assets");
+  await expect(view.locator(".gx-count")).toHaveText("141 assets");
 });
 
 test("a failed run points at its step and filters the events to it", async ({

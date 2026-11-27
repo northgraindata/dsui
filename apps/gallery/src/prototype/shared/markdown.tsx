@@ -1,24 +1,36 @@
-/** Enough Markdown for a README: headings, lists, code, bold. No raw HTML. */
-export function Markdown({ text }: { text: string }) {
+// biome-ignore-all lint/suspicious/noArrayIndexKey: the text never reorders
+import type { ReactNode } from "react";
+/** Enough Markdown for a README or a doc block: headings, lists, code, bold. No raw HTML. */
+export function Markdown({
+  text,
+  code,
+}: {
+  text: string;
+  /** Draws a name in backticks, such as a link to what it names. */
+  code?: (name: string) => ReactNode;
+}) {
   const inline = (line: string) =>
-    line.split(/(\*\*[^*]+\*\*)/).map((part, index) =>
-      // biome-ignore lint/suspicious/noArrayIndexKey: fixed text
-      part.startsWith("**") ? (
-        // biome-ignore lint/suspicious/noArrayIndexKey: fixed text
-        <strong key={index}>{part.slice(2, -2)}</strong>
-      ) : (
-        part
-      ),
-    );
+    line.split(/(\*\*[^*]+\*\*|`[^`\n]+`)/).map((part, index) => {
+      if (part.startsWith("**"))
+        return <strong key={index}>{part.slice(2, -2)}</strong>;
+      if (part.startsWith("`")) {
+        const name = part.slice(1, -1);
+        const drawn = code?.(name);
+        return drawn ? (
+          <span key={index}>{drawn}</span>
+        ) : (
+          <code key={index}>{name}</code>
+        );
+      }
+      return part;
+    });
   const blocks = text.split(/```/);
   return (
-    <div className="s3-markdown">
+    <div className="ax-markdown">
       {blocks.map((block, index) =>
         index % 2 ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed text
           <pre key={index}>{block.trim()}</pre>
         ) : (
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed text
           <div key={index}>
             {block
               .trim()

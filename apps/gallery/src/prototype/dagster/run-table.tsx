@@ -1,4 +1,5 @@
 /* One table of runs, for the Runs page and for a job's or a backfill's runs. */
+
 import { Button, notify } from "@northgraindata/dsui-ui";
 import { useState } from "react";
 import {
@@ -11,11 +12,12 @@ import {
   usePages,
   useRemembered,
 } from "../shared/list";
+import { Row, RowControls } from "../shared/row";
+import { hms, NOW, stampSeconds } from "../shared/time";
 import { Act, go, IconButton, Panel } from "../shared/ui";
 import { Dot, LaunchedBy, runPath } from "./parts";
 import { duration, isActive, type Run, runTitle } from "./runs";
 import { runStates } from "./states";
-import { hms, NOW, stampSeconds } from "./time";
 
 const buckets = {
   all: () => true,
@@ -205,19 +207,10 @@ export function RunTable({
           {visible.map((run) => {
             const [label, tone] = runStates[run.status];
             return (
-              // biome-ignore lint/a11y/useSemanticElements: the row holds buttons
-              <div
-                className="ax-tr"
-                role="link"
-                tabIndex={0}
+              <Row
                 key={run.id}
-                aria-label={`Run ${run.id}, ${label}`}
-                onClick={() => go(runPath(run.id))}
-                onKeyDown={(event) =>
-                  event.key === "Enter" &&
-                  event.target === event.currentTarget &&
-                  go(runPath(run.id))
-                }
+                to={runPath(run.id)}
+                label={`Run ${run.id}, ${label}`}
               >
                 <input
                   type="checkbox"
@@ -267,12 +260,7 @@ export function RunTable({
                     "—"
                   )}
                 </span>
-                {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops the row from opening */}
-                {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops the row from opening */}
-                <span
-                  className="ax-row-actions"
-                  onClick={(event) => event.stopPropagation()}
-                >
+                <RowControls>
                   {isActive(run) ? (
                     <Act
                       iconOnly
@@ -294,8 +282,8 @@ export function RunTable({
                       }
                     />
                   )}
-                </span>
-              </div>
+                </RowControls>
+              </Row>
             );
           })}
         </div>

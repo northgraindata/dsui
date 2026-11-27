@@ -1,4 +1,5 @@
 /* The asset catalog. */
+
 import { Button } from "@northgraindata/dsui-ui";
 import { useState } from "react";
 import { Glyph } from "../shared/glyphs";
@@ -12,6 +13,8 @@ import {
   usePages,
   useRemembered,
 } from "../shared/list";
+import { Row, RowControls } from "../shared/row";
+import { stamp } from "../shared/time";
 import { go, IconButton, Panel } from "../shared/ui";
 import {
   type AssetNow,
@@ -31,7 +34,6 @@ import {
   kindLabel,
   PartitionBar,
 } from "./parts";
-import { stamp } from "./time";
 
 const views = {
   all: () => true,
@@ -188,19 +190,10 @@ export function Assets({ query }: { query: URLSearchParams }) {
             const partitions = partitionsOf(item.def.key);
             const [label, tone] = assetStates[item.state];
             return (
-              // biome-ignore lint/a11y/useSemanticElements: the row holds buttons
-              <div
-                className="ax-tr"
-                role="link"
-                tabIndex={0}
+              <Row
                 key={item.def.key}
-                aria-label={`${item.def.name}, ${label}`}
-                onClick={() => go(assetPath(item.def.key))}
-                onKeyDown={(event) =>
-                  event.key === "Enter" &&
-                  event.target === event.currentTarget &&
-                  go(assetPath(item.def.key))
-                }
+                to={assetPath(item.def.key)}
+                label={`${item.def.name}, ${label}`}
               >
                 <input
                   type="checkbox"
@@ -246,12 +239,7 @@ export function Assets({ query }: { query: URLSearchParams }) {
                 ) : (
                   <span className="ax-muted">—</span>
                 )}
-                {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops the row from opening */}
-                {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops the row from opening */}
-                <span
-                  className="ax-row-actions"
-                  onClick={(event) => event.stopPropagation()}
-                >
+                <RowControls>
                   <IconButton
                     icon="bolt"
                     label={`Materialize ${item.def.name}`}
@@ -262,8 +250,8 @@ export function Assets({ query }: { query: URLSearchParams }) {
                     label={`Show ${item.def.name} in lineage`}
                     onClick={() => go(`/lineage?focus=${item.def.key}`)}
                   />
-                </span>
-              </div>
+                </RowControls>
+              </Row>
             );
           })}
         </div>

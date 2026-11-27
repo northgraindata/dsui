@@ -4,7 +4,14 @@ import { createRoot } from "react-dom/client";
 import { loadManifest, type ManifestAdapter } from "../data";
 import { Toolbar } from "../toolbar";
 import { pageOnlyUrl, resolveUrl } from "../urls";
-import { DesignSwitch, FailureSwitch, useDesign } from "./design-switch";
+import {
+  ClickHouseWritesSwitch,
+  DbtModeSwitch,
+  DesignSwitch,
+  FailureSwitch,
+  ShaperAccessSwitch,
+  useDesign,
+} from "./design-switch";
 import { Redesign } from "./embedded";
 import { redesignFor } from "./redesigns";
 
@@ -58,8 +65,25 @@ function Controls({ scenario }: { scenario: Scenario }) {
         ) : null}
         {redesign &&
         design === "new" &&
-        /^\/services\/(airflow|dagster)(\/|$)/.test(pathname) ? (
+        /^\/services\/(airflow|clickhouse|dagster|dbt|shaper)(\/|$)/.test(
+          pathname,
+        ) ? (
           <FailureSwitch />
+        ) : null}
+        {redesign &&
+        design === "new" &&
+        pathname.startsWith("/services/dbt") ? (
+          <DbtModeSwitch />
+        ) : null}
+        {redesign &&
+        design === "new" &&
+        pathname.startsWith("/services/clickhouse") ? (
+          <ClickHouseWritesSwitch />
+        ) : null}
+        {redesign &&
+        design === "new" &&
+        pathname.startsWith("/services/shaper") ? (
+          <ShaperAccessSwitch />
         ) : null}
         {target ? <a href={target}>Without shell</a> : null}
       </Toolbar>

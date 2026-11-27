@@ -1,7 +1,8 @@
 import "../shared/base.css";
 import "./styles.css";
-import { go } from "../shared/ui";
-import { Art, type ArtName } from "./art";
+import { Art, type ArtName } from "../shared/art";
+import { Nav, type NavGroup } from "../shared/sidenav";
+import { NOW } from "../shared/time";
 import { AssetPage } from "./asset";
 import { Assets } from "./assets";
 import { Automation, InstigatorPage } from "./automation";
@@ -15,13 +16,12 @@ import { backfillById, instigatorByName, locations, tickFailing } from "./ops";
 import { RunPage } from "./run";
 import { runById, runs } from "./runs";
 import { BackfillPage, Runs } from "./runs-pages";
-import { NOW } from "./time";
 
 function LineagePage({ query }: { query: URLSearchParams }) {
   const focus = query.get("focus") ?? undefined;
   const asset = focus ? assetNow.get(focus) : undefined;
   return (
-    <div className="dx-lineage-page">
+    <div className="gx-page">
       <h1 className="dx-hidden">Lineage</h1>
       <Lineage
         key={focus ?? ""}
@@ -77,15 +77,6 @@ export function Page({ path }: { path: string }) {
   return <Home />;
 }
 
-interface Item {
-  label: string;
-  art: ArtName;
-  path: string;
-  /** Also current on pages under these. */
-  owns?: string[];
-  count?: number;
-}
-
 const failedToday = new Set(
   runs
     .filter(
@@ -96,16 +87,16 @@ const failedToday = new Set(
     .map((run) => run.job),
 ).size;
 
-const navigation: { group?: string; items: Item[] }[] = [
-  {
-    items: [{ label: "Overview", art: "home", path: "/" }],
-  },
+const art = (name: ArtName) => <Art name={name} size={28} />;
+
+const navigation: NavGroup[] = [
+  { items: [{ label: "Overview", art: art("home"), path: "/" }] },
   {
     group: "Monitor",
     items: [
       {
         label: "Runs",
-        art: "runs",
+        art: art("runs"),
         path: "/runs",
         owns: ["/backfills"],
         count: failedToday,
@@ -115,9 +106,9 @@ const navigation: { group?: string; items: Item[] }[] = [
   {
     group: "Catalog",
     items: [
-      { label: "Lineage", art: "lineage", path: "/lineage" },
-      { label: "Assets", art: "assets", path: "/assets" },
-      { label: "Jobs", art: "jobs", path: "/jobs" },
+      { label: "Lineage", art: art("lineage"), path: "/lineage" },
+      { label: "Assets", art: art("assets"), path: "/assets" },
+      { label: "Jobs", art: art("jobs"), path: "/jobs" },
     ],
   },
   {
@@ -125,13 +116,13 @@ const navigation: { group?: string; items: Item[] }[] = [
     items: [
       {
         label: "Automation",
-        art: "automation",
+        art: art("automation"),
         path: "/automation",
         count: tickFailing().length,
       },
       {
         label: "Deployment",
-        art: "deployment",
+        art: art("deployment"),
         path: "/deployment",
         count: locations.filter((item) => !item.loaded).length,
       },
@@ -140,34 +131,5 @@ const navigation: { group?: string; items: Item[] }[] = [
 ];
 
 export function SideNav({ path }: { path: string }) {
-  const pathname = path.split("?")[0] ?? "/";
-  const within = (item: Item) =>
-    item.path === "/"
-      ? pathname === "/"
-      : [item.path, ...(item.owns ?? [])].some(
-          (target) => pathname === target || pathname.startsWith(`${target}/`),
-        );
-  return (
-    <nav>
-      {navigation.map((section) => (
-        <div key={section.group ?? "top"}>
-          {section.group ? <p>{section.group}</p> : null}
-          {section.items.map((item) => (
-            <button
-              type="button"
-              key={item.path}
-              className="ax-nav"
-              title={item.label}
-              aria-current={within(item) ? "page" : undefined}
-              onClick={() => go(item.path)}
-            >
-              <Art name={item.art} size={28} />
-              <span>{item.label}</span>
-              {item.count ? <b data-alert="true">{item.count}</b> : null}
-            </button>
-          ))}
-        </div>
-      ))}
-    </nav>
-  );
+  return <Nav path={path} groups={navigation} />;
 }

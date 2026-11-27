@@ -39,6 +39,9 @@ const glyphs = {
   dbt: "M5 5l14 14M19 5 5 19M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   http: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
   bucket: "M4 6h16l-2 14H6zM4 6c0-3 16-3 16 0",
+  layers: "m12 4 9 5-9 5-9-5zM4 14l8 4.5 8-4.5",
+  table: "M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9",
+  view: "M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6zM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z",
 };
 export type GlyphName = keyof typeof glyphs;
 

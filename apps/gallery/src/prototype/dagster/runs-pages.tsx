@@ -1,4 +1,5 @@
 /* Runs and backfills. */
+
 import { useState } from "react";
 import {
   Choice,
@@ -8,6 +9,8 @@ import {
   usePages,
   useRemembered,
 } from "../shared/list";
+import { Row, RowControls } from "../shared/row";
+import { NOW, stamp } from "../shared/time";
 import { Act, go, Panel, Tabs } from "../shared/ui";
 import { partitionsOf } from "./catalog";
 import { assetByKey } from "./graph";
@@ -16,7 +19,6 @@ import { assetPath, BackfillPill, Dot, Header } from "./parts";
 import { RunTable } from "./run-table";
 import { runs } from "./runs";
 import { backfillStates } from "./states";
-import { NOW, stamp } from "./time";
 
 const name = (key: string) => assetByKey.get(key)?.name ?? key;
 
@@ -155,19 +157,7 @@ function Backfills() {
             <span />
           </div>
           {visible.map((item) => (
-            // biome-ignore lint/a11y/useSemanticElements: the row holds buttons
-            <div
-              className="ax-tr"
-              role="link"
-              tabIndex={0}
-              key={item.id}
-              onClick={() => go(`/backfills/${item.id}`)}
-              onKeyDown={(event) =>
-                event.key === "Enter" &&
-                event.target === event.currentTarget &&
-                go(`/backfills/${item.id}`)
-              }
-            >
+            <Row key={item.id} to={`/backfills/${item.id}`}>
               <Dot
                 tone={backfillStates[item.status][1]}
                 label={backfillStates[item.status][0]}
@@ -189,15 +179,10 @@ function Backfills() {
                 <span>{stamp(item.created)}</span>
                 <small>{item.by}</small>
               </span>
-              {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops the row from opening */}
-              {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops the row from opening */}
-              <span
-                className="ax-row-actions"
-                onClick={(event) => event.stopPropagation()}
-              >
+              <RowControls>
                 <BackfillActions item={item} iconOnly />
-              </span>
-            </div>
+              </RowControls>
+            </Row>
           ))}
         </div>
         {rows.length ? (

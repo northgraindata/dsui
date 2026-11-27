@@ -2,8 +2,8 @@
 import { Button } from "@northgraindata/dsui-ui";
 import { useState } from "react";
 import { Glyph } from "../shared/glyphs";
-import { Segments } from "../shared/list";
-import { useTip } from "../shared/tip";
+import { Plot, type Series } from "../shared/plot";
+import { hms, stamp, stampSeconds } from "../shared/time";
 import { Act, go, Panel, Tabs } from "../shared/ui";
 import {
   type AssetNow,
@@ -29,85 +29,31 @@ import {
   runPath,
 } from "./parts";
 import { checkStates } from "./states";
-import { hms, stamp, stampSeconds } from "./time";
 
-const plots = {
-  rows: [
-    "Rows",
-    (item: Materialization) => item.rows,
-    (value: number) => value.toLocaleString("en"),
-  ],
-  seconds: [
-    "Step duration",
-    (item: Materialization) => item.seconds,
-    (value: number) => hms(value),
-  ],
-} as const;
+const series = [
+  {
+    id: "rows",
+    label: "Rows",
+    show: (value: number) => value.toLocaleString("en"),
+  },
+  {
+    id: "seconds",
+    label: "Step duration",
+    show: (value: number) => hms(value),
+  },
+] as const;
 
-/** A numeric value over the latest materializations. */
-function Plot({ history }: { history: Materialization[] }) {
-  const [name, setName] = useState<keyof typeof plots>("rows");
-  const tip = useTip();
-  const [, read, show] = plots[name];
-  const shown = history.slice(0, 30).reverse();
-  const most = Math.max(1, ...shown.map(read));
-  return (
-    <Panel
-      title={`Last ${shown.length} materializations`}
-      aside={
-        <Segments
-          label="Value"
-          value={name}
-          onChange={setName}
-          options={[
-            { value: "rows", label: "Rows" },
-            { value: "seconds", label: "Step duration" },
-          ]}
-        />
-      }
-    >
-      <div className="dx-plot">
-        <div className="dx-plot-scale" aria-hidden="true">
-          <small>{show(most)}</small>
-          <small>{show(Math.round(most / 2))}</small>
-          <small>0</small>
-        </div>
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: only hides the tooltip */}
-        <div className="dx-plot-bars" onMouseLeave={tip.hide}>
-          {shown.map((item) => (
-            <button
-              type="button"
-              key={`${item.run.id}${item.partition}`}
-              aria-label={`${stampSeconds(item.at)}: ${show(read(item))}`}
-              onClick={() => go(runPath(item.run.id))}
-              onMouseEnter={(event) =>
-                tip.show(
-                  event,
-                  <>
-                    <strong>{show(read(item))}</strong>
-                    <span>{stampSeconds(item.at)}</span>
-                    <span>Run {item.run.id}</span>
-                  </>,
-                )
-              }
-            >
-              <i
-                style={{ height: `${Math.max(2, (read(item) / most) * 100)}%` }}
-              />
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="ax-axis dx-plot-axis">
-        <span>{shown[0] ? stamp(shown[0].at) : ""}</span>
-        <span>
-          {shown.at(-1) ? stamp((shown.at(-1) as Materialization).at) : ""}
-        </span>
-      </div>
-      {tip.node}
-    </Panel>
-  );
-}
+const points = (history: Materialization[]) =>
+  history
+    .slice(0, 30)
+    .reverse()
+    .map((item) => ({
+      id: `${item.run.id}${item.partition}`,
+      at: item.at,
+      values: { rows: item.rows, seconds: item.seconds },
+      to: runPath(item.run.id),
+      note: `Run ${item.run.id}`,
+    }));
 
 function Overview({
   item,
@@ -203,7 +149,13 @@ function Overview({
           </article>
         ) : null}
       </div>
-      {history.length > 1 ? <Plot history={history} /> : null}
+      {history.length > 1 ? (
+        <Plot
+          title={`Last ${Math.min(30, history.length)} materializations`}
+          points={points(history)}
+          series={[...series] as [Series, ...Series[]]}
+        />
+      ) : null}
       <div className="ax-split">
         <Panel title="Latest metadata">
           {latest ? (

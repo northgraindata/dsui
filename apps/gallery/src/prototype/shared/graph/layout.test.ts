@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { assets, groups } from "./graph";
+import { assets, groups } from "../../dagster/graph";
 import { type Box, layout } from "./layout";
 
 const overlaps = (a: Box, b: Box) =>

@@ -1,4 +1,5 @@
 /* Schedules and sensors: whether they run, and what their ticks did. */
+
 import { Button, ConfirmDialog, notify } from "@northgraindata/dsui-ui";
 import { useState, useSyncExternalStore } from "react";
 import { Glyph } from "../shared/glyphs";
@@ -12,12 +13,13 @@ import {
   usePages,
   useRemembered,
 } from "../shared/list";
+import { Row, RowControls } from "../shared/row";
+import { stamp, stampSeconds } from "../shared/time";
 import { go, IconButton, Panel } from "../shared/ui";
 import { type Instigator, instigators } from "./ops";
 import { Dot, Header, Pill, runPath } from "./parts";
 import { type TickStatus, tickStates } from "./states";
 import { TickStrip } from "./strips";
-import { stamp, stampSeconds } from "./time";
 
 let version = 0;
 const listeners = new Set<() => void>();
@@ -168,19 +170,7 @@ export function Automation() {
             const tick = lastTick(item);
             const broken = item.running && tick?.status === "FAILURE";
             return (
-              // biome-ignore lint/a11y/useSemanticElements: the row holds buttons
-              <div
-                className="ax-tr"
-                role="link"
-                tabIndex={0}
-                key={item.name}
-                onClick={() => go(`/automation/${item.name}`)}
-                onKeyDown={(event) =>
-                  event.key === "Enter" &&
-                  event.target === event.currentTarget &&
-                  go(`/automation/${item.name}`)
-                }
-              >
+              <Row key={item.name} to={`/automation/${item.name}`}>
                 <Dot
                   tone={broken ? "failed" : item.running ? "success" : "none"}
                   label={
@@ -206,15 +196,10 @@ export function Automation() {
                 <span>
                   {item.running && item.next ? stamp(item.next) : "Stopped"}
                 </span>
-                {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops the row from opening */}
-                {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops the row from opening */}
-                <span
-                  className="ax-row-actions"
-                  onClick={(event) => event.stopPropagation()}
-                >
+                <RowControls>
                   <Toggle item={item} />
-                </span>
-              </div>
+                </RowControls>
+              </Row>
             );
           })}
         </div>

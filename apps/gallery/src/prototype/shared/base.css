@@ -1002,6 +1002,104 @@ pre.ax-log:not(:has(span)) {
 .ax-source pre {
   padding-block: 10px;
 }
+.ax-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  height: 120px;
+}
+.ax-plot-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: end;
+  min-width: 56px;
+}
+.ax-plot-bars {
+  display: flex;
+  gap: 3px;
+  border-bottom: 1px solid var(--color-border-strong);
+}
+.ax-app .ax-plot-bars button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-width: 28px;
+  height: 100%;
+  padding: 0;
+}
+.ax-app .ax-plot[data-fill="true"] .ax-plot-bars button {
+  max-width: none;
+}
+.ax-plot-bars i {
+  display: block;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(
+    180deg,
+    var(--color-accent),
+    color-mix(in srgb, var(--color-accent) 35%, transparent)
+  );
+}
+.ax-plot-bars button:hover i {
+  filter: brightness(1.35);
+}
+.ax-plot-axis {
+  margin-left: 66px;
+}
+.ax-markdown {
+  color: var(--color-secondary);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.ax-markdown h2 {
+  margin: 0 0 8px;
+  color: var(--color-primary);
+  font-size: 19px;
+}
+.ax-markdown h3 {
+  margin: 16px 0 6px;
+  color: var(--color-primary);
+  font-size: 14px;
+}
+.ax-markdown p,
+.ax-markdown ul {
+  margin: 0 0 10px;
+}
+.ax-markdown pre {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--color-canvas);
+  font-size: 12px;
+  overflow: auto;
+}
+.ax-markdown ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+.ax-markdown code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--color-control);
+  font-size: 0.92em;
+}
+.ax-kind-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--kind);
+}
+.ax-kind-mark i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: center / contain no-repeat;
+}
+.ax-kind-mark i[data-mono="true"] {
+  background: var(--color-primary);
+  mask: center / contain no-repeat;
+}
 /* Long lists: filters above, one table, pages below. */
 .ax-toolbar {
   display: flex;

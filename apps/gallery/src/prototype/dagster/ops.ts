@@ -1,9 +1,10 @@
 /* Automation, backfills and the deployment. */
+
+import { ago, NOW } from "../shared/time";
 import { type JobDef, jobs } from "./jobs";
 import { ADHOC, type Run, runs } from "./runs";
 import { everythingHealthy, hash } from "./scenario";
 import type { BackfillStatus, TickStatus } from "./states";
-import { ago, NOW } from "./time";
 
 export interface Tick {
   at: Date;

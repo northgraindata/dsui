@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Glyph } from "../shared/glyphs";
 import { Search, Segments } from "../shared/list";
 import { Source } from "../shared/source";
+import { clock, hms, stampSeconds } from "../shared/time";
 import { useTip } from "../shared/tip";
 import { Act, go, Panel, Tabs } from "../shared/ui";
 import { eventsOf, type RunEvent } from "./events";
@@ -19,7 +20,6 @@ import {
   stepsOf,
 } from "./runs";
 import { stepStates } from "./states";
-import { clock, hms, stampSeconds } from "./time";
 
 const copy = (text: string, what: string) => {
   void navigator.clipboard?.writeText(text);

@@ -7,6 +7,7 @@ import {
 } from "../shared/failures";
 import { Glyph } from "../shared/glyphs";
 import { Segments, useRemembered } from "../shared/list";
+import { clock, hms, NOW, stamp } from "../shared/time";
 import { Act, go, IconButton, Panel } from "../shared/ui";
 import { type AssetState, assetStates, catalog, failing } from "./catalog";
 import { eventsOf } from "./events";
@@ -15,7 +16,6 @@ import { Dot, Header, Pill, runPath } from "./parts";
 import { ADHOC, duration, isActive, type Run, runs, runTitle } from "./runs";
 import { runStates } from "./states";
 import { RunStrip } from "./strips";
-import { clock, hms, NOW, stamp } from "./time";
 import { RunTimeline } from "./timeline";
 
 /** A summary shows a few rows and links to the rest. */

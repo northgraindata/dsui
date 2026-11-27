@@ -1,12 +1,12 @@
 /* Runs over time, one row per job, with what is scheduled next. */
 
+import { clock, hms, NOW, stampSeconds } from "../shared/time";
 import { useTip } from "../shared/tip";
 import { go } from "../shared/ui";
 import { instigators } from "./ops";
 import { runPath } from "./parts";
 import { ADHOC, duration, type Run, runs, runTitle } from "./runs";
 import { runStates } from "./states";
-import { clock, hms, NOW, stampSeconds } from "./time";
 
 export function RunTimeline({ hours }: { hours: number }) {
   const tip = useTip();

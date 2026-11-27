@@ -51,7 +51,9 @@ function AdapterPages({ adapter }: { adapter: ManifestAdapter }) {
       <h2>
         <AdapterLogo adapter={adapter} />
         {adapter.name}
-        {["airflow", "dagster", "s3"].includes(adapter.id) ? (
+        {["airflow", "clickhouse", "dagster", "dbt", "s3", "shaper"].includes(
+          adapter.id,
+        ) ? (
           <a
             className="gallery-redesign"
             href={`/services/${adapter.id}?design=new`}

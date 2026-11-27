@@ -1,9 +1,9 @@
 /* Materializing: at once, or as a backfill when assets are partitioned. */
 import { Button, Input, Modal, notify } from "@northgraindata/dsui-ui";
 import { useState } from "react";
+import { Art } from "../shared/art";
 import { Glyph } from "../shared/glyphs";
 import { Segments } from "../shared/list";
-import { Art } from "./art";
 import { partitionsOf } from "./catalog";
 import { assetByKey } from "./graph";
 

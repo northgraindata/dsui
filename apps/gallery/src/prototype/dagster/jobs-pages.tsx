@@ -1,4 +1,5 @@
 /* Jobs, and one job's graph, runs and launchpad. */
+
 import { Button, notify } from "@northgraindata/dsui-ui";
 import { useState } from "react";
 import { Glyph } from "../shared/glyphs";
@@ -11,6 +12,8 @@ import {
   usePages,
   useRemembered,
 } from "../shared/list";
+import { Row, RowControls } from "../shared/row";
+import { stamp } from "../shared/time";
 import { go, IconButton, Panel, Tabs } from "../shared/ui";
 import { assetNow, assetStates } from "./catalog";
 import { type JobDef, jobs } from "./jobs";
@@ -21,7 +24,6 @@ import { RunTable } from "./run-table";
 import { runs } from "./runs";
 import { runStates } from "./states";
 import { RunStrip } from "./strips";
-import { stamp } from "./time";
 
 const runsOf = (job: JobDef) => runs.filter((run) => run.job === job.name);
 const automationOf = (job: JobDef) =>
@@ -72,19 +74,7 @@ export function Jobs() {
               : ["No runs", "none"];
             const triggers = automationOf(job);
             return (
-              // biome-ignore lint/a11y/useSemanticElements: the row holds buttons
-              <div
-                className="ax-tr"
-                role="link"
-                tabIndex={0}
-                key={job.name}
-                onClick={() => go(`/jobs/${job.name}`)}
-                onKeyDown={(event) =>
-                  event.key === "Enter" &&
-                  event.target === event.currentTarget &&
-                  go(`/jobs/${job.name}`)
-                }
-              >
+              <Row key={job.name} to={`/jobs/${job.name}`}>
                 <Dot tone={tone} label={label} />
                 <span className="dx-two">
                   <strong>{job.name}</strong>
@@ -109,19 +99,14 @@ export function Jobs() {
                   <small>{latest ? label : ""}</small>
                 </span>
                 <RunStrip runs={own} />
-                {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops the row from opening */}
-                {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops the row from opening */}
-                <span
-                  className="ax-row-actions"
-                  onClick={(event) => event.stopPropagation()}
-                >
+                <RowControls>
                   <IconButton
                     icon="play"
                     label={`Launch ${job.name}`}
                     onClick={() => go(`/jobs/${job.name}?tab=Launchpad`)}
                   />
-                </span>
-              </div>
+                </RowControls>
+              </Row>
             );
           })}
         </div>

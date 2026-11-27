@@ -1,13 +1,13 @@
 /* The instance: code locations, daemons and concurrency. */
 import { useState } from "react";
 import { Glyph } from "../shared/glyphs";
+import { stamp, stampSeconds } from "../shared/time";
 import { Act, go, Panel, Tabs } from "../shared/ui";
 import { assets } from "./graph";
 import { jobs } from "./jobs";
 import { daemons, instigators, locations, pools } from "./ops";
 import { Dot, Header, Pill, runPath } from "./parts";
 import { runs, runTitle } from "./runs";
-import { stamp, stampSeconds } from "./time";
 
 function Locations() {
   return (

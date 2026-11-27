@@ -49,25 +49,31 @@ export function DesignSwitch({
   );
 }
 
-/** Reloads, because the prototype's data is built once. */
-export function FailureSwitch() {
-  let current = "some";
+/** Reloads, because a prototype's data is built once. */
+function StoredChoice({
+  label,
+  storageKey,
+  options,
+}: {
+  label: string;
+  storageKey: string;
+  /** The first one is the default. */
+  options: [value: string, text: string][];
+}) {
+  let current = options[0]?.[0];
   try {
-    current = sessionStorage.getItem("dsui-prototype-failing") ?? "some";
+    current = sessionStorage.getItem(storageKey) ?? current;
   } catch {
-    // Without storage the prototype always shows failures.
+    // Without storage the prototype always shows its default.
   }
   return (
     <label>
-      Failures
+      {label}
       <select
         value={current}
         onChange={(event) => {
           try {
-            sessionStorage.setItem(
-              "dsui-prototype-failing",
-              event.target.value,
-            );
+            sessionStorage.setItem(storageKey, event.target.value);
           } catch {
             return;
           }
@@ -77,9 +83,66 @@ export function FailureSwitch() {
           location.search = search.toString();
         }}
       >
-        <option value="some">some</option>
-        <option value="none">none</option>
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>
+            {text}
+          </option>
+        ))}
       </select>
     </label>
+  );
+}
+
+export function FailureSwitch() {
+  return (
+    <StoredChoice
+      label="Failures"
+      storageKey="dsui-prototype-failing"
+      options={[
+        ["some", "some"],
+        ["none", "none"],
+      ]}
+    />
+  );
+}
+
+export function ClickHouseWritesSwitch() {
+  return (
+    <StoredChoice
+      label="Connection"
+      storageKey="dsui-prototype-clickhouse-writes"
+      options={[
+        ["write", "Read-write"],
+        ["readonly", "Read-only"],
+      ]}
+    />
+  );
+}
+
+export function ShaperAccessSwitch() {
+  return (
+    <StoredChoice
+      label="Connection"
+      storageKey="dsui-prototype-shaper-access"
+      options={[
+        ["both", "User + API key"],
+        ["key", "API key"],
+        ["user", "User"],
+      ]}
+    />
+  );
+}
+
+export function DbtModeSwitch() {
+  return (
+    <StoredChoice
+      label="Connection"
+      storageKey="dsui-prototype-dbt-mode"
+      options={[
+        ["cloud", "Cloud"],
+        ["local", "Local"],
+        ["push", "CI push"],
+      ]}
+    />
   );
 }
