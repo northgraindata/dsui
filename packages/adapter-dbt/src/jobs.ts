@@ -4,7 +4,7 @@ import {
   defineStore,
   z,
 } from "@northgraindata/dsui-adapter-sdk";
-import { readArtifact } from "./artifacts.js";
+import { readRunResults } from "./artifacts.js";
 import type { DbtCloudRun } from "./client.js";
 import type { DbtContext } from "./context.js";
 
@@ -171,7 +171,7 @@ export const monitorDbtRuns = defineJob<DbtContext>({
     }
 
     if (context.config.method !== "local") return;
-    const artifact = await readArtifact(context.config, "run_results.json");
+    const artifact = await readRunResults(context.config);
     if (!artifact.data) return;
     if (firstPoll) cursorStore.actions.advance(previous);
     const result = localRunResults(artifact.data);

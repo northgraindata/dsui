@@ -2,7 +2,7 @@ import {
   defineResource,
   type ResourceRuntimeContext,
 } from "@northgraindata/dsui-adapter-sdk";
-import { artifactSource, readArtifact } from "../artifacts.js";
+import { artifactSource, readArtifact, readRunResults } from "../artifacts.js";
 import type { DbtContext } from "../context.js";
 import { listRuns } from "../run-history.js";
 
@@ -48,7 +48,7 @@ export const dashboard = defineResource({
     }
     const source = artifactSource(ctx);
     const manifest = await readArtifact(source, "manifest.json");
-    const results = await readArtifact(source, "run_results.json");
+    const results = await readRunResults(source);
     const nodes = record(manifest.data?.nodes);
     const resultRows = Array.isArray(results.data?.results)
       ? results.data.results
@@ -111,7 +111,7 @@ export const recentRuns = defineResource({
       }));
     }
 
-    const results = await readArtifact(artifactSource(ctx), "run_results.json");
+    const results = await readRunResults(artifactSource(ctx));
     const rows = Array.isArray(results.data?.results)
       ? results.data.results
       : [];

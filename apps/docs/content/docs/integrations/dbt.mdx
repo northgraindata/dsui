@@ -91,6 +91,7 @@ done
 
 - **Artifacts**: DSUI accepts `manifest.json`, `catalog.json`, `run_results.json`, `sources.json`, `freshness.json`, `semantic_manifest.json`, `osi_document.json`, and `graph_summary.json`. Each must be a JSON object of at most 128 MB
 - **Replacement**: the latest upload of each artifact replaces the previous one
+- **Upload `run_results.json` before you run `dbt docs generate`**: `compile`, `docs generate`, `show`, `run-operation`, and `clone` overwrite the file in `target/` without building or testing anything. DSUI accepts such an upload and ignores it, so your build's own results are lost unless you uploaded them first
 - **Run history**: every `run_results.json` is also kept as its own run, so the **Runs** page lists the history. DSUI keeps runs for 14 days, up to 500, and deletes older ones when a new one arrives. Pushing the same run again replaces it
 - **Read-only**: a `push` service shows what CI sent. It never runs dbt
 
@@ -116,7 +117,7 @@ The adapter emits one signal for each finished run:
 How DSUI finds finished runs depends on the method:
 
 - **`cloud`**: every 60 seconds, DSUI reads the 100 most recent runs and emits for each one that finished after the previous check
-- **`local`**: every 60 seconds, DSUI reads `run_results.json` in the target directory and emits for a new invocation
+- **`local`**: every 60 seconds, DSUI reads `run_results.json` in the target directory and emits for a new invocation. Results written by `compile`, `docs generate`, `show`, `run-operation`, or `clone` aren't a run, so DSUI shows none until the next build, run, or test
 - **`push`**: DSUI emits when your CI uploads `run_results.json`
 
 Each run emits once, keyed by its run ID. The first check starts from the moment DSUI first polls, so runs that finished earlier don't emit. A plugin job can react with `onSignals: ["dbt.run-failed"]`, where the part before the dot is the adapter's ID.
