@@ -66,6 +66,8 @@ test("lineage opens a group, explains a failure and narrows by query", async ({
   await query.fill("+churn_scores");
   await expect(view.locator(".dx-count")).toContainText("of 141 assets");
   await expect(panel).toHaveCount(0);
+  // A card that lands under a resting pointer is hovered, which dims others.
+  await page.mouse.move(0, 0);
   await expect(view.locator('.dx-world [data-dim="true"]')).toHaveCount(0);
 
   await query.fill("nothing_like_this");
