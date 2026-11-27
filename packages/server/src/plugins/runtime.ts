@@ -165,7 +165,10 @@ export type PluginHostCapabilities = {
   audit?(actor: string, action: string, target: string): void;
   capabilities?(
     pluginId: string,
-  ): Pick<PluginCapabilities, "jobs" | "events" | "diagnostics">;
+  ): Pick<
+    PluginCapabilities,
+    "jobs" | "events" | "diagnostics" | "installationTimeZone"
+  >;
 };
 
 function resolveInstalledBundle(specifier: string): string {
@@ -397,6 +400,8 @@ function sortDependencies(
   return sorted;
 }
 
+export class PluginBrowserBundleMissing extends Error {}
+
 export class PluginRuntime {
   private readonly readiness = new Map<string, PluginReadiness>();
   private readonly active = new Map<string, ActivePlugin>();
@@ -597,14 +602,28 @@ export class PluginRuntime {
             },
           },
         });
-        const browserPath =
-          built?.browserBundlePath ??
-          ("browserBundle" in source && source.browserBundle
-            ? resolveInstalledBundle(source.browserBundle)
-            : "package" in source &&
-                source.package === "@northgraindata/dsui-plugin-monitoring"
-              ? resolveInstalledBundle(`${source.package}/browser`)
-              : undefined);
+        let browserPath = built?.browserBundlePath;
+        // A package that exports `./browser` ships its components with it, so
+        // the configuration need not name the bundle.
+        const bundleSpecifier =
+          "browserBundle" in source && source.browserBundle
+            ? source.browserBundle
+            : "package" in source
+              ? `${source.package}/browser`
+              : undefined;
+        if (!browserPath && bundleSpecifier) {
+          try {
+            const path = resolveInstalledBundle(bundleSpecifier);
+            if (existsSync(path)) browserPath = path;
+            else if ("browserBundle" in source && source.browserBundle)
+              pluginLogger(id).warn("Configured browser bundle is missing");
+          } catch {
+            if ("browserBundle" in source && source.browserBundle)
+              pluginLogger(id).warn(
+                "Could not resolve the configured browser bundle",
+              );
+          }
+        }
         requests.push({
           id,
           definition,
@@ -1107,7 +1126,9 @@ export class PluginRuntime {
           props.component.startsWith(`${pluginId}/`)
         ) {
           if (!browserPath)
-            throw new Error("Plugin custom component has no browser bundle");
+            throw new PluginBrowserBundleMissing(
+              "Plugin custom component has no browser bundle",
+            );
           return {
             ...record,
             props: {

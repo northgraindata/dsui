@@ -1,0 +1,163 @@
+import type { PageNode } from "@northgraindata/dsui-plugin-sdk";
+import { z } from "zod";
+import { type ProjectOverview, projectOverviewSchema } from "../contract";
+import { type Client, useResource } from "./client";
+import { duration, State, when } from "./format";
+import { ui } from "./host-ui";
+import { Project } from "./project";
+// biome-ignore lint/correctness/noUnusedImports: the classic JSX runtime reads React from scope
+import { React } from "./react";
+import { RunButton } from "./run-button";
+import { styles } from "./styles";
+
+const nodeSchema = z.object({
+  props: z.object({ projectId: z.string().optional() }),
+});
+const overviewSchema = z.array(projectOverviewSchema);
+
+export function DexScreen({
+  node,
+  client,
+}: {
+  node: { props: PageNode["props"] };
+  client: Client;
+}) {
+  const { PageHeading, Calm, Button } = ui;
+  const { projectId } = nodeSchema.parse(node.props).props;
+  const overview = useResource(client, "overview", undefined, overviewSchema);
+  const project = overview.data?.find((item) => item.id === projectId);
+
+  const content = () => {
+    if (!overview.data)
+      return overview.error ? null : (
+        <p role="status" className="dx-empty">
+          Loading projects…
+        </p>
+      );
+    if (project)
+      return (
+        <Project
+          key={project.id}
+          client={client}
+          project={project}
+          changed={overview.reload}
+        />
+      );
+    if (projectId)
+      return (
+        <Calm
+          title="Project unavailable"
+          text="This project is not in the Dex configuration any more."
+          action={{
+            label: "Back to Dex projects",
+            onClick: () => client.navigate?.("projects"),
+          }}
+        />
+      );
+    if (overview.data.length === 0)
+      return (
+        <Calm
+          title="No projects yet"
+          text="Add projects under plugins.dex.config.projects in dsui.yaml, then restart DSUI."
+        />
+      );
+    return (
+      <ProjectList
+        client={client}
+        projects={overview.data}
+        started={overview.reload}
+      />
+    );
+  };
+
+  return (
+    <div className="dx-screen">
+      <style>{styles}</style>
+      {!project && <PageHeading title="Dex" subtitle="Data checks" />}
+      {overview.error && (
+        <p role="alert" className="dx-error">
+          {overview.error}{" "}
+          <Button size="small" variant="secondary" onClick={overview.reload}>
+            Retry
+          </Button>
+        </p>
+      )}
+      {content()}
+    </div>
+  );
+}
+
+function ProjectList({
+  client,
+  projects,
+  started,
+}: {
+  client: Client;
+  projects: readonly ProjectOverview[];
+  started: () => void;
+}) {
+  const { Panel, RecordRows } = ui;
+  return (
+    <Panel title="Projects" flush>
+      <RecordRows
+        items={projects}
+        keyOf={(item) => item.id}
+        labelOf={(item) => item.name}
+        onOpen={(item) => client.navigate?.(`projects/${item.id}`)}
+        minWidth={640}
+        columns={[
+          {
+            id: "name",
+            header: "Project",
+            width: "minmax(140px, 1fr)",
+            cell: (item) => (
+              <>
+                {item.name}
+                <span className="dx-sub">
+                  {item.nextRunAt
+                    ? `Next run ${when(item.nextRunAt)}`
+                    : "No scheduled runs"}
+                </span>
+              </>
+            ),
+          },
+          {
+            id: "result",
+            header: "Result",
+            width: "minmax(130px, 0.7fr)",
+            cell: (item) => <State run={item.lastRun} />,
+          },
+          {
+            id: "last",
+            header: "Last run",
+            width: "minmax(160px, 1fr)",
+            cell: (item) =>
+              item.lastRun ? (
+                <>
+                  {when(item.lastRun.createdAt)}
+                  <span className="dx-sub">
+                    {item.lastRun.trigger} · {duration(item.lastRun)}
+                  </span>
+                </>
+              ) : (
+                <span className="dx-muted">No runs yet</span>
+              ),
+          },
+          {
+            id: "run",
+            width: "auto",
+            cell: (item) => (
+              <RunButton
+                client={client}
+                projectId={item.id}
+                latest={item.lastRun}
+                started={started}
+                size="small"
+              />
+            ),
+          },
+        ]}
+      />
+    </Panel>
+  );
+}
