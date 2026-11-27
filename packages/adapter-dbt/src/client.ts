@@ -1,49 +1,105 @@
 import { z } from "@northgraindata/dsui-adapter-sdk";
 import type { DbtCloudConfig } from "./context.js";
 
+/*
+ * The shapes below follow dbt's published API specification. The API may send
+ * null for what a record does not have, and numbers for states and statuses,
+ * which the rest of the adapter reads as words.
+ */
+const text = z
+  .string()
+  .nullish()
+  .transform((value) => value ?? undefined);
+
+/** 1 means an entity is active and 2 that it is deleted. */
+const state = z
+  .number()
+  .nullish()
+  .transform((value) =>
+    value === 1 ? "active" : value === 2 ? "deleted" : undefined,
+  );
+
+const runStatuses: Record<number, string> = {
+  1: "queued",
+  2: "starting",
+  3: "running",
+  10: "success",
+  20: "error",
+  30: "cancelled",
+};
+
 const accountSchema = z.object({
   id: z.coerce.string(),
-  name: z.string().optional(),
-  state: z.string().optional(),
+  name: text,
+  state,
 });
 const accountResponseSchema = z.object({ data: accountSchema });
-const projectSchema = z.object({
-  id: z.coerce.string(),
-  name: z.string().min(1),
-  account_id: z.coerce.string().optional(),
-  state: z.string().optional(),
-  repository: z.string().optional(),
-});
-const jobSchema = z.object({
-  id: z.coerce.string(),
-  name: z.string().min(1),
-  project_id: z.coerce.string(),
-  description: z.string().optional(),
-  schedule: z.string().optional(),
-  state: z.string().optional(),
-});
-const runSchema = z.object({
-  id: z.coerce.string(),
-  job_id: z.coerce.string(),
-  status: z.string().optional(),
-  cause: z.string().optional(),
-  started_at: z.string().optional(),
-  finished_at: z.string().optional(),
-});
+const projectSchema = z
+  .object({
+    id: z.coerce.string(),
+    name: z.string().min(1),
+    account_id: z.coerce.string().optional(),
+    state,
+    repository: z.object({ remote_url: text }).nullish(),
+  })
+  .transform(({ repository, ...project }) => ({
+    ...project,
+    repository: repository?.remote_url,
+  }));
+const jobSchema = z
+  .object({
+    id: z.coerce.string(),
+    name: z.string().min(1),
+    project_id: z.coerce.string(),
+    description: text,
+    schedule: z.object({ cron: text }).nullish(),
+    state,
+  })
+  .transform(({ schedule, ...job }) => ({ ...job, schedule: schedule?.cron }));
+const runSchema = z
+  .object({
+    id: z.coerce.string(),
+    job_id: z.coerce.string().nullish(),
+    job_definition_id: z.coerce.string().nullish(),
+    status: z.number().nullish(),
+    status_humanized: text,
+    trigger: z.object({ cause: text }).nullish(),
+    started_at: text,
+    finished_at: text,
+    run_steps: z
+      .array(z.object({ index: z.number(), name: z.string(), logs: text }))
+      .nullish(),
+  })
+  .transform((run) => ({
+    id: run.id,
+    job_id: run.job_id ?? run.job_definition_id ?? "",
+    // A status added later keeps dbt's own name for it.
+    status:
+      run.status == null
+        ? undefined
+        : (runStatuses[run.status] ?? run.status_humanized?.toLowerCase()),
+    cause: run.trigger?.cause,
+    started_at: run.started_at,
+    finished_at: run.finished_at,
+    steps: run.run_steps ?? [],
+  }));
 const projectCollectionSchema = z.object({ data: z.array(projectSchema) });
 const jobCollectionSchema = z.object({ data: z.array(jobSchema) });
-const artifactSchema = z.object({
-  name: z.string().min(1),
-  size: z.number().nonnegative().optional(),
-  content_type: z.string().optional(),
+/** The list of a run's artifacts is a list of their paths. */
+const artifactCollectionSchema = z.object({
+  data: z.array(
+    z
+      .string()
+      .min(1)
+      .transform((name) => ({ name })),
+  ),
 });
-const artifactCollectionSchema = z.object({ data: z.array(artifactSchema) });
 
 export type DbtCloudAccount = z.output<typeof accountSchema>;
 export type DbtCloudProject = z.output<typeof projectSchema>;
 export type DbtCloudJob = z.output<typeof jobSchema>;
-export type DbtCloudRun = z.output<typeof runSchema>;
-export type DbtCloudArtifact = z.output<typeof artifactSchema>;
+export type DbtCloudRun = Omit<z.output<typeof runSchema>, "steps">;
+export type DbtCloudArtifact = { name: string };
 
 export interface DbtCloudClient {
   getAccount(signal?: AbortSignal): Promise<DbtCloudAccount>;
@@ -79,10 +135,12 @@ export class DbtCloudRequestError extends Error {
 export function createDbtCloudClient(config: DbtCloudConfig): DbtCloudClient {
   const pageSize = 100;
   const maxPages = 20;
+  /** Run history grows without end, so only its newest part is read. */
+  const maxRuns = 500;
 
   async function request<T>(
     path: string,
-    schema: z.ZodType<T>,
+    schema: z.ZodType<T, z.ZodTypeDef, unknown>,
     signal?: AbortSignal,
     init?: RequestInit,
   ) {
@@ -123,24 +181,34 @@ export function createDbtCloudClient(config: DbtCloudConfig): DbtCloudClient {
     return schema.parse(await response.json());
   }
 
+  /** Reads `limit` and `offset` pages until one is short or `most` is met. */
   async function listPages<T>(
     path: string,
-    schema: z.ZodType<{ data: T[] }>,
+    schema: z.ZodType<{ data: T[] }, z.ZodTypeDef, unknown>,
     signal?: AbortSignal,
+    most?: number,
   ): Promise<T[]> {
     const items: T[] = [];
-    for (let page = 1; page <= maxPages; page += 1) {
+    for (let page = 0; page < maxPages; page += 1) {
       const separator = path.includes("?") ? "&" : "?";
+      const limit = Math.min(pageSize, (most ?? Infinity) - items.length);
       const response = await request(
-        `${path}${separator}limit=${pageSize}&page=${page}`,
+        `${path}${separator}limit=${limit}&offset=${items.length}`,
         schema,
         signal,
       );
       items.push(...response.data);
-      if (response.data.length < pageSize) return items;
+      if (response.data.length < limit || items.length === most) return items;
     }
     throw new Error(`dbt Cloud pagination exceeded ${maxPages} pages`);
   }
+
+  const runsPath = `/api/v2/accounts/${encodeURIComponent(config.accountId)}/runs/`;
+  /** A run's cause is part of its trigger, which has to be asked for. */
+  const related = (...names: string[]) =>
+    `include_related=${encodeURIComponent(JSON.stringify(names))}`;
+  const runResponseSchema = z.object({ data: runSchema });
+  const summary = ({ steps: _, ...run }: z.output<typeof runSchema>) => run;
 
   return {
     async getAccount(signal) {
@@ -167,76 +235,70 @@ export function createDbtCloudClient(config: DbtCloudConfig): DbtCloudClient {
       );
     },
     async triggerJob(jobId, input, signal) {
-      return (
-        await request(
-          `/api/v2/accounts/${encodeURIComponent(config.accountId)}/jobs/${encodeURIComponent(jobId)}/run/`,
-          z.object({ data: runSchema }),
-          signal,
-          {
-            body: JSON.stringify({
-              cause: input.cause,
-              ...(input.stepsOverride
-                ? { steps_override: input.stepsOverride }
-                : {}),
-            }),
-            headers: { "content-type": "application/json" },
-            method: "POST",
-          },
-        )
-      ).data;
+      const response = await request(
+        `/api/v2/accounts/${encodeURIComponent(config.accountId)}/jobs/${encodeURIComponent(jobId)}/run/`,
+        runResponseSchema,
+        signal,
+        {
+          body: JSON.stringify({
+            cause: input.cause,
+            ...(input.stepsOverride
+              ? { steps_override: input.stepsOverride }
+              : {}),
+          }),
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        },
+      );
+      return summary(response.data);
     },
     async listRuns(signal, limit) {
-      if (limit !== undefined) {
-        const boundedLimit = Math.min(Math.max(Math.floor(limit), 1), pageSize);
-        return (
-          await request(
-            `/api/v2/accounts/${encodeURIComponent(config.accountId)}/runs/?limit=${boundedLimit}&page=1`,
-            z.object({ data: z.array(runSchema) }),
-            signal,
-          )
-        ).data;
-      }
-      return listPages(
-        `/api/v2/accounts/${encodeURIComponent(config.accountId)}/runs/`,
+      // The API lists the oldest first unless asked otherwise.
+      const runs = await listPages(
+        `${runsPath}?order_by=-id&${related("trigger")}`,
         z.object({ data: z.array(runSchema) }),
         signal,
+        Math.min(Math.max(Math.floor(limit ?? maxRuns), 1), maxRuns),
       );
+      return runs.map(summary);
     },
     async getRun(runId, signal) {
-      return (
-        await request(
-          `/api/v2/accounts/${encodeURIComponent(config.accountId)}/runs/${encodeURIComponent(runId)}/`,
-          z.object({ data: runSchema }),
-          signal,
-        )
-      ).data;
-    },
-    async getRunLogs(runId, signal) {
       const response = await request(
-        `/api/v2/accounts/${encodeURIComponent(config.accountId)}/runs/${encodeURIComponent(runId)}/logs/`,
-        z.object({ data: z.string() }),
+        `${runsPath}${encodeURIComponent(runId)}/?${related("trigger")}`,
+        runResponseSchema,
         signal,
       );
-      return response.data;
+      return summary(response.data);
+    },
+    async getRunLogs(runId, signal) {
+      // A run's logs come with its steps.
+      const response = await request(
+        `${runsPath}${encodeURIComponent(runId)}/?${related("run_steps")}`,
+        runResponseSchema,
+        signal,
+      );
+      return [...response.data.steps]
+        .sort((a, b) => a.index - b.index)
+        .map((step) => `== ${step.name}\n${step.logs ?? ""}`.trimEnd())
+        .join("\n\n");
     },
     async listArtifacts(runId, signal) {
       return (
         await request(
-          `/api/v2/accounts/${encodeURIComponent(config.accountId)}/runs/${encodeURIComponent(runId)}/artifacts/`,
+          `${runsPath}${encodeURIComponent(runId)}/artifacts/`,
           artifactCollectionSchema,
           signal,
         )
       ).data;
     },
     async cancelRun(runId, signal) {
-      return (
-        await request(
-          `/api/v2/accounts/${encodeURIComponent(config.accountId)}/runs/${encodeURIComponent(runId)}/cancel/`,
-          z.object({ data: runSchema }),
-          signal,
-          { method: "POST" },
-        )
-      ).data;
+      const response = await request(
+        `${runsPath}${encodeURIComponent(runId)}/cancel/`,
+        runResponseSchema,
+        signal,
+        { method: "POST" },
+      );
+      return summary(response.data);
     },
   };
 }
