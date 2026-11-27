@@ -7,12 +7,14 @@ export function HighlightedSqlInput({
   onChange,
   onRun,
   placeholder,
+  label = "SQL query",
   inputRef,
 }: {
   value: string;
   onChange(value: string): void;
   onRun(): void;
   placeholder?: string;
+  label?: string;
   inputRef?: Ref<HTMLTextAreaElement>;
 }) {
   const preferences = useDisplayPreferences();
@@ -52,7 +54,7 @@ export function HighlightedSqlInput({
       <textarea
         ref={inputRef}
         className="dsui-sql-editor-fallback"
-        aria-label="SQL query"
+        aria-label={label}
         value={value}
         placeholder={placeholder}
         spellCheck={false}

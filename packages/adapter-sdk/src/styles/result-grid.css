@@ -74,3 +74,22 @@
   padding: 0;
   border: 0;
 }
+.dsui-table .dsui-table-number {
+  position: sticky;
+  left: 0;
+  width: 1%;
+  min-width: 44px;
+  padding: 0 10px;
+  color: var(--color-muted);
+  font: 11px / 18px var(--font-mono);
+  text-align: right;
+}
+.dsui-table tbody .dsui-table-number {
+  top: auto;
+  height: 31px;
+  background: var(--color-surface);
+}
+/* The corner is as tall as the column headers, never taller. */
+.dsui-table thead .dsui-table-number {
+  height: auto;
+}

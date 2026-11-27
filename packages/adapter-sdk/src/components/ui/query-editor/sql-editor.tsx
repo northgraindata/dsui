@@ -25,12 +25,15 @@ export function SqlEditor({
   onChange,
   onRun,
   placeholder,
+  label = "SQL query",
   ref,
 }: {
   value: string;
   onChange(value: string): void;
   onRun(): void;
   placeholder?: string;
+  /** Accessible name, when a page has a better one than "SQL query". */
+  label?: string;
   ref?: Ref<SqlEditorHandle>;
 }) {
   const preferences = useDisplayPreferences();
@@ -38,8 +41,8 @@ export function SqlEditor({
   display.current = preferences;
   const element = useRef<HTMLDivElement>(null);
   const fallback = useRef<HTMLTextAreaElement>(null);
-  const latest = useRef({ value, onChange, onRun });
-  latest.current = { value, onChange, onRun };
+  const latest = useRef({ value, onChange, onRun, label });
+  latest.current = { value, onChange, onRun, label };
   const instance = useRef<{
     getValue(): string;
     setValue(value: string): void;
@@ -156,8 +159,9 @@ export function SqlEditor({
           model,
           automaticLayout: true,
           theme: "dsui",
-          ariaLabel: "SQL query",
-          fontFamily: "JetBrains Mono, ui-monospace, monospace",
+          ariaLabel: latest.current.label,
+          fontFamily:
+            "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
           fontSize: display.current.editorFontSize,
           wordWrap: display.current.editorWordWrap ? "on" : "off",
           tabSize: display.current.editorTabSize,
@@ -216,6 +220,7 @@ export function SqlEditor({
         onChange={onChange}
         onRun={onRun}
         placeholder={placeholder}
+        label={label}
         inputRef={fallback}
       />
     );

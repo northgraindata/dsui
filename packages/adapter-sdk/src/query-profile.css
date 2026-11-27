@@ -7,6 +7,9 @@
   padding: 0;
   vertical-align: top;
 }
+.dsui-table[data-summarised="false"] th.query-profile-header {
+  height: 32px;
+}
 .dsui-table th.query-profile-header > .query-column-header {
   display: block;
   min-width: 0;
