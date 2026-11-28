@@ -260,6 +260,7 @@ function NewKey({ onClose }: { onClose: () => void }) {
             <div className="sx-link">
               <code>{made}</code>
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 aria-label="Copy key"
@@ -269,7 +270,9 @@ function NewKey({ onClose }: { onClose: () => void }) {
               </Button>
             </div>
             <footer>
-              <Button onClick={onClose}>Done</Button>
+              <Button type="button" onClick={onClose}>
+                Done
+              </Button>
             </footer>
           </>
         ) : (
@@ -277,7 +280,7 @@ function NewKey({ onClose }: { onClose: () => void }) {
             <Field label="Name" onValue={setName} />
             <Permissions chosen={chosen} onChange={setChosen} />
             <footer>
-              <Button variant="secondary" onClick={onClose}>
+              <Button type="button" variant="secondary" onClick={onClose}>
                 Cancel
               </Button>
               <Button type="submit" disabled={!name.trim() || !chosen.length}>
@@ -364,7 +367,11 @@ export function Keys() {
           >
             <Permissions chosen={chosen} onChange={setChosen} />
             <footer>
-              <Button variant="secondary" onClick={() => setEditing(undefined)}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setEditing(undefined)}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={!chosen.length}>

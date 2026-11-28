@@ -148,7 +148,7 @@ export function FormDialog({
       >
         {children}
         <footer>
-          <Button variant="secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" disabled={!ready}>

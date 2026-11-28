@@ -1,51 +1,5 @@
-.ck-bad {
-  color: #ff8fa3;
-}
-.ck-right {
-  justify-items: end;
-  text-align: right;
-}
-.ck-two {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.ck-two > * {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ck-two > em {
-  color: #ff8fa3;
-  font-size: 11.5px;
-  font-style: normal;
-}
-.ck-two > code {
-  font-size: 11.5px;
-}
-.ck-two small em {
-  font-style: normal;
-}
-.ck-engine {
-  overflow: hidden;
-  color: var(--color-secondary);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ck-kind {
-  display: grid;
-  color: var(--color-text-faint);
-}
-.ck-time {
-  white-space: nowrap;
-}
-.ck-type {
-  color: var(--color-secondary);
-}
 .ck-tag,
-.ck-field-name b {
+.rx-field-name b {
   margin-left: 7px;
   padding: 1px 6px;
   border-radius: 6px;
@@ -59,109 +13,18 @@
   display: flex;
   gap: 6px;
 }
-.ax-app .ck-pad {
-  padding: 14px 16px;
-}
-.ck-title {
-  font-size: 17px;
-}
-
-/* Bars */
-.ck-bar {
-  display: block;
-  width: 100%;
-  min-width: 40px;
-  height: 5px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--color-control);
-}
-.ck-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #2f6fe6, #55b4ff);
-}
-.ck-bar[data-tone="good"] i {
-  background: #4fc18c;
-}
-.ck-bar[data-tone="warn"] i {
-  background: #f0b35d;
-}
-.ck-bar[data-tone="bad"] i {
-  background: #f2637e;
-}
-.ck-share,
+.rx-share,
 .ck-granules {
   display: flex;
   gap: 9px;
   align-items: center;
   min-width: 0;
 }
-.ck-share small,
+.rx-share small,
 .ck-granules small {
   flex: none;
   min-width: 42px;
   text-align: right;
-}
-.ck-share small.ck-bad {
-  color: #ff8fa3;
-}
-
-/* Overview */
-.ck-gauges {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
-}
-.ck-gauges > div,
-.ax-app .ck-gauges > button {
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  padding: 13px 15px 15px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent);
-}
-.ax-app .ck-gauges > button:hover {
-  border-color: var(--color-border-strong);
-  background: var(--color-surface-hover);
-}
-.ck-gauges span:first-child {
-  color: var(--color-secondary);
-  font-size: 12px;
-}
-.ck-gauges strong {
-  font-size: 21px;
-  letter-spacing: -0.01em;
-}
-.ck-gauges .ck-bar {
-  margin-top: 5px;
-}
-.ck-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-.ck-columns[data-wide="first"] {
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-}
-.ck-columns > :only-child {
-  grid-column: 1 / -1;
-}
-@container (max-width: 880px) {
-  .ck-columns,
-  .ck-columns[data-wide="first"] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.ax-app .ck-now :is(.ax-tr) {
-  grid-template-columns: 66px minmax(0, 1fr);
-}
-.ax-app .ck-costly .ax-tr {
-  grid-template-columns: minmax(0, 1fr) 96px;
 }
 .ck-elapsed {
   font-variant-numeric: tabular-nums;
@@ -180,14 +43,6 @@
 .ax-app .ck-patterns :is(.ax-thead, .ax-tr) {
   grid-template-columns: minmax(220px, 1fr) 76px 66px 66px 90px 120px;
   min-width: 800px;
-}
-.ax-app .ck-executions :is(.ax-thead, .ax-tr) {
-  grid-template-columns: 8px 118px minmax(200px, 1fr) 128px 74px 92px 74px;
-  min-width: 860px;
-}
-.ax-app .ck-executions[data-compact="true"] :is(.ax-thead, .ax-tr) {
-  grid-template-columns: 8px minmax(130px, 1fr) 190px 90px 120px 90px;
-  min-width: 700px;
 }
 .ax-app .ck-errors :is(.ax-thead, .ax-tr) {
   grid-template-columns: minmax(260px, 1fr) 130px 120px 14px;
@@ -210,42 +65,6 @@
 .ax-app .ck-message {
   color: var(--color-secondary);
 }
-.ck-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 1px;
-  margin: 0;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-border);
-}
-.ck-tiles > div {
-  display: grid;
-  gap: 3px;
-  align-content: start;
-  padding: 12px 15px 13px;
-  background: var(--color-surface);
-}
-.ck-tiles dt {
-  color: var(--color-muted);
-  font-size: 11.5px;
-}
-.ck-tiles dd {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 600;
-}
-.ck-code {
-  padding-top: 12px;
-}
-.ck-code .ax-source {
-  min-height: 0;
-  max-height: 360px;
-}
-.ck-code[data-tall="true"] .ax-source {
-  max-height: 560px;
-}
 .ck-index {
   display: grid;
   gap: 11px;
@@ -266,107 +85,9 @@
   margin: 2px 0 0;
   overflow-wrap: anywhere;
 }
-.ck-error {
-  margin: 0;
-  padding: 11px 14px;
-  border: 1px solid color-mix(in srgb, #f2637e 35%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, #f2637e 9%, transparent);
-  color: #ff9db0;
-  font-size: 12px;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-/* Tables */
-.ax-app .ck-tables :is(.ax-thead, .ax-tr) {
-  grid-template-columns:
-    14px minmax(230px, 1fr) minmax(0, 200px) 70px 120px 96px
-    56px;
-  min-width: 860px;
-}
-.ax-app .ck-fields :is(.ax-thead, .ax-tr) {
-  grid-template-columns: minmax(160px, 1fr) minmax(0, 1fr);
-}
-.ax-app .ck-fields[data-sized="true"] :is(.ax-thead, .ax-tr) {
-  grid-template-columns:
-    minmax(180px, 1.2fr) minmax(0, 1.2fr) minmax(150px, 1fr) 82px 100px
-    52px;
-  min-width: 840px;
-}
-.ck-field-name {
-  display: flex;
-  flex-wrap: wrap;
-  row-gap: 3px;
-  align-items: center;
-}
-.ck-two > .ck-field-name {
-  overflow: visible;
-  white-space: normal;
-}
-.ck-field-name b:first-of-type {
-  margin-left: 9px;
-}
-.ck-field-name b + b {
-  margin-left: 4px;
-}
-.ck-keys {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0;
-}
-.ck-keys > div {
-  display: flex;
-  gap: 9px;
-  align-items: baseline;
-  padding: 7px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-surface);
-}
-.ck-keys dt {
-  color: var(--color-muted);
-  font-size: 11.5px;
-}
-.ck-keys dd {
-  margin: 0;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.ck-preview {
-  max-height: 560px;
-  margin-top: 12px;
-  border-top: 1px solid var(--color-border);
-}
 .ax-app .ck-partitions :is(.ax-thead, .ax-tr) {
   grid-template-columns: 90px minmax(180px, 1fr) 80px 90px 120px 108px;
   min-width: 760px;
-}
-.ck-issue {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 11px 14px;
-  border: 1px solid color-mix(in srgb, #f2637e 40%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, #f2637e 8%, transparent);
-}
-.ck-issue > svg {
-  flex: none;
-  color: #ff8fa3;
-}
-.ck-issue > div {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-}
-.ck-issue code {
-  color: #ff9db0;
-  font-size: 12px;
-  overflow-wrap: anywhere;
 }
 .ck-lineage {
   display: grid;
@@ -393,7 +114,7 @@
   color: var(--color-muted);
   font-size: 12px;
 }
-.ax-app .ck-lineage p.ck-bad {
+.ax-app .ck-lineage p.rx-bad {
   color: #ff8fa3;
 }
 .ax-app .ck-node {
@@ -529,33 +250,6 @@
   border-radius: 6px;
   font-size: 11px;
 }
-.ax-app .ck-settings :is(.ax-thead, .ax-tr) {
-  grid-template-columns: minmax(260px, 1fr) 150px 120px 90px;
-  min-width: 660px;
-}
-.ck-settings code:not(.ck-type) {
-  overflow-wrap: anywhere;
-}
-.ck-changed {
-  color: var(--color-text-link);
-  font-weight: 600;
-}
-
-/* Explain */
-.ck-modal {
-  width: min(520px, 100%);
-}
-
-.ck-preview {
-  display: flex;
-  flex-direction: column;
-  height: 520px;
-}
-.ax-app .ck-total {
-  margin-left: 6px;
-  color: var(--color-muted);
-  font-weight: 400;
-}
 /* Operations: two lists that are read together. */
 .ck-side-by-side {
   display: grid;
@@ -572,12 +266,12 @@
 .ax-app .ck-work[data-merges="true"] .ax-tr {
   grid-template-columns: minmax(0, 1fr) 64px;
 }
-.ck-work .ck-two > :is(code, em, small) {
+.ck-work .rx-two > :is(code, em, small) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ck-work .ck-share {
+.ck-work .rx-share {
   margin-top: 3px;
 }
 @media (max-width: 1180px) {
@@ -586,199 +280,8 @@
   }
 }
 
-/* The query profile: operators on the left, figures on the right. */
-.ck-profile {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 20px;
-  align-items: start;
-}
-.ck-graph {
-  padding: 4px 4px 8px;
-  overflow-x: auto;
-}
-.ck-branch {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: max-content;
-  margin: 0 auto;
-}
-.ax-app .ck-operator {
-  display: grid;
-  gap: 6px;
-  width: 204px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: #0d1527;
-  text-align: left;
-}
-.ax-app .ck-operator:hover {
-  border-color: var(--color-border-strong);
-}
-.ax-app .ck-operator[aria-pressed="true"] {
-  border-color: #4d8dff;
-  box-shadow: 0 0 0 1px #4d8dff;
-}
-.ck-operator > span {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12.5px;
-}
-.ck-operator b {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.ck-operator code,
-.ck-operator small {
-  overflow: hidden;
-  color: var(--color-muted);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ck-inputs {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-}
-.ck-input {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0 8px;
-}
-/* The bar that gathers two inputs into one operator. */
-.ck-inputs[data-forked="true"] > .ck-input::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  border-top: 2px solid var(--color-border-strong);
-  content: "";
-}
-.ck-inputs[data-forked="true"] > .ck-input:first-child::before {
-  left: 50%;
-}
-.ck-inputs[data-forked="true"] > .ck-input:last-child::before {
-  right: 50%;
-}
-.ck-edge {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 38px;
-}
-.ck-edge::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(50% - 1px);
-  width: 2px;
-  background: var(--color-border-strong);
-  content: "";
-}
-.ck-edge[data-heavy="true"]::before {
-  left: calc(50% - 3px);
-  width: 6px;
-}
-.ck-edge small {
-  position: relative;
-  padding: 1px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-secondary);
-  font-size: 11px;
-  white-space: nowrap;
-}
-.ck-profile-side {
-  display: grid;
-  gap: 10px;
-}
-.ck-profile-side section {
-  display: grid;
-  gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-}
-.ax-app .ck-profile-side h3 {
-  font-size: 12.5px;
-}
-.ck-profile-side dl {
-  display: grid;
-  gap: 5px;
-  margin: 0;
-}
-.ck-profile-side dl > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 12px;
-}
-.ck-profile-side dt {
-  color: var(--color-muted);
-}
-.ck-profile-side dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-.ax-app .ck-costliest {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 12px;
-  text-align: left;
-}
-.ck-costliest span {
-  overflow: hidden;
-  min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ck-costliest small {
-  color: var(--color-muted);
-}
-.ax-app .ck-costliest[aria-pressed="true"] {
-  color: var(--color-text-link);
-}
-.ck-step {
-  display: grid;
-  gap: 4px;
-}
-.ck-step > span {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-}
-.ck-step small,
-.ck-step code {
-  overflow: hidden;
-  color: var(--color-muted);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-@media (max-width: 1100px) {
-  .ck-profile {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.ck-work .ck-share small {
+.ck-work .rx-share small {
   flex: none;
   width: 34px;
   text-align: right;
-}
-/* The sort arrow stays beside its column's name. */
-.ax-app :is(.ck-tables, .ck-fields) .ax-thead button {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  justify-self: start;
-  white-space: nowrap;
 }

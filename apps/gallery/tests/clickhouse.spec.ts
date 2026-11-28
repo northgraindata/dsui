@@ -42,9 +42,9 @@ const section = (page: Page, name: string) =>
 const pages = [
   "",
   "/queries",
-  "/tables",
-  "/tables/events.events",
-  "/tables/raw.clickstream",
+  "/catalog",
+  "/catalog/events.events",
+  "/catalog/raw.clickstream",
   "/operations",
   "/operations/mutations/mutation_0000000219.txt",
   "/cluster",
@@ -69,12 +69,12 @@ for (const width of [1440, 760])
 
 test("every failure on the overview tops the table list", async ({ page }) => {
   const view = await open(page);
-  await view.getByRole("button", { name: "Show all 6 in Tables" }).click();
+  await view.getByRole("button", { name: "Show all 6 in Catalog" }).click();
   const rows = view.locator(".ck-tables .ax-tr");
-  await expect(rows.nth(5).locator(".ck-bad").first()).toBeVisible();
-  await expect(rows.nth(6).locator("em.ck-bad")).toHaveCount(0);
+  await expect(rows.nth(5).locator(".rx-bad").first()).toBeVisible();
+  await expect(rows.nth(6).locator("em.rx-bad")).toHaveCount(0);
   for (let at = 0; at < 6; at += 1)
-    await expect(rows.nth(at).locator("em.ck-bad")).toBeVisible();
+    await expect(rows.nth(at).locator("em.rx-bad")).toBeVisible();
 });
 
 test("a healthy server says so", async ({ page }) => {
@@ -97,7 +97,7 @@ test("an error leads to the queries that failed with it", async ({ page }) => {
 });
 
 test("dropping a partition needs its name", async ({ page }) => {
-  const view = await open(page, "/tables/raw.clickstream");
+  const view = await open(page, "/catalog/raw.clickstream");
   await view.getByRole("tab", { name: "Partitions" }).click();
   await view.getByRole("button", { name: "Drop partition" }).first().click();
   const dialog = page.getByRole("dialog");
@@ -110,7 +110,7 @@ test("dropping a partition needs its name", async ({ page }) => {
 test("a read-only connection refuses changes, not cancelling", async ({
   page,
 }) => {
-  const view = await open(page, "/tables/raw.clickstream", [
+  const view = await open(page, "/catalog/raw.clickstream", [
     ["dsui-prototype-clickhouse-writes", "readonly"],
   ]);
   await view.getByRole("tab", { name: "Partitions" }).click();
@@ -125,14 +125,14 @@ test("a read-only connection refuses changes, not cancelling", async ({
 
 test("queries open on single runs, the latest first", async ({ page }) => {
   const view = await open(page, "/queries");
-  const times = await view.locator(".ck-executions .ck-time").allInnerTexts();
+  const times = await view.locator(".ck-executions .rx-time").allInnerTexts();
   expect(times.length).toBeGreaterThan(1);
   // Every run on the first page is from today, so the clock times order them.
   expect(times).toEqual([...times].sort().reverse());
 });
 
 test("a materialized view shows what it reads and writes", async ({ page }) => {
-  const view = await open(page, "/tables/analytics.daily_revenue_mv");
+  const view = await open(page, "/catalog/analytics.daily_revenue_mv");
   await view.getByRole("tab", { name: "Lineage" }).click();
   await expect(view.getByRole("heading", { name: "Writes to" })).toBeVisible();
   await expect(view.getByText("41 failed runs")).toBeVisible();
@@ -161,8 +161,8 @@ test("a run has a profile that names the costliest operator", async ({
   );
   await run(view);
   await choose(view, "Profile");
-  await expect(view.locator(".ck-operator")).toHaveCount(5);
-  await expect(view.locator(".ck-costliest").first()).toContainText("%");
+  await expect(view.locator(".pf-operator")).toHaveCount(5);
+  await expect(view.locator(".pf-costliest").first()).toContainText("%");
   await view.getByRole("button", { name: /^Sort/ }).first().click();
   await expect(
     view.getByRole("heading", { name: "Sort", exact: true }),
@@ -193,7 +193,7 @@ test("a failing mutation and the query that started it link both ways", async ({
   const view = await open(page, "/operations");
   await view.locator(".ck-work .ax-tr").first().click();
   await view.getByRole("button", { name: "Query that started it" }).click();
-  await expect(view.locator(".ck-code")).toContainText(
+  await expect(view.locator(".rx-code")).toContainText(
     "ALTER TABLE billing.invoices",
   );
   await view.getByRole("button", { name: "Mutation it started" }).click();
@@ -203,7 +203,7 @@ test("a failing mutation and the query that started it link both ways", async ({
 test("materialized views and dictionaries show their own columns", async ({
   page,
 }) => {
-  const view = await open(page, "/tables");
+  const view = await open(page, "/catalog");
   await view.getByRole("combobox", { name: "All types" }).click();
   await page.getByRole("option", { name: "Materialized views" }).click();
   await expect(view.getByText("Writes to")).toBeVisible();
@@ -213,4 +213,12 @@ test("materialized views and dictionaries show their own columns", async ({
   await expect(
     view.getByRole("button", { name: "Reload dictionary" }),
   ).toHaveCount(3);
+});
+
+test("each column shows a few of its values", async ({ page }) => {
+  const view = await open(page, "/catalog/events.events");
+  const rows = view.locator(".rx-table .ax-tr");
+  await expect(rows.first()).toBeVisible();
+  for (const row of await rows.all())
+    await expect(row.locator(".rx-examples code").first()).not.toBeEmpty();
 });

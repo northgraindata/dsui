@@ -2,9 +2,10 @@
  * An invented company's catalog, in the shapes of `system.tables`,
  * `system.columns` and `system.parts`.
  */
+
+import { seeded } from "../shared/format";
 import { ago } from "../shared/time";
 import { broken } from "./access";
-import { seeded } from "./format";
 
 export type Kind = "table" | "view" | "materialized-view" | "dictionary";
 

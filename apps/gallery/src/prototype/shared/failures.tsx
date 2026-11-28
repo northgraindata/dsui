@@ -76,11 +76,14 @@ function Row({
 }
 
 export function FailingNow({
+  title = "Failing now",
   total,
   failures,
   all,
   also = [],
 }: {
+  /** For failures that happened rather than ones still going on. */
+  title?: string;
   total: number;
   failures: readonly Failure[];
   all: { label: string; path: string };
@@ -89,9 +92,9 @@ export function FailingNow({
 }) {
   const [open, setOpen] = useState("");
   return (
-    <section className="ax-failures" aria-label="Failing now">
+    <section className="ax-failures" aria-label={title}>
       <header>
-        <h2>Failing now</h2>
+        <h2>{title}</h2>
         {total ? <b>{total}</b> : null}
         <span className="ax-grow" />
         {total > FAILURES_SHOWN ? (

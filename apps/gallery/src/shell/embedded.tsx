@@ -46,10 +46,14 @@ function Shown({ design, pathname }: { design: Redesigned; pathname: string }) {
     SideNav,
     currentPageFor,
     redesignedPageFor,
+    application = false,
   } = design;
   const [path, setPath] = useState(() => redesignedPageFor(pathname));
   const nav = useHost(".adapter-sidebar", "ax-app ax-sidebar ax-embedded-nav");
-  const content = useHost(".adapter-main", "ax-app ax-embedded-main");
+  const content = useHost(
+    application ? ".app-content" : ".adapter-main",
+    "ax-app ax-embedded-main",
+  );
   const shown = useRef(pathname);
 
   // Tabs, back and forward change the address without going through us.
@@ -66,6 +70,11 @@ function Shown({ design, pathname }: { design: Redesigned; pathname: string }) {
   useEffect(() => {
     document.documentElement.dataset.design = "new";
     setNavigator((next) => {
+      if (application) {
+        // These lead into the application, whose router follows the address.
+        history.pushState({}, "", next);
+        return;
+      }
       setPath(next);
       const target = `${PREFIX}${currentPageFor(next)}`.replace(/\/$/, "");
       shown.current = target;
@@ -77,7 +86,7 @@ function Shown({ design, pathname }: { design: Redesigned; pathname: string }) {
     return () => {
       delete document.documentElement.dataset.design;
     };
-  }, [PREFIX, currentPageFor]);
+  }, [PREFIX, currentPageFor, application]);
 
   return (
     <>

@@ -26,7 +26,7 @@ export interface Issue {
 }
 
 export const tablePath = (key: string, tab?: string) =>
-  `/tables/${key}${tab ? `?tab=${encodeURIComponent(tab)}` : ""}`;
+  `/catalog/${key}${tab ? `?tab=${encodeURIComponent(tab)}` : ""}`;
 
 export const mutationPath = (id: string) => `/operations/mutations/${id}`;
 export const replicaPath = (table: string) => `/cluster/replicas/${table}`;

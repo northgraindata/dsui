@@ -1,13 +1,14 @@
 /* SQL against the server, with what each statement cost and why. */
 import { Button } from "@northgraindata/dsui-ui";
+import { bytes, count, seeded } from "../shared/format";
 import { Glyph } from "../shared/glyphs";
+import { flatten } from "../shared/profile";
+import { sampleRows } from "../shared/sample";
 import { type Result, Workbench } from "../shared/workbench";
 import { tableByKey, tables } from "./catalog";
-import { bytes, count, seeded } from "./format";
 import { Header } from "./parts";
 import { ProfileView } from "./profile";
-import { flatten, profileOf } from "./profile-data";
-import { sampleRows } from "./sample";
+import { profileOf, type Read } from "./profile-data";
 
 const relations = tables.map((item) => ({
   schema: item.database,
@@ -34,6 +35,7 @@ const missing = (name: string) => ({
 /** The most rows the page asks the server for. */
 const SHOWN = 10_000;
 const emptyPlan = { id: "none", name: "", detail: "", inputs: [] };
+const reads = (root: Read) => flatten(root) as Read[];
 
 function execute(sql: string): Result {
   const { name, table } = named(sql);
@@ -49,7 +51,7 @@ function execute(sql: string): Result {
   const total = Math.min(limit, 100_000);
   const shown = Math.min(total, SHOWN);
   const columns = table.columns;
-  const indexes = flatten(profileOf(sql)?.root ?? emptyPlan).flatMap(
+  const indexes = reads(profileOf(sql)?.root ?? emptyPlan).flatMap(
     (node) => node.index ?? [],
   );
   // A bare LIMIT stops early. Grouping or sorting reads all the indexes leave.

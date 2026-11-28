@@ -1,8 +1,9 @@
 /* What only some kinds of table have to show in the list. */
+
+import { bytes, count } from "../shared/format";
 import { Row, RowControls } from "../shared/row";
 import { stamp } from "../shared/time";
 import type { Table } from "./catalog";
-import { bytes, count } from "./format";
 import { tablePath } from "./issues";
 import { dictionaries, viewFailures } from "./ops";
 import { Change, Dot } from "./parts";
@@ -27,13 +28,13 @@ export function ViewList({ items }: { items: readonly Table[] }) {
             tone={failure ? "failed" : "success"}
             label={failure ? "Failing" : "No failures"}
           />
-          <span className="ck-two">
+          <span className="rx-two">
             <strong>{item.key}</strong>
             {failure ? <em title={failure.reason}>{failure.reason}</em> : null}
           </span>
-          <span className="ck-engine">{item.reads[0]}</span>
-          <span className="ck-engine">{item.writes}</span>
-          <span className={failure ? "ck-bad" : ""}>
+          <span className="rx-engine">{item.reads[0]}</span>
+          <span className="rx-engine">{item.writes}</span>
+          <span className={failure ? "rx-bad" : ""}>
             {failure ? count(failure.count) : "0"}
           </span>
         </Row>
@@ -69,7 +70,7 @@ export function DictionaryList({ items }: { items: readonly Table[] }) {
         return (
           <Row key={item.key} to={tablePath(item.key)}>
             <Dot tone={tone} label={label} />
-            <span className="ck-two">
+            <span className="rx-two">
               <strong>{item.key}</strong>
               <small>{item.source}</small>
               {item.error ? <em title={item.error}>{item.error}</em> : null}

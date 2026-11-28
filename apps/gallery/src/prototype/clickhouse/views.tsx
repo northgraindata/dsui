@@ -38,7 +38,7 @@ export function Page({ path }: { path: string }) {
   const [, section, id = "", rest = ""] = pathname.split("/");
   const query = new URLSearchParams(search);
   if (section === "queries") return queriesPage(path, id, rest, query);
-  if (section === "tables") {
+  if (section === "catalog") {
     const table = tableByKey.get(id);
     return table ? (
       <TablePage key={path} table={table} query={query} />
@@ -75,11 +75,11 @@ const navigation: NavGroup[] = [
     items: [
       { label: "Overview", art: art("home"), path: "/" },
       { label: "Queries", art: art("performance"), path: "/queries" },
-      // Every problem there is belongs to a table.
+      // Every problem there is belongs to something in the catalog.
       {
-        label: "Tables",
+        label: "Catalog",
         art: art("tables"),
-        path: "/tables",
+        path: "/catalog",
         count: issues.length,
       },
       { label: "Operations", art: art("merges"), path: "/operations" },

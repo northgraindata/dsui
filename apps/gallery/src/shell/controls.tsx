@@ -8,8 +8,12 @@ import {
   ClickHouseWritesSwitch,
   DbtModeSwitch,
   DesignSwitch,
+  DuckDbConnectionSwitch,
   FailureSwitch,
+  PostgreSqlAccessSwitch,
+  ReachabilitySwitch,
   ShaperAccessSwitch,
+  SnowflakeAccessSwitch,
   useDesign,
 } from "./design-switch";
 import { Redesign } from "./embedded";
@@ -65,15 +69,31 @@ function Controls({ scenario }: { scenario: Scenario }) {
         ) : null}
         {redesign &&
         design === "new" &&
-        /^\/services\/(airflow|clickhouse|dagster|dbt|shaper)(\/|$)/.test(
+        /^\/services\/(airflow|clickhouse|dagster|dbt|duckdb|postgresql|snowflake|shaper)(\/|$)/.test(
           pathname,
         ) ? (
           <FailureSwitch />
         ) : null}
+        {design === "new" && pathname === "/" ? <ReachabilitySwitch /> : null}
         {redesign &&
         design === "new" &&
         pathname.startsWith("/services/dbt") ? (
           <DbtModeSwitch />
+        ) : null}
+        {redesign &&
+        design === "new" &&
+        pathname.startsWith("/services/snowflake") ? (
+          <SnowflakeAccessSwitch />
+        ) : null}
+        {redesign &&
+        design === "new" &&
+        pathname.startsWith("/services/postgresql") ? (
+          <PostgreSqlAccessSwitch />
+        ) : null}
+        {redesign &&
+        design === "new" &&
+        pathname.startsWith("/services/duckdb") ? (
+          <DuckDbConnectionSwitch />
         ) : null}
         {redesign &&
         design === "new" &&

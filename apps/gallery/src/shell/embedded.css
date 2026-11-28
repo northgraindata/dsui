@@ -1,4 +1,5 @@
 /* Hosts exist only while the redesign is shown; the current pages hide. */
+html[data-design="new"] .app-content:has(> .ax-embedded-main) > .home-dashboard,
 html[data-design="new"] .adapter-pages,
 html[data-design="new"] .adapter-main > :not(.ax-embedded-main) {
   display: none !important;

@@ -1,6 +1,7 @@
 /* What runs now, what costs most, what fails and what ran. */
 import { Button } from "@northgraindata/dsui-ui";
 import { useState } from "react";
+import { bytes, count, millis } from "../shared/format";
 import { Glyph } from "../shared/glyphs";
 import {
   Choice,
@@ -12,8 +13,8 @@ import {
   usePages,
   useRemembered,
 } from "../shared/list";
+import { CodePanel } from "../shared/record-parts";
 import { Row } from "../shared/row";
-import { Source } from "../shared/source";
 import { stamp, stampSeconds } from "../shared/time";
 import { go, Panel } from "../shared/ui";
 import {
@@ -26,12 +27,10 @@ import {
   processes,
 } from "./activity";
 import { tableByKey } from "./catalog";
-import { bytes, count, millis } from "./format";
 import { mutationPath, tablePath } from "./issues";
 import { mutationOf } from "./links";
 import {
   Bar,
-  copy,
   Executions,
   Granules,
   Header,
@@ -123,13 +122,13 @@ function PatternList() {
           </div>
           {visible.map((item) => (
             <Row key={item.hash} to={patternPath(item.hash)}>
-              <span className="ck-two">
+              <span className="rx-two">
                 <code>{oneLine(item.sample)}</code>
                 <small>
                   {item.user} · {item.tables.join(", ")}
                 </small>
               </span>
-              <span className="ck-two">
+              <span className="rx-two">
                 <span>{count(item.runs)}</span>
                 {item.failed ? <em>{count(item.failed)} failed</em> : null}
               </span>
@@ -258,13 +257,13 @@ function Failures() {
             to={`/queries?show=failed&view=runs&code=${item.code}`}
             label={`${item.name}, ${item.count} times`}
           >
-            <span className="ck-two">
+            <span className="rx-two">
               <strong>
                 <code>{item.name}</code> <small>code {item.code}</small>
               </strong>
               <small className="ck-message">{item.message}</small>
             </span>
-            <span className="ck-two">
+            <span className="rx-two">
               <span>{item.count.toLocaleString("en")}</span>
               <Bar
                 share={item.count / most}
@@ -352,33 +351,11 @@ function TableLinks({ keys }: { keys: string[] }) {
 
 function QueryText({ sql }: { sql: string }) {
   return (
-    <Panel
-      title="Query"
-      aside={
-        <span className="ck-actions">
-          <Button
-            variant="ghost"
-            size="small"
-            onClick={() => copy(sql, "Query")}
-          >
-            <Glyph name="copy" size={13} />
-            Copy
-          </Button>
-          <Button
-            variant="secondary"
-            size="small"
-            onClick={() => go(sqlPath(sql))}
-          >
-            Open in SQL
-          </Button>
-        </span>
-      }
-      flush
-    >
-      <div className="ck-code">
-        <Source name="query.sql" text={sql} />
-      </div>
-    </Panel>
+    <CodePanel title="Query" what="Query" text={sql}>
+      <Button variant="secondary" size="small" onClick={() => go(sqlPath(sql))}>
+        Open in SQL
+      </Button>
+    </CodePanel>
   );
 }
 
@@ -458,7 +435,7 @@ export function PatternPage({ pattern }: { pattern: Pattern }) {
           { label: "Peak memory", value: bytes(pattern.memory) },
         ]}
       />
-      <div className="ck-columns" data-wide="first">
+      <div className="rx-columns" data-wide="first">
         <QueryText sql={pattern.sample} />
         <IndexUse pattern={pattern} />
       </div>
@@ -482,7 +459,7 @@ export function QueryPage({ item }: { item: Execution }) {
     <>
       <Header
         art="performance"
-        title={<code className="ck-title">{item.id}</code>}
+        title={<code className="rx-title">{item.id}</code>}
         crumbs={[["Queries", "/queries"]]}
         actions={
           mutation ? (
@@ -519,7 +496,7 @@ export function QueryPage({ item }: { item: Execution }) {
         }
       />
       {item.error ? (
-        <pre className="ck-error" role="alert">
+        <pre className="rx-error" role="alert">
           Code: {item.error.code}. DB::Exception: {item.error.message} (
           {item.error.name})
         </pre>
@@ -550,7 +527,7 @@ export function QueryPage({ item }: { item: Execution }) {
           </Panel>
         </>
       ) : (
-        <div className="ck-columns" data-wide="first">
+        <div className="rx-columns" data-wide="first">
           <QueryText sql={pattern.sample} />
           <IndexUse pattern={pattern} />
         </div>

@@ -2,10 +2,11 @@
  * Invented queries, shaped like `system.processes`, `system.query_log` and
  * `system.errors`.
  */
+
+import { seeded } from "../shared/format";
 import { ago, NOW } from "../shared/time";
 import { broken } from "./access";
 import { tableByKey } from "./catalog";
-import { seeded } from "./format";
 import { mutations } from "./ops";
 
 export const users = [

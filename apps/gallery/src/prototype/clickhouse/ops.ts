@@ -3,10 +3,11 @@
  * `merges`, `replicas`, `replication_queue`, `dictionaries`, `disks`,
  * `detached_parts`, `backups`, `clusters`, `users`, `roles` and `settings`.
  */
+
+import { seeded } from "../shared/format";
 import { ago } from "../shared/time";
 import { broken } from "./access";
 import { CROWDED, partsOf, tableByKey, tables } from "./catalog";
-import { seeded } from "./format";
 
 export const server = {
   version: "24.8.14.39",

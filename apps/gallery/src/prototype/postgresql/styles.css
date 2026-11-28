@@ -1,0 +1,97 @@
+.ax-app .pg-note {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 13px;
+  border: 1px solid color-mix(in srgb, #f0b35d 40%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, #f0b35d 8%, transparent);
+  font-size: 12.5px;
+}
+.pg-note svg {
+  flex: none;
+  color: #f0b35d;
+}
+.ax-app .pg-empty {
+  display: grid;
+  gap: 9px;
+  justify-items: start;
+}
+.pg-empty p {
+  color: var(--color-muted);
+  font-size: 12.5px;
+}
+.pg-empty code {
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+/* A session's state can need two lines, so rows get room. */
+.ax-app .pg-sessions .ax-tr {
+  padding-block: 7px;
+}
+.pg-chain {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ax-app .pg-chain button {
+  display: grid;
+  grid-template-columns: 170px 200px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  width: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  text-align: left;
+}
+.ax-app .pg-chain li[data-current="true"] button {
+  border-color: var(--color-focus);
+  background: color-mix(in srgb, #4d8dff 12%, transparent);
+}
+.pg-chain :is(code, strong) {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-chain small {
+  color: var(--color-muted);
+  font-size: 11px;
+}
+@media (max-width: 860px) {
+  .ax-app .pg-chain button {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+}
+.pg-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.pg-meter {
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--color-control);
+}
+.pg-meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #2f6fe6, #55b4ff);
+}
+.ax-app .pg-work .ax-tr {
+  padding-block: 9px;
+}
+.pg-work .rx-two > :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

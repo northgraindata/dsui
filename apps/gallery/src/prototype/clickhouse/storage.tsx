@@ -1,19 +1,19 @@
 /* What takes the space, whether it will run out and what can be freed. */
 
+import { bytes, millis } from "../shared/format";
 import { usePages } from "../shared/list";
 import { Plot } from "../shared/plot";
 import { Row } from "../shared/row";
 import { stamp } from "../shared/time";
 import { go, Panel } from "../shared/ui";
 import { databases, tables } from "./catalog";
-import { bytes, millis } from "./format";
 import { tablePath } from "./issues";
 import { backups, detached, diskHistory, disks } from "./ops";
 import { Bar, Change, Header, Pill } from "./parts";
 
 function Disks() {
   return (
-    <div className="ck-gauges" data-static="true">
+    <div className="rx-gauges" data-static="true">
       {disks.map((disk) => {
         const used = disk.total ? (disk.total - disk.free) / disk.total : 0;
         return (
@@ -59,13 +59,13 @@ function ByDatabase() {
     <Panel title="By database" flush>
       <div className="ax-table ck-usage" data-dsui-scroll>
         {rows.map((row) => (
-          <Row key={row.name} to={`/tables?database=${row.name}`}>
-            <span className="ck-two">
+          <Row key={row.name} to={`/catalog?database=${row.name}`}>
+            <span className="rx-two">
               <strong>{row.name}</strong>
               <small>{row.tables} tables</small>
             </span>
             <Bar share={row.size / most} label="Share of the largest" />
-            <span className="ck-right">{bytes(row.size)}</span>
+            <span className="rx-right">{bytes(row.size)}</span>
           </Row>
         ))}
       </div>
@@ -82,7 +82,11 @@ function Largest() {
     <Panel
       title="Largest tables"
       aside={
-        <button type="button" className="ax-link" onClick={() => go("/tables")}>
+        <button
+          type="button"
+          className="ax-link"
+          onClick={() => go("/catalog")}
+        >
           All tables
         </button>
       }
@@ -91,12 +95,12 @@ function Largest() {
       <div className="ax-table ck-usage" data-dsui-scroll>
         {rows.map((row) => (
           <Row key={row.key} to={tablePath(row.key)}>
-            <span className="ck-two">
+            <span className="rx-two">
               <strong>{row.name}</strong>
               <small>{row.database}</small>
             </span>
             <Bar share={row.compressed / most} label="Share of the largest" />
-            <span className="ck-right">{bytes(row.compressed)}</span>
+            <span className="rx-right">{bytes(row.compressed)}</span>
           </Row>
         ))}
       </div>
@@ -118,7 +122,7 @@ function Detached() {
         </div>
         {detached.map((item) => (
           <div className="ax-tr ax-tr-static" key={item.part}>
-            <span className="ck-two">
+            <span className="rx-two">
               <strong>{item.table}</strong>
               <small>{item.part}</small>
             </span>
@@ -162,7 +166,7 @@ function Backups() {
         </div>
         {visible.map((item) => (
           <div className="ax-tr ax-tr-static" key={item.id}>
-            <span className="ck-two">
+            <span className="rx-two">
               <code>{item.id}</code>
               {item.error ? <em title={item.error}>{item.error}</em> : null}
             </span>
@@ -198,7 +202,7 @@ export function Storage() {
           note: `${Math.round((day.used / day.total) * 100)}% of ${bytes(day.total)}`,
         }))}
       />
-      <div className="ck-columns">
+      <div className="rx-columns">
         <ByDatabase />
         <Largest />
       </div>

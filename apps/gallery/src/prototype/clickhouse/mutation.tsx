@@ -60,7 +60,7 @@ export function MutationList({
         return (
           <Row key={item.id} to={mutationPath(item.id)}>
             <Dot tone={tone} label={label} />
-            <span className="ck-two">
+            <span className="rx-two">
               {table ? <strong>{item.table}</strong> : null}
               <code>{item.command}</code>
               {item.failed ? (
@@ -108,7 +108,7 @@ export function MutationPage({ item }: { item: Mutation }) {
         }
       />
       {item.failed ? (
-        <div className="ck-issue" role="alert">
+        <div className="rx-issue" role="alert">
           <Glyph name="alert" size={16} />
           <div>
             <strong>
@@ -138,7 +138,7 @@ export function MutationPage({ item }: { item: Mutation }) {
         }
         flush
       >
-        <div className="ck-code">
+        <div className="rx-code">
           <Source
             name="mutation.sql"
             text={`ALTER TABLE ${item.table}\n${item.command}`}

@@ -191,7 +191,14 @@ test("Clear all appears only once a table is sorted or filtered", async ({
   const table = page.locator(".dsui-page table");
   await expect(table).toBeVisible();
   await expect(clear).toHaveCount(0);
-  const before = await table.boundingBox();
+  // The page can still be settling, so wait until the table stops moving.
+  let before = await table.boundingBox();
+  await expect(async () => {
+    const earlier = before;
+    await page.waitForTimeout(300);
+    before = await table.boundingBox();
+    expect(before).toEqual(earlier);
+  }).toPass();
   await page
     .getByRole("button", { name: /^Sort / })
     .first()

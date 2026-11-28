@@ -2,11 +2,12 @@
  * Work ClickHouse finishes after the statement has returned. Mutations and
  * merges stand side by side, so a stuck one shows without scrolling.
  */
+
+import { bytes, millis } from "../shared/format";
 import { usePages } from "../shared/list";
 import { Row, RowControls } from "../shared/row";
 import { stamp } from "../shared/time";
 import { Panel } from "../shared/ui";
-import { bytes, millis } from "./format";
 import { mutationPath, tablePath } from "./issues";
 import { Kill, mutationState, partsLeft } from "./mutation";
 import { merges, mutations } from "./ops";
@@ -33,14 +34,14 @@ function Mutations() {
           return (
             <Row key={item.id} to={mutationPath(item.id)}>
               <Dot tone={tone} label={label} />
-              <span className="ck-two">
+              <span className="rx-two">
                 <strong>{item.table}</strong>
                 <code title={item.command}>{item.command}</code>
                 {item.failed ? (
                   <em title={item.failed.reason}>{item.failed.reason}</em>
                 ) : null}
               </span>
-              <span className="ck-two ck-right">
+              <span className="rx-two rx-right">
                 <span>{stamp(item.created)}</span>
                 {item.done ? null : <small>{partsLeft(item)} left</small>}
               </span>
@@ -63,23 +64,23 @@ function Merges() {
         <div className="ax-table ck-work" data-merges="true" data-dsui-scroll>
           {combining.map((item) => (
             <Row key={item.part} to={tablePath(item.table, "Partitions")}>
-              <span className="ck-two">
+              <span className="rx-two">
                 <strong>{item.table}</strong>
                 <small title={item.part}>
                   {item.parts} parts · {bytes(item.size)} · {bytes(item.memory)}{" "}
                   memory
                 </small>
-                <span className="ck-share">
+                <span className="rx-share">
                   <Bar share={item.progress} label="Progress" />
                   <small>{Math.round(item.progress * 100)}%</small>
                 </span>
               </span>
-              <span className="ck-right">{millis(item.elapsed * 1000)}</span>
+              <span className="rx-right">{millis(item.elapsed * 1000)}</span>
             </Row>
           ))}
         </div>
       ) : (
-        <p className="ax-muted ck-pad">No merges are running.</p>
+        <p className="ax-muted rx-pad">No merges are running.</p>
       )}
     </Panel>
   );

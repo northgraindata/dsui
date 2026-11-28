@@ -1,13 +1,15 @@
 /* One table: what its columns cost, how its parts stand and what depends on it. */
 import { Button } from "@northgraindata/dsui-ui";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { ColumnsPanel } from "../shared/column-table";
+import { bytes, count, millis, ratio, times } from "../shared/format";
 import { Glyph } from "../shared/glyphs";
 import { usePages } from "../shared/list";
+import { CodePanel, DataPreview } from "../shared/record-parts";
+import type { Field } from "../shared/record-table";
 import { Row, RowControls } from "../shared/row";
-import { Source } from "../shared/source";
 import { stamp } from "../shared/time";
 import { go, Panel, Tabs } from "../shared/ui";
-import { ResultGrid } from "../shared/workbench";
 import { READ_ONLY, readOnly } from "./access";
 import { patterns } from "./activity";
 import {
@@ -19,21 +21,18 @@ import {
   tableByKey,
   tables,
 } from "./catalog";
-import { bytes, count, millis, ratio, times } from "./format";
 import { issuesOf, tablePath } from "./issues";
 import { MutationList } from "./mutation";
 import { mutations, server, viewFailures } from "./ops";
 import {
   Bar,
   Change,
-  copy,
   Granules,
   Header,
   oneLine,
   sqlPath,
   TypedConfirm,
 } from "./parts";
-import { sampleRows } from "./sample";
 import { kinds } from "./tables";
 
 function keyRole(table: Table, column: Column) {
@@ -46,11 +45,59 @@ function keyRole(table: Table, column: Column) {
   ].filter(Boolean);
 }
 
+/** What the sorting key, partitioning and expiry are made of. */
+const columnRow = (table: Table, column: Column) => ({
+  ...column,
+  badges: keyRole(table, column),
+  typeNote: column.codec ? `CODEC(${column.codec})` : undefined,
+});
+type SizedColumn = ReturnType<typeof columnRow>;
+
+function sizeFields(table: Table): Field<SizedColumn>[] {
+  const shareOf = (column: SizedColumn) =>
+    column.compressed / Math.max(1, table.compressed);
+  return [
+    {
+      id: "size",
+      header: "Share on disk",
+      width: "minmax(130px, 0.7fr)",
+      sortable: true,
+      cell: (column) => (
+        <span className="rx-share">
+          <Bar share={shareOf(column)} label="Share of the table" />
+          <small>
+            {shareOf(column) < 0.001
+              ? "<0.1%"
+              : `${(shareOf(column) * 100).toFixed(1)}%`}
+          </small>
+        </span>
+      ),
+    },
+    {
+      id: "compressed",
+      header: "On disk",
+      width: "76px",
+      cell: (column) => bytes(column.compressed),
+    },
+    {
+      id: "uncompressed",
+      header: "Raw",
+      width: "76px",
+      cell: (column) => bytes(column.uncompressed),
+    },
+    {
+      id: "ratio",
+      header: "Ratio",
+      width: "46px",
+      cell: (column) => times(ratio(column.uncompressed, column.compressed)),
+    },
+  ];
+}
+
 function Columns({ table }: { table: Table }) {
-  const [bySize, setBySize] = useState(table.compressed > 0);
-  const columns = bySize
-    ? [...table.columns].sort((a, b) => b.compressed - a.compressed)
-    : table.columns;
+  const [sort, setSort] = useState(table.compressed > 0 ? "size" : "name");
+  const columns = table.columns.map((column) => columnRow(table, column));
+  if (sort === "size") columns.sort((a, b) => b.compressed - a.compressed);
   const keys = [
     ["Partition by", table.partitionBy],
     ["Order by", table.orderBy],
@@ -59,7 +106,7 @@ function Columns({ table }: { table: Table }) {
   return (
     <>
       {keys.length ? (
-        <dl className="ck-keys">
+        <dl className="rx-keys">
           {keys.map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
@@ -70,108 +117,17 @@ function Columns({ table }: { table: Table }) {
           ))}
         </dl>
       ) : null}
-      <Panel flush>
-        <div
-          className="ax-table ck-fields"
-          data-sized={table.compressed > 0}
-          data-dsui-scroll
-        >
-          <div className="ax-thead">
-            <button
-              type="button"
-              aria-pressed={!bySize}
-              onClick={() => setBySize(false)}
-            >
-              Column
-              {bySize ? null : <Glyph name="down" size={11} />}
-            </button>
-            <span>Type</span>
-            {table.compressed ? (
-              <>
-                <button
-                  type="button"
-                  aria-pressed={bySize}
-                  onClick={() => setBySize(true)}
-                >
-                  Share of the table on disk
-                  {bySize ? <Glyph name="down" size={11} /> : null}
-                </button>
-                <span>On disk</span>
-                <span>Uncompressed</span>
-                <span>Ratio</span>
-              </>
-            ) : null}
-          </div>
-          {columns.map((column) => {
-            const share = column.compressed / Math.max(1, table.compressed);
-            return (
-              <div className="ax-tr ax-tr-static" key={column.name}>
-                <span className="ck-two">
-                  <span className="ck-field-name">
-                    <code>{column.name}</code>
-                    {keyRole(table, column).map((role) => (
-                      <b key={role}>{role}</b>
-                    ))}
-                  </span>
-                  {column.comment ? <small>{column.comment}</small> : null}
-                </span>
-                <span className="ck-two">
-                  <code className="ck-type">{column.type}</code>
-                  {column.codec ? <small>CODEC({column.codec})</small> : null}
-                </span>
-                {table.compressed ? (
-                  <>
-                    <span className="ck-share">
-                      <Bar share={share} label="Share of the table" />
-                      <small>
-                        {share < 0.001
-                          ? "<0.1%"
-                          : `${(share * 100).toFixed(1)}%`}
-                      </small>
-                    </span>
-                    <span>{bytes(column.compressed)}</span>
-                    <span>{bytes(column.uncompressed)}</span>
-                    <span>
-                      {times(ratio(column.uncompressed, column.compressed))}
-                    </span>
-                  </>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </Panel>
+      <ColumnsPanel
+        className="ck-fields"
+        table={table.key}
+        rows={table.rows || undefined}
+        columns={columns}
+        storage={table.compressed ? sizeFields(table) : []}
+        sort={sort}
+        onSort={setSort}
+        sortableName={table.compressed > 0}
+      />
     </>
-  );
-}
-
-function Data({ table }: { table: Table }) {
-  const preview = useMemo(
-    () => ({
-      columns: table.columns.map((column) => column.name),
-      types: table.columns.map((column) => column.type),
-      rows: sampleRows(table.columns, 100),
-    }),
-    [table],
-  );
-  return (
-    <Panel
-      title="First 100 rows"
-      aside={
-        <Button
-          variant="secondary"
-          size="small"
-          onClick={() => go(sqlPath(selectFrom(table)))}
-        >
-          Open in SQL
-        </Button>
-      }
-      flush
-    >
-      <div className="ck-preview">
-        <ResultGrid {...preview} />
-      </div>
-    </Panel>
   );
 }
 
@@ -200,7 +156,7 @@ function Partitions({ table }: { table: Table }) {
           return (
             <div className="ax-tr ax-tr-static" key={partition.id}>
               <code>{partition.id}</code>
-              <span className="ck-share">
+              <span className="rx-share">
                 <Bar
                   share={share}
                   tone={
@@ -214,7 +170,7 @@ function Partitions({ table }: { table: Table }) {
                 />
                 <small
                   className={
-                    partition.parts >= server.delayAt ? "ck-bad" : undefined
+                    partition.parts >= server.delayAt ? "rx-bad" : undefined
                   }
                 >
                   {partition.parts.toLocaleString("en")}
@@ -309,11 +265,11 @@ function Queried({ table }: { table: Table }) {
         </div>
         {rows.map((item) => (
           <Row key={item.hash} to={`/queries/patterns/${item.hash}`}>
-            <span className="ck-two">
+            <span className="rx-two">
               <code>{oneLine(item.sample)}</code>
               <small>{item.user}</small>
             </span>
-            <span className="ck-two">
+            <span className="rx-two">
               <span>{count(item.runs)}</span>
               {item.failed ? <em>{count(item.failed)} failed</em> : null}
             </span>
@@ -388,7 +344,7 @@ function Lineage({ table }: { table: Table }) {
             <p>Runs on every insert into {table.reads[0]}.</p>
           ) : null}
           {failure ? (
-            <p className="ck-bad">{failure.count} failed runs</p>
+            <p className="rx-bad">{failure.count} failed runs</p>
           ) : null}
         </section>
         <span aria-hidden="true">
@@ -432,8 +388,8 @@ export function TablePage({
         art="tables"
         title={table.name}
         crumbs={[
-          ["Tables", "/tables"],
-          [table.database, `/tables?database=${table.database}`],
+          ["Catalog", "/catalog"],
+          [table.database, `/catalog?database=${table.database}`],
         ]}
         actions={
           table.kind === "dictionary" ? (
@@ -447,13 +403,13 @@ export function TablePage({
         }
       />
       {wrong.map((issue) => (
-        <div className="ck-issue" role="alert" key={issue.id}>
+        <div className="rx-issue" role="alert" key={issue.id}>
           <Glyph name="alert" size={16} />
           <div>
             <strong>{issue.label}</strong>
             <code>{issue.cause}</code>
           </div>
-          {issue.path.startsWith(`/tables/${table.key}`) ? null : (
+          {issue.path.startsWith(`/catalog/${table.key}`) ? null : (
             <Button
               variant="secondary"
               size="small"
@@ -466,30 +422,18 @@ export function TablePage({
       ))}
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
       {tab === "Columns" ? <Columns table={table} /> : null}
-      {tab === "Data" ? <Data table={table} /> : null}
+      {tab === "Data" ? (
+        <DataPreview
+          columns={table.columns}
+          onOpen={() => go(sqlPath(selectFrom(table)))}
+        />
+      ) : null}
       {tab === "Partitions" ? <Partitions table={table} /> : null}
       {tab === "Mutations" ? <Rewrites table={table} /> : null}
       {tab === "Queries" ? <Queried table={table} /> : null}
       {tab === "Lineage" ? <Lineage table={table} /> : null}
       {tab === "DDL" ? (
-        <Panel
-          title="CREATE statement"
-          aside={
-            <Button
-              variant="ghost"
-              size="small"
-              onClick={() => copy(ddl, "Statement")}
-            >
-              <Glyph name="copy" size={13} />
-              Copy
-            </Button>
-          }
-          flush
-        >
-          <div className="ck-code" data-tall="true">
-            <Source name="create.sql" text={ddl} />
-          </div>
-        </Panel>
+        <CodePanel title="CREATE statement" what="Statement" text={ddl} tall />
       ) : null}
     </>
   );

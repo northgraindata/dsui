@@ -119,6 +119,48 @@ export function ClickHouseWritesSwitch() {
   );
 }
 
+export function SnowflakeAccessSwitch() {
+  return (
+    <StoredChoice
+      label="Connection"
+      storageKey="dsui-prototype-snowflake-access"
+      options={[
+        ["full", "Full access"],
+        ["no-usage", "No account usage"],
+        ["readonly", "Read-only"],
+      ]}
+    />
+  );
+}
+
+export function PostgreSqlAccessSwitch() {
+  return (
+    <StoredChoice
+      label="Connection"
+      storageKey="dsui-prototype-postgresql-access"
+      options={[
+        ["monitor", "pg_monitor role"],
+        ["limited", "Limited role"],
+        ["no-statements", "No pg_stat_statements"],
+      ]}
+    />
+  );
+}
+
+export function DuckDbConnectionSwitch() {
+  return (
+    <StoredChoice
+      label="Connection"
+      storageKey="dsui-prototype-duckdb-connection"
+      options={[
+        ["file", "File"],
+        ["memory", "Memory"],
+        ["quack", "Quack server"],
+      ]}
+    />
+  );
+}
+
 export function ShaperAccessSwitch() {
   return (
     <StoredChoice
@@ -142,6 +184,19 @@ export function DbtModeSwitch() {
         ["cloud", "Cloud"],
         ["local", "Local"],
         ["push", "CI push"],
+      ]}
+    />
+  );
+}
+
+export function ReachabilitySwitch() {
+  return (
+    <StoredChoice
+      label="Connections"
+      storageKey="dsui-gallery-unreachable"
+      options={[
+        ["", "All reachable"],
+        ["s3", "S3 unreachable"],
       ]}
     />
   );

@@ -4,8 +4,12 @@ import * as airflow from "../prototype/airflow/views";
 import * as clickhouse from "../prototype/clickhouse/views";
 import * as dagster from "../prototype/dagster/views";
 import * as dbt from "../prototype/dbt/views";
+import * as duckdb from "../prototype/duckdb/views";
+import * as home from "../prototype/home/views";
+import * as postgresql from "../prototype/postgresql/views";
 import * as s3 from "../prototype/s3/views";
 import * as shaper from "../prototype/shaper/views";
+import * as snowflake from "../prototype/snowflake/views";
 
 export interface Redesigned {
   prefix: string;
@@ -14,11 +18,24 @@ export interface Redesigned {
   /** The current page that is closest to a redesigned one. */
   currentPageFor: (path: string) => string;
   redesignedPageFor: (pathname: string) => string;
+  /**
+   * The application's own page rather than a service: it has no sidebar of its
+   * own, and its links are application addresses.
+   */
+  application?: boolean;
 }
 
 const pathOf = (path: string) => path.split("?")[0] ?? "/";
 
 const redesigns: Redesigned[] = [
+  {
+    prefix: "/",
+    application: true,
+    Page: home.Page,
+    SideNav: home.SideNav,
+    currentPageFor: (path) => path,
+    redesignedPageFor: (pathname) => pathname,
+  },
   {
     prefix: "/services/airflow",
     Page: airflow.Page,
@@ -99,9 +116,76 @@ const redesigns: Redesigned[] = [
       const path = pathname.slice("/services/clickhouse".length) || "/";
       const [, section, database, table] = path.split("/");
       if (section === "data")
-        return table ? `/tables/${database}.${table}` : "/tables";
+        return table ? `/catalog/${database}.${table}` : "/catalog";
       if (section === "query") return "/sql";
       if (section === "activity") return "/queries";
+      return path;
+    },
+  },
+  {
+    prefix: "/services/duckdb",
+    Page: duckdb.Page,
+    SideNav: duckdb.SideNav,
+    currentPageFor: (path) => {
+      const [, section = ""] = pathOf(path).split("/");
+      if (section === "catalog") return "/data";
+      if (section === "sql") return "/query";
+      if (section === "queries") return "/activity";
+      return section === "extensions" ? "/extensions" : "/";
+    },
+    redesignedPageFor: (pathname) => {
+      const path = pathname.slice("/services/duckdb".length) || "/";
+      const [, section, database, schema, , name] = path.split("/");
+      if (section === "data")
+        return name ? `/catalog/${database}.${schema}.${name}` : "/catalog";
+      if (section === "files") return "/catalog";
+      if (section === "query") return "/sql";
+      if (section === "activity") return "/queries";
+      return path;
+    },
+  },
+  {
+    prefix: "/services/postgresql",
+    Page: postgresql.Page,
+    SideNav: postgresql.SideNav,
+    currentPageFor: (path) => {
+      const [, section = ""] = pathOf(path).split("/");
+      if (section === "catalog") return "/data";
+      if (section === "sql") return "/query";
+      return section === "queries" ? "/activity" : "/";
+    },
+    redesignedPageFor: (pathname) => {
+      const path = pathname.slice("/services/postgresql".length) || "/";
+      const [, section, database, schema, name] = path.split("/");
+      if (section === "data")
+        return name ? `/catalog/${database}.${schema}.${name}` : "/catalog";
+      if (section === "query") return "/sql";
+      if (section === "activity") return "/queries";
+      return path;
+    },
+  },
+  {
+    prefix: "/services/snowflake",
+    Page: snowflake.Page,
+    SideNav: snowflake.SideNav,
+    currentPageFor: (path) => {
+      const [, section = ""] = pathOf(path).split("/");
+      if (section === "catalog") return "/data";
+      if (section === "sql") return "/query";
+      if (section === "queries") return "/activity";
+      if (section === "cost") return "/usage";
+      return section === "compute" ? "/warehouses" : "/";
+    },
+    redesignedPageFor: (pathname) => {
+      const path = (
+        pathname.slice("/services/snowflake".length) || "/"
+      ).replace(/^\/warehouses/, "/compute");
+      const [, section, database, schema, name] = path.split("/");
+      if (section === "data")
+        return name ? `/catalog/${database}.${schema}.${name}` : "/catalog";
+      if (section === "query") return "/sql";
+      if (section === "activity") return "/queries";
+      if (section === "usage") return "/cost";
       return path;
     },
   },

@@ -18,6 +18,7 @@
     "@northgraindata/dsui-ui-fixtures": "workspace:*",
     "@tailwindcss/vite": "^4.1.13",
     "@vitejs/plugin-react": "^5.0.2",
+    "gsap": "^3.15.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "tailwindcss": "^4.1.13",

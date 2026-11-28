@@ -1,5 +1,6 @@
 /* Every table in one list, because a catalog is too long for a tree. */
 import { useState } from "react";
+import { bytes, count, ratio, times } from "../shared/format";
 import { Glyph, type GlyphName } from "../shared/glyphs";
 import {
   Choice,
@@ -10,7 +11,8 @@ import {
   usePages,
   useRemembered,
 } from "../shared/list";
-import { Row } from "../shared/row";
+import { TypeFilter } from "../shared/record-parts";
+import { type Field, RecordTable } from "../shared/record-table";
 import { Panel } from "../shared/ui";
 import {
   databases,
@@ -20,7 +22,6 @@ import {
   type Table,
   tables,
 } from "./catalog";
-import { bytes, count, ratio, times } from "./format";
 import { issuesOf, partsShare, tablePath } from "./issues";
 import { Bar, Dot, Header } from "./parts";
 import { DictionaryList, ViewList } from "./table-kinds";
@@ -92,37 +93,105 @@ export function Tables({ query }: { query: URLSearchParams }) {
     JSON.stringify(filters),
   );
   const largest = Math.max(1, ...tables.map((item) => item.compressed));
-  const column = (id: Sort, label: string) => (
-    <button
-      type="button"
-      aria-pressed={filters.sort === id}
-      onClick={() => setFilters({ ...filters, sort: id })}
-    >
-      {label}
-      {filters.sort === id ? <Glyph name="down" size={11} /> : null}
-    </button>
-  );
+  const fields: Field<Table>[] = [
+    {
+      id: "state",
+      width: "14px",
+      cell: (item) => {
+        const [wrong] = issuesOf(item.key);
+        return wrong ? (
+          <Dot tone="failed" label={wrong.label} />
+        ) : (
+          <span className="rx-kind" title={kinds[item.kind][0]}>
+            <Glyph name={kinds[item.kind][1]} size={13} />
+          </span>
+        );
+      },
+    },
+    {
+      id: "name",
+      header: "Name",
+      width: "minmax(230px, 1fr)",
+      sortable: true,
+      cell: (item) => (
+        <span className="rx-two">
+          <strong>{item.name}</strong>
+          <small>
+            {item.database}
+            {issuesOf(item.key).length ? (
+              <em className="rx-bad">
+                {" · "}
+                {issuesOf(item.key)
+                  .map((issue) => issue.label)
+                  .join(", ")}
+              </em>
+            ) : null}
+          </small>
+        </span>
+      ),
+    },
+    {
+      id: "engine",
+      header: "Engine",
+      width: "minmax(0, 200px)",
+      cell: (item) => <span className="rx-engine">{item.engine}</span>,
+    },
+    {
+      id: "rows",
+      header: "Rows",
+      width: "70px",
+      sortable: true,
+      cell: (item) => (item.rows ? count(item.rows) : "-"),
+    },
+    {
+      id: "size",
+      header: "On disk",
+      width: "120px",
+      sortable: true,
+      cell: (item) =>
+        item.compressed ? (
+          <span className="rx-two">
+            <span>{bytes(item.compressed)}</span>
+            <Bar
+              share={item.compressed / largest}
+              label="Share of the largest table"
+            />
+          </span>
+        ) : (
+          "-"
+        ),
+    },
+    {
+      id: "ratio",
+      header: "Compression",
+      width: "96px",
+      sortable: true,
+      cell: (item) => times(ratio(item.uncompressed, item.compressed)) || "-",
+    },
+    {
+      id: "parts",
+      header: "Parts",
+      width: "56px",
+      sortable: true,
+      cell: (item) => (
+        <span className={partsShare(item.key) > 0.5 ? "rx-bad" : undefined}>
+          {isMergeTree(item) ? partsOf(item).toLocaleString("en") : "-"}
+        </span>
+      ),
+    },
+  ];
   return (
     <>
-      <Header art="tables" title="Tables" />
+      <Header art="tables" title="Catalog" />
       <Toolbar>
         <Search
-          label="Search tables"
+          label="Search the catalog"
           value={filters.text}
           onChange={(text) => setFilters({ ...filters, text })}
         />
-        <Choice
-          all="All types"
+        <TypeFilter
+          kinds={kinds}
           value={kind === "all" ? "" : kind}
-          options={[]}
-          rich={{
-            allIcon: <Glyph name="layers" size={14} />,
-            options: Object.entries(kinds).map(([value, [label, icon]]) => ({
-              value,
-              label,
-              icon: <Glyph name={icon} size={14} />,
-            })),
-          }}
           onChange={(next) => setFilters({ ...filters, kind: next || "all" })}
         />
         <Choice
@@ -144,68 +213,16 @@ export function Tables({ query }: { query: URLSearchParams }) {
         ) : kind === "dictionary" ? (
           <DictionaryList items={visible} />
         ) : (
-          <div className="ax-table ck-tables" data-dsui-scroll>
-            <div className="ax-thead">
-              <span />
-              {column("name", "Table")}
-              <span>Engine</span>
-              {column("rows", "Rows")}
-              {column("size", "On disk")}
-              {column("ratio", "Compression")}
-              {column("parts", "Parts")}
-            </div>
-            {visible.map((item) => {
-              const wrong = issuesOf(item.key);
-              return (
-                <Row key={item.key} to={tablePath(item.key)}>
-                  {wrong.length ? (
-                    <Dot tone="failed" label={wrong[0]?.label ?? ""} />
-                  ) : (
-                    <span className="ck-kind" title={kinds[item.kind][0]}>
-                      <Glyph name={kinds[item.kind][1]} size={13} />
-                    </span>
-                  )}
-                  <span className="ck-two">
-                    <strong>{item.name}</strong>
-                    <small>
-                      {item.database}
-                      {wrong.length ? (
-                        <em className="ck-bad">
-                          {" · "}
-                          {wrong.map((issue) => issue.label).join(", ")}
-                        </em>
-                      ) : null}
-                    </small>
-                  </span>
-                  <span className="ck-engine">{item.engine}</span>
-                  <span>{item.rows ? count(item.rows) : "-"}</span>
-                  {item.compressed ? (
-                    <span className="ck-two">
-                      <span>{bytes(item.compressed)}</span>
-                      <Bar
-                        share={item.compressed / largest}
-                        label="Share of the largest table"
-                      />
-                    </span>
-                  ) : (
-                    <span>-</span>
-                  )}
-                  <span>
-                    {times(ratio(item.uncompressed, item.compressed)) || "-"}
-                  </span>
-                  <span
-                    className={
-                      partsShare(item.key) > 0.5 ? "ck-bad" : undefined
-                    }
-                  >
-                    {isMergeTree(item)
-                      ? partsOf(item).toLocaleString("en")
-                      : "-"}
-                  </span>
-                </Row>
-              );
-            })}
-          </div>
+          <RecordTable
+            className="ck-tables"
+            items={visible}
+            fields={fields}
+            keyOf={(item) => item.key}
+            to={(item) => tablePath(item.key)}
+            sort={filters.sort}
+            onSort={(sort) => setFilters({ ...filters, sort: sort as Sort })}
+            minWidth={860}
+          />
         )}
         {rows.length ? (
           pager

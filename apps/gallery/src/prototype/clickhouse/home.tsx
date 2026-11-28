@@ -1,7 +1,8 @@
 /* Overview: what is broken, how loaded the server is and what costs most. */
 import { Calm, FailingNow, type Failure } from "../shared/failures";
+import { bytes, count, millis } from "../shared/format";
 import { Plot } from "../shared/plot";
-import { Row } from "../shared/row";
+import { BriefList, Gauges } from "../shared/record-parts";
 import { Strip } from "../shared/strip";
 import { clock, stamp, stampSeconds } from "../shared/time";
 import { go, Panel } from "../shared/ui";
@@ -14,7 +15,6 @@ import {
   processes,
 } from "./activity";
 import { CROWDED, tableByKey, tables } from "./catalog";
-import { bytes, count, millis } from "./format";
 import { type Issue, issues } from "./issues";
 import {
   backups,
@@ -98,7 +98,7 @@ const failureOf = (issue: Issue): Failure => ({
   log: [issue.cause],
 });
 
-function Gauges() {
+function Figures() {
   const disk = disks[0] as (typeof disks)[number];
   const used = (disk.total - disk.free) / disk.total;
   const longest = processes[0]?.elapsed ?? 0;
@@ -134,24 +134,7 @@ function Gauges() {
       path: "/cluster",
     },
   ];
-  return (
-    <div className="ck-gauges">
-      {cards.map((card) => (
-        <button type="button" key={card.label} onClick={() => go(card.path)}>
-          <span>{card.label}</span>
-          <strong>{card.value}</strong>
-          <small>{card.note}</small>
-          {card.share === undefined ? null : (
-            <Bar
-              share={card.share}
-              tone={card.share > 0.85 ? "warn" : "accent"}
-              label={`${Math.round(card.share * 100)}% used`}
-            />
-          )}
-        </button>
-      ))}
-    </div>
-  );
+  return <Gauges items={cards} />;
 }
 
 export function Home() {
@@ -184,8 +167,8 @@ export function Home() {
           total={issues.length}
           failures={issues.map(failureOf)}
           all={{
-            label: `Show all ${issues.length} in Tables`,
-            path: "/tables?show=all",
+            label: `Show all ${issues.length} in Catalog`,
+            path: "/catalog?show=all",
           }}
           also={also}
         />
@@ -199,7 +182,7 @@ export function Home() {
           }}
         />
       )}
-      <Gauges />
+      <Figures />
       <Plot
         title="Last 24 hours"
         fill
@@ -222,71 +205,31 @@ export function Home() {
           note: `Hour ending ${stampSeconds(hour.at)}`,
         }))}
       />
-      <div className="ck-columns">
-        <Panel
+      <div className="rx-columns">
+        <BriefList
           title="Running now"
-          aside={
-            <button
-              type="button"
-              className="ax-link"
-              onClick={() => go("/queries?show=running")}
-            >
-              All running
-            </button>
-          }
-          flush
-        >
-          <div className="ax-table ck-now" data-dsui-scroll>
-            {processes.slice(0, 5).map((item) => (
-              <Row key={item.id} to={`/queries/patterns/${item.hash}`}>
-                <span className="ck-elapsed">
-                  {millis(item.elapsed * 1000)}
-                </span>
-                <span className="ck-two">
-                  <code>
-                    {oneLine(patternByHash.get(item.hash)?.sample ?? "")}
-                  </code>
-                  <small>
-                    {item.user} · {bytes(item.memory)}
-                  </small>
-                </span>
-              </Row>
-            ))}
-          </div>
-        </Panel>
-        <Panel
+          all={{ label: "All running", path: "/queries?show=running" }}
+          items={processes.slice(0, 5).map((item) => ({
+            id: item.id,
+            path: `/queries/patterns/${item.hash}`,
+            code: oneLine(patternByHash.get(item.hash)?.sample ?? ""),
+            note: `${millis(item.elapsed * 1000)} so far · ${item.user} · ${bytes(item.memory)}`,
+          }))}
+        />
+        <BriefList
           title="Most server time, 24 h"
-          aside={
-            <button
-              type="button"
-              className="ax-link"
-              onClick={() => go("/queries?view=grouped")}
-            >
-              All queries
-            </button>
-          }
-          flush
-        >
-          <div className="ax-table ck-costly" data-dsui-scroll>
-            {costly.map((item) => (
-              <Row key={item.hash} to={`/queries/patterns/${item.hash}`}>
-                <span className="ck-two">
-                  <code>{oneLine(item.sample)}</code>
-                  <small>
-                    {item.user} · {count(item.runs)} runs
-                  </small>
-                </span>
-                <span className="ck-two ck-right">
-                  <strong>{millis(item.runs * item.p50)}</strong>
-                  <Bar
-                    share={(item.runs * item.p50) / top}
-                    label="Share of the largest"
-                  />
-                </span>
-              </Row>
-            ))}
-          </div>
-        </Panel>
+          all={{ label: "All queries", path: "/queries?view=grouped" }}
+          items={costly.map((item) => ({
+            id: item.hash,
+            path: `/queries/patterns/${item.hash}`,
+            code: oneLine(item.sample),
+            note: `${item.user} · ${count(item.runs)} runs`,
+            figure: {
+              text: millis(item.runs * item.p50),
+              share: (item.runs * item.p50) / top,
+            },
+          }))}
+        />
       </div>
     </>
   );

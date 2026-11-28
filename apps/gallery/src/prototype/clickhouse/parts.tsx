@@ -1,94 +1,20 @@
-import { Button, Modal, notify, Tooltip } from "@northgraindata/dsui-ui";
+import { Button, notify, Tooltip } from "@northgraindata/dsui-ui";
 import { type ComponentProps, type ReactNode, useState } from "react";
-import { Art, type ArtName } from "../shared/art";
+import { bytes, count, millis } from "../shared/format";
 import { Glyph, type GlyphName } from "../shared/glyphs";
-import { Row } from "../shared/row";
+import { FormDialog } from "../shared/record-parts";
+import { type Field, RecordTable } from "../shared/record-table";
+import { Bar, Dot, oneLine } from "../shared/records";
 import { stampSeconds } from "../shared/time";
-import { Act, go, IconButton, Header as PageHeader } from "../shared/ui";
+import { Act, go, IconButton } from "../shared/ui";
 import { READ_ONLY, readOnly } from "./access";
 import { type Execution, patternByHash } from "./activity";
-import { bytes, count, millis } from "./format";
 
-export function Header({
-  art,
-  ...props
-}: Omit<ComponentProps<typeof PageHeader>, "art"> & { art: ArtName }) {
-  return <PageHeader {...props} art={<Art name={art} size={52} />} />;
-}
-
-export const copy = (text: string, what: string) => {
-  const done = navigator.clipboard?.writeText(text) ?? Promise.reject();
-  done.then(
-    () => notify.success(`${what} copied`),
-    () =>
-      notify.error(`Could not copy the ${what.toLowerCase()}`, {
-        description: "The browser did not allow access to the clipboard.",
-      }),
-  );
-};
+export { ArtHeader as Header } from "../shared/record-parts";
 
 export const sqlPath = (sql: string) => `/sql?sql=${encodeURIComponent(sql)}`;
-export const oneLine = (sql: string) => sql.replace(/\s+/g, " ");
 
-export function Pill({ tone, label }: { tone: string; label: string }) {
-  return (
-    <span className="ax-pill" data-state={tone}>
-      <i className="ax-dot" data-state={tone} aria-hidden="true" />
-      {label}
-    </span>
-  );
-}
-
-export function Dot({ tone, label }: { tone: string; label: string }) {
-  return (
-    <i
-      className="ax-dot"
-      data-state={tone}
-      role="img"
-      aria-label={label}
-      title={label}
-    />
-  );
-}
-
-/** A share of a whole, drawn. The text beside it says the numbers. */
-export function Bar({
-  share,
-  tone = "accent",
-  label,
-}: {
-  share: number;
-  tone?: "accent" | "warn" | "bad" | "good";
-  label: string;
-}) {
-  return (
-    <span className="ck-bar" data-tone={tone} role="img" aria-label={label}>
-      <i
-        style={{
-          width: `${Math.min(100, Math.max(share > 0 ? 1.5 : 0, share * 100))}%`,
-        }}
-      />
-    </span>
-  );
-}
-
-export function Tiles({
-  items,
-}: {
-  items: { label: string; value: ReactNode; note?: ReactNode }[];
-}) {
-  return (
-    <dl className="ck-tiles">
-      {items.map((item) => (
-        <div key={item.label}>
-          <dt>{item.label}</dt>
-          <dd>{item.value}</dd>
-          {item.note ? <small>{item.note}</small> : null}
-        </div>
-      ))}
-    </dl>
-  );
-}
+export { Bar, copy, Dot, oneLine, Pill, Tiles } from "../shared/records";
 
 /**
  * How much of a table's index a query had to read, from the `SelectedMarks`
@@ -117,6 +43,76 @@ export function Granules({ marks }: { marks: [number, number] }) {
   );
 }
 
+const startedAt: Field<Execution> = {
+  id: "started",
+  header: "Started",
+  width: "118px",
+  cell: (item) => <span className="rx-time">{stampSeconds(item.at)}</span>,
+};
+
+const executionFields = (compact: boolean): Field<Execution>[] => [
+  {
+    id: "state",
+    width: "8px",
+    cell: (item) => (
+      <Dot
+        tone={item.error ? "failed" : "success"}
+        label={item.error ? item.error.name : "Succeeded"}
+      />
+    ),
+  },
+  compact ? { ...startedAt, width: "minmax(130px, 1fr)" } : startedAt,
+  ...(compact
+    ? []
+    : [
+        {
+          id: "query",
+          header: "Query",
+          width: "minmax(200px, 1fr)",
+          cell: (item: Execution) => (
+            <span className="rx-two">
+              <code>{oneLine(patternByHash.get(item.hash)?.sample ?? "")}</code>
+              {item.error ? <em>{item.error.name}</em> : null}
+            </span>
+          ),
+        },
+      ]),
+  {
+    id: "user",
+    header: "User",
+    width: compact ? "190px" : "128px",
+    cell: (item) => (
+      <span className="rx-two">
+        <span>{item.user}</span>
+        <small>{compact && item.error ? item.error.name : item.client}</small>
+      </span>
+    ),
+  },
+  {
+    id: "duration",
+    header: "Duration",
+    width: "74px",
+    cell: (item) => millis(item.ms),
+  },
+  {
+    id: "read",
+    header: "Read",
+    width: compact ? "120px" : "92px",
+    cell: (item) => (
+      <span className="rx-two">
+        <span>{count(item.readRows)} rows</span>
+        <small>{bytes(item.readBytes)}</small>
+      </span>
+    ),
+  },
+  {
+    id: "memory",
+    header: "Memory",
+    width: compact ? "90px" : "74px",
+    cell: (item) => bytes(item.memory),
+  },
+];
+
 /** One query-log record in a list. */
 export function Executions({
   items,
@@ -126,48 +122,14 @@ export function Executions({
   compact?: boolean;
 }) {
   return (
-    <div
-      className="ax-table ck-executions"
-      data-compact={compact}
-      data-dsui-scroll
-    >
-      <div className="ax-thead">
-        <span />
-        <span>Started</span>
-        {compact ? null : <span>Query</span>}
-        <span>User</span>
-        <span>Duration</span>
-        <span>Read</span>
-        <span>Memory</span>
-      </div>
-      {items.map((item) => (
-        <Row key={item.id} to={`/queries/${item.id}`}>
-          <Dot
-            tone={item.error ? "failed" : "success"}
-            label={item.error ? item.error.name : "Succeeded"}
-          />
-          <span className="ck-time">{stampSeconds(item.at)}</span>
-          {compact ? null : (
-            <span className="ax-two ck-two">
-              <code>{oneLine(patternByHash.get(item.hash)?.sample ?? "")}</code>
-              {item.error ? <em>{item.error.name}</em> : null}
-            </span>
-          )}
-          <span className="ck-two">
-            <span>{item.user}</span>
-            <small>
-              {compact && item.error ? item.error.name : item.client}
-            </small>
-          </span>
-          <span>{millis(item.ms)}</span>
-          <span className="ck-two">
-            <span>{count(item.readRows)} rows</span>
-            <small>{bytes(item.readBytes)}</small>
-          </span>
-          <span>{bytes(item.memory)}</span>
-        </Row>
-      ))}
-    </div>
+    <RecordTable
+      className="ck-executions"
+      items={items}
+      fields={executionFields(compact)}
+      keyOf={(item) => item.id}
+      to={(item) => `/queries/${item.id}`}
+      minWidth={compact ? 700 : 860}
+    />
   );
 }
 
@@ -223,42 +185,26 @@ export function TypedConfirm({
 }) {
   const [typed, setTyped] = useState("");
   return (
-    <Modal
-      open
-      onOpenChange={(open) => (open ? undefined : onClose())}
+    <FormDialog
       title={title}
       description={description}
+      confirm={confirm}
+      ready={typed === expected}
+      onSubmit={() => notify.success(`${confirm}: done (prototype)`)}
+      onClose={onClose}
     >
-      <form
-        className="ax-app ax-modal ax-form ck-modal"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (typed !== expected) return;
-          notify.success(`${confirm}: done (prototype)`);
-          onClose();
-        }}
-      >
-        <label className="ax-field">
-          <span>
-            Type <code>{expected}</code> to confirm
-          </span>
-          <input
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </label>
-        <footer>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={typed !== expected}>
-            {confirm}
-          </Button>
-        </footer>
-      </form>
-    </Modal>
+      <label className="ax-field">
+        <span>
+          Type <code>{expected}</code> to confirm
+        </span>
+        <input
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </label>
+    </FormDialog>
   );
 }
 

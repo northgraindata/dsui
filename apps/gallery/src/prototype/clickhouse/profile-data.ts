@@ -3,8 +3,14 @@
  * statement's text. The real sources are `EXPLAIN json = 1, indexes = 1` for
  * the plan and `system.processors_profile_log` for what a run measured.
  */
+
+import { bytes, count, millis, seeded } from "../shared/format";
+import {
+  flatten,
+  type Operator,
+  type Profile as Shared,
+} from "../shared/profile";
 import { isMergeTree, type Table, tableByKey } from "./catalog";
-import { bytes, count, millis, seeded } from "./format";
 
 export interface Pruning {
   index: string;
@@ -13,23 +19,14 @@ export interface Pruning {
   left: number;
 }
 
-export interface Operator {
-  id: string;
-  name: string;
-  detail: string;
-  inputs: Operator[];
-  /** Rows it hands on. */
-  rows?: number;
-  /** Summed over the threads that ran it. */
-  ms?: number;
-  waited?: number;
+/** A shared operator; a read also knows what its indexes skipped. */
+export interface Read extends Operator {
+  inputs: Read[];
   index?: { granules: number; steps: Pruning[] };
 }
 
-export interface Profile {
-  root: Operator;
-  /** What the whole run measured. Absent from a plan. */
-  statistics?: [label: string, value: string][];
+export interface Profile extends Shared {
+  root: Read;
 }
 
 export interface Run {
@@ -84,21 +81,31 @@ function pruned(table: Table, where: string) {
   return { granules, steps };
 }
 
-function reading(sql: string): Operator[] {
+function indexed(index: Read["index"]) {
+  const left = index?.steps.at(-1)?.left;
+  return index && left !== undefined
+    ? {
+        index,
+        hint: `${left.toLocaleString("en")} of ${index.granules.toLocaleString("en")} granules`,
+      }
+    : {};
+}
+
+function reading(sql: string): Read[] {
   const where = clause(sql, "where", "group by|order by|limit") ?? "";
   return readsOf(sql).map((table, at) => ({
     id: `read-${at}`,
     name: isMergeTree(table) ? "Read" : "Read from shards",
     detail: table.key,
     inputs: [],
-    index: isMergeTree(table) ? pruned(table, where) : undefined,
+    ...indexed(isMergeTree(table) ? pruned(table, where) : undefined),
   }));
 }
 
-function planOf(sql: string): Operator | undefined {
+function planOf(sql: string): Read | undefined {
   const [first, ...others] = reading(sql);
   if (!first) return;
-  let top = others.reduce<Operator>(
+  let top = others.reduce<Read>(
     (left, right, at) => ({
       id: `join-${at}`,
       name: "Join",
@@ -121,7 +128,7 @@ function planOf(sql: string): Operator | undefined {
   return top;
 }
 
-/** Operator time grows with what goes in; some kinds cost more per row. */
+/** Read time grows with what goes in; some kinds cost more per row. */
 const cost: Record<string, number> = {
   Join: 0.55,
   Aggregate: 0.35,
@@ -129,10 +136,10 @@ const cost: Record<string, number> = {
   Limit: 0.02,
 };
 
-function measure(root: Operator, run: Run) {
-  const all: Operator[] = [];
-  const weights = new Map<Operator, number>();
-  const walk = (node: Operator): number => {
+function measure(root: Read, run: Run) {
+  const all: Read[] = [];
+  const weights = new Map<Read, number>();
+  const walk = (node: Read): number => {
     const received = node.inputs.map(walk);
     const input = received.reduce((sum, rows) => sum + rows, 0);
     if (!node.inputs.length) {
@@ -161,7 +168,8 @@ function measure(root: Operator, run: Run) {
   const threads = run.ms * 3.1;
   for (const node of all) {
     node.ms = (threads * (weights.get(node) ?? 0)) / Math.max(1, total);
-    node.waited = run.ms * (0.2 + seeded(`${node.id}:${run.ms}`)() * 0.5);
+    const waited = run.ms * (0.2 + seeded(`${node.id}:${run.ms}`)() * 0.5);
+    node.facts = [["Waiting for input", millis(waited)]];
   }
 }
 
@@ -191,8 +199,3 @@ export function profileOf(sql: string, run?: Run): Profile | undefined {
     ],
   };
 }
-
-export const flatten = (node: Operator): Operator[] => [
-  node,
-  ...node.inputs.flatMap(flatten),
-];

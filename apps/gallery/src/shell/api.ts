@@ -43,15 +43,27 @@ function publicAdapter({ catalog, pages }: ManifestAdapter) {
   };
 }
 
+/** The gallery can make one connection fail its check. */
+function unreachable(id: string) {
+  try {
+    return sessionStorage.getItem("dsui-gallery-unreachable") === id;
+  } catch {
+    return false;
+  }
+}
+
 function publicService({ id, name, catalog }: ManifestAdapter) {
+  const down = unreachable(id);
   return {
     id,
     name,
     adapter: id,
     category: catalog.presentation?.category ?? "Other",
     endpoint: `fixture://${id}`,
-    health: "healthy",
-    latencyMs: 12,
+    health: down ? "unavailable" : "healthy",
+    ...(down
+      ? { detail: "connect ETIMEDOUT: no answer within 10 seconds" }
+      : { latencyMs: 12 }),
     managedBy: "ui",
     logo: catalog.iconUrl,
     resources: catalog.resources.map((resource) => resource.id),

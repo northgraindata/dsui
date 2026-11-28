@@ -1,5 +1,6 @@
 /* The servers that hold the data, and how far each replica has kept up. */
 import { Button } from "@northgraindata/dsui-ui";
+import { millis } from "../shared/format";
 import { Glyph } from "../shared/glyphs";
 import {
   Empty,
@@ -13,7 +14,6 @@ import {
 import { Row } from "../shared/row";
 import { stampSeconds } from "../shared/time";
 import { go, Panel } from "../shared/ui";
-import { millis } from "./format";
 import { replicaPath, tablePath } from "./issues";
 import { clusterHosts, type Replica, replicas, server } from "./ops";
 import { Change, Dot, Header, Pill } from "./parts";
@@ -132,7 +132,7 @@ function Replication() {
                 <span>{label}</span>
                 <span>{item.delay ? millis(item.delay * 1000) : "0 s"}</span>
                 <span>{item.queue.length}</span>
-                <span className={item.active < item.total ? "ck-bad" : ""}>
+                <span className={item.active < item.total ? "rx-bad" : ""}>
                   {item.active} of {item.total}
                 </span>
               </Row>
@@ -198,7 +198,7 @@ export function ReplicaPage({ item }: { item: Replica }) {
           </>
         }
       />
-      {item.error ? <pre className="ck-error">{item.error}</pre> : null}
+      {item.error ? <pre className="rx-error">{item.error}</pre> : null}
       <Panel title="Replication queue" flush>
         {item.queue.length ? (
           <>
@@ -211,7 +211,7 @@ export function ReplicaPage({ item }: { item: Replica }) {
               </div>
               {visible.map((entry) => (
                 <div className="ax-tr ax-tr-static" key={entry.part}>
-                  <span className="ck-two">
+                  <span className="rx-two">
                     <strong>
                       {entry.type}
                       {entry.executing ? (
@@ -230,7 +230,7 @@ export function ReplicaPage({ item }: { item: Replica }) {
             {pager}
           </>
         ) : (
-          <p className="ax-muted ck-pad">The queue is empty.</p>
+          <p className="ax-muted rx-pad">The queue is empty.</p>
         )}
       </Panel>
     </>

@@ -88,12 +88,14 @@ export function ShareDialog({
                 onChange={(event) => setPassword(event.target.value)}
               />
               <Button
+                type="button"
                 variant="secondary"
                 onClick={() => setPassword(generate())}
               >
                 Generate
               </Button>
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 aria-label="Copy password"
@@ -109,6 +111,7 @@ export function ShareDialog({
           <div className="sx-link">
             <code>{link(item)}</code>
             <Button
+              type="button"
               variant="ghost"
               size="icon"
               aria-label="Copy link"
@@ -119,7 +122,7 @@ export function ShareDialog({
           </div>
         )}
         <footer>
-          <Button variant="secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" disabled={!ready}>

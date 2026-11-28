@@ -44,7 +44,11 @@ export type Rows = {
   /** How the server carried the statement out. */
   profile?: ReactNode;
 };
-export type Result = { error: string } | { plan: ReactNode } | Rows;
+export type Result =
+  | { error: string }
+  /** Shown instead of rows: a plan, or a measurement under its own name. */
+  | { plan: ReactNode; title?: string }
+  | Rows;
 
 export interface WorkbenchHandle {
   show: (result: Result | undefined) => void;
@@ -277,7 +281,11 @@ function Results({
           />
         ) : (
           <h2>
-            {result && "error" in result ? "Error" : plan ? "Plan" : "Result"}
+            {result && "error" in result
+              ? "Error"
+              : result && "plan" in result
+                ? (result.title ?? "Plan")
+                : "Result"}
           </h2>
         )}
         {rows ? (
