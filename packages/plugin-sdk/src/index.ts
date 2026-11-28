@@ -110,8 +110,6 @@ export {
   KeyValue,
   Link,
   Meter,
-  Notebook,
-  NotebookCatalog,
   PageHeader,
   QueryEditor,
   Resource,

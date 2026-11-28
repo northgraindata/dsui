@@ -10,7 +10,7 @@ const COLUMNS = [
 ] as const;
 
 /**
- * What every `run-query` action returns to the SQL editor and notebooks. The
+ * What every `run-query` action returns to the SQL editor. The
  * editor rejects other shapes, so this one is written rather than sampled.
  */
 export function queryResult({ rows, longText }: Shape): unknown {

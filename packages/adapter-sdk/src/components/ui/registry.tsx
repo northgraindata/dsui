@@ -18,8 +18,6 @@ import SectionView from "./layout/section";
 import StackView from "./layout/stack";
 import LinkView from "./link";
 import ListView from "./list";
-import NotebookView from "./notebook/notebook";
-import NotebookCatalogView from "./notebook-catalog";
 import PageHeaderView from "./page-header";
 import QueryEditorView from "./query-editor/query-editor";
 import ResourceView from "./resource";
@@ -54,8 +52,6 @@ export const BUILTIN_COMPONENT_IDS = [
   "link",
   "list",
   "meter",
-  "notebook",
-  "notebook-catalog",
   "page-header",
   "query-editor",
   "resource",
@@ -94,8 +90,6 @@ export const builtinComponents: Record<
   link: LinkView,
   list: ListView,
   meter: MeterView,
-  notebook: NotebookView,
-  "notebook-catalog": NotebookCatalogView,
   "page-header": PageHeaderView,
   "query-editor": QueryEditorView,
   resource: ResourceView,

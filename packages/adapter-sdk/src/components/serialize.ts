@@ -21,7 +21,7 @@ type Props = Record<string, unknown>;
 const SERIALIZABLE_KINDS: ReadonlySet<string> = new Set(
   (
     "badge button card code-block collection columns custom flex form gauge " +
-    "grid icon key-value link meter notebook notebook-catalog page-header " +
+    "grid icon key-value link meter page-header " +
     "query-editor resource resource-tree section select split-pane stack " +
     "table tabs text-input value"
   ).split(" "),
@@ -89,21 +89,6 @@ const NORMALIZERS: Readonly<Record<string, (props: Props) => Props>> = {
       ? { actions: props.actions.map(tableAction) }
       : {}),
   }),
-  notebook: (props) => ({
-    ...props,
-    ...(props.actions
-      ? { actions: mapDefined(props.actions, actionReference) }
-      : {}),
-    blocks: (props.blocks as Props[]).map((block) =>
-      block.kind === "code"
-        ? { ...block, action: actionReference(block.action) }
-        : block,
-    ),
-  }),
-  "notebook-catalog": (props) =>
-    props.actions
-      ? { ...props, actions: mapDefined(props.actions, actionReference) }
-      : props,
   select: (props) => rejectCallback(props, "Select"),
   "text-input": (props) => rejectCallback(props, "Text input"),
 };

@@ -14,8 +14,6 @@ export { default as Meter } from "./layout/meter";
 export { default as Section } from "./layout/section";
 export { default as Stack } from "./layout/stack";
 export { Link } from "./link";
-export { default as Notebook } from "./notebook/notebook";
-export { default as NotebookCatalog } from "./notebook-catalog";
 export { default as PageHeader } from "./page-header";
 export { default as QueryEditor } from "./query-editor/query-editor";
 export { default as Resource } from "./resource";

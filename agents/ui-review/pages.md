@@ -86,8 +86,6 @@ Open points for both adapters are in [airflow-clickhouse.md](airflow-clickhouse.
 | `/data/:database/:schema` | todo |  |
 | `/data/:database/:schema/:relationType/:relation` | todo |  |
 | `/query` | todo |  |
-| `/notebooks/:notebookId` | todo |  |
-| `/notebooks` | todo |  |
 | `/files` | todo |  |
 | `/extensions` | todo |  |
 | `/extensions/:extension` | todo |  |

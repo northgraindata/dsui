@@ -6,7 +6,6 @@ export default defineFixtures({
     schema: "main",
     relationType: "table",
     relation: "orders",
-    notebookId: "revenue",
     extension: "httpfs",
   },
 });

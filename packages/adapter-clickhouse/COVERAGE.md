@@ -1,9 +1,9 @@
 # ClickHouse coverage ledger
 
 This ledger records adapter source coverage and the broader staged plan.
-The active UI exposes only Overview, Data, Query and Activity. Operations, Manage
-and Notebooks pages are not registered. Standalone management modules and tests remain in the source tree; their actions
-are not registered. Notebook implementation and SDK changes are excluded.
+The active UI exposes only Overview, Data, Query and Activity. Operations and Manage
+pages are not registered. Standalone management modules and tests remain in the source tree; their actions
+are not registered. SDK changes are excluded.
 Availability depends on ClickHouse deployment, version, server configuration, and grants.
 
 ## Implemented
