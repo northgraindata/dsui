@@ -7,17 +7,11 @@ import {
   PluginSlot,
   usePluginSlotBatch,
 } from "../features/plugins/plugin-slots";
-import { pageLabel } from "../service-pages";
+import { healthLabel, pageLabel } from "../service-pages";
 import { Icon } from "./icon";
 import { ServiceMark } from "./service-mark";
 
 const healthPriority = { unavailable: 0, warning: 1, healthy: 2, unknown: 2 };
-const healthLabel = {
-  unavailable: "Unavailable",
-  warning: "Needs attention",
-  healthy: "Connected",
-  unknown: "Status unknown",
-};
 
 function ResumeAdapterPage({
   service,

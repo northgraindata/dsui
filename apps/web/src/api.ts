@@ -12,6 +12,7 @@ import type {
   PluginSlotResult,
 } from "@northgraindata/dsui-plugin-sdk";
 import { SERVICE_CONNECTIONS_CHANGED } from "./service-events";
+import { fieldLabel } from "./service-pages";
 
 /** Canonical server contracts. New code uses these; see legacy aliases below. */
 export type { HealthStatus, PageDocument, PublicAdapter, PublicService };
@@ -116,9 +117,7 @@ function schemaFields(schema: JsonSchema | undefined): Field[] {
     return [
       {
         key,
-        label: key
-          .replace(/([a-z])([A-Z])/g, "$1 $2")
-          .replace(/^./, (letter) => letter.toUpperCase()),
+        label: fieldLabel(key),
         type: enumValues.length
           ? "select"
           : type === "boolean"

@@ -17,9 +17,7 @@
   color: var(--color-primary);
 }
 .adapter-detail-heading {
-  margin-bottom: 24px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 20px;
 }
 .adapter-detail-heading > p {
   line-height: 1.8;
@@ -31,39 +29,39 @@
   margin-bottom: 14px;
 }
 .adapter-detail-brand > .service-mark {
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-surface);
+  border-radius: 12px;
 }
-.adapter-detail-brand .adapter-category {
-  margin-bottom: 6px;
-}
-.adapter-detail-brand h1 {
-  margin: 0;
+.adapter-detail-brand > div {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
 }
 .adapter-detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 270px;
   align-items: start;
-  gap: 36px;
+  gap: 16px;
 }
 .adapter-detail-main {
   min-width: 0;
 }
 .adapter-detail-section {
-  margin-bottom: 32px;
+  margin-bottom: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
 }
 .adapter-detail-section > h2,
 .adapter-section-heading h2 {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   color: var(--color-primary);
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: -0.3px;
+  font-size: 13px;
+  font-weight: 600;
 }
 .adapter-detail-section > p,
 .adapter-your-connections p {
-  margin: 0 0 16px;
+  margin: 0;
   color: var(--color-secondary);
   font-size: 12px;
   line-height: 1.8;
@@ -88,8 +86,15 @@
 .adapter-methods article {
   display: flex;
   gap: 12px;
-  padding: 14px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--color-border);
+}
+.adapter-methods article:first-child {
+  padding-top: 0;
+}
+.adapter-methods article:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 .adapter-methods article > svg {
   flex: none;
@@ -126,8 +131,8 @@
   position: sticky;
   top: 94px;
   padding: 22px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
   background: var(--color-surface);
 }
 .adapter-connect-panel > p {
@@ -246,7 +251,7 @@
 }
 @media (max-width: 1150px) {
   .adapter-detail-layout {
-    gap: 22px;
+    gap: 14px;
     grid-template-columns: minmax(0, 1fr) 240px;
   }
 }
