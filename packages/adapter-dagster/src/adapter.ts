@@ -60,6 +60,7 @@ export const dagsterAdapter = defineAdapter({
     version: "0.1.0",
     author: "DSUI",
     iconUrl: dagsterIconUrl,
+    presentation: { category: "Orchestration" },
     description:
       "Browse Dagster asset lineage, checks, jobs, automation, and runs.",
   },

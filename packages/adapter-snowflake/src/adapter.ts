@@ -60,6 +60,7 @@ export function createSnowflakeAdapter(createClient = createSnowflakeClient) {
       version: "0.1.0",
       author: "DSUI",
       iconUrl: snowflakeIconUrl,
+      presentation: { category: "Databases" },
       description: "Browse Snowflake catalogs and run SQL queries.",
     },
     connectionMethods: {
