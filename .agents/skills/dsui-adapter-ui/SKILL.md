@@ -28,6 +28,13 @@ Open it before you design anything.
 - Read every line of text: remove what only describes how the page works inside (R46).
 - Take a screenshot of each page and look at it. A test can pass while a card has lost its styles.
 
+## A database adapter
+
+Choose the pages from what this tool has, not from another database's sidebar.
+Where it shows the same thing as another database, follow [R48](../../../agents/rules/ui-conventions.md#r48-the-same-thing-looks-the-same).
+Check every connection method the adapter offers: what a page can show may differ between them.
+Reuse `apps/gallery/src/prototype/shared`, such as `RecordTable`, `ColumnsPanel`, `DataPreview`, `CodePanel`, `TypeFilter`, `FilePicker` and the SQL workbench.
+
 ## Find what exists first
 
 - Components an adapter can use are declared in `packages/adapter-sdk/src/components/primitives/`.

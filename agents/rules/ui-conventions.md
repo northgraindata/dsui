@@ -349,6 +349,50 @@ Never fake a logo with letters.
 Record where each logo came from, and check the owner's brand rules before shipping it.
 Enforced by: a shared brand registry. Planned.
 
+### R47. The catalog is called Catalog
+
+The page where a person browses a service's data objects, such as tables and views, is called **Catalog** in the sidebar, its title and its links, in every adapter.
+Where a tool has its own name for a different kind of object, such as Dagster's assets, R27 keeps that name.
+Enforced by: review.
+
+## Database adapters
+
+### R48. The same thing looks the same
+
+Where database adapters, such as ClickHouse, DuckDB, PostgreSQL or Snowflake, show the same thing, they use the same name, components and behaviour.
+This does not give them the same pages.
+Each adapter takes its pages and sidebar from what its own tool has (R27, R39), and a page exists only when a person comes to that tool with its question.
+Do not add a page because another database has it, and do not give two different things one name.
+
+The conventions below apply where an adapter has the thing they describe.
+
+**Catalog** (R47) is one list of every object.
+Above it: search, then a type select with icons, then database, then the tool's other filters.
+Columns start with the object's name, with its database and schema under it, and the row count is headed **Rows**, with `≈` before an estimate.
+Anything broken stays on top, however the list is sorted, and there is no separate filter for it.
+
+**An object's page** has its name as its whole header, with no description, figures or actions such as query, copy, truncate or drop under or beside it.
+A problem with the object shows as a banner under the header.
+Tabs, in this order: **Columns**, **Data**, the tool's own tabs, **DDL**.
+
+- **Columns** shows Column, Type and **Examples**, which are values from the first rows.
+  What the tool knows about storage is under **Storage**.
+  **Values** adds Min, Max, Distinct ≈ and Null, only after **Summarize values**, with the number of rows it reads written beside the button.
+- **Data** shows the first 100 rows and **Open in SQL**. Do not call this tab Preview.
+- **DDL** is the statement, colored as SQL (R45).
+
+Where reading values costs money, as on a Snowflake warehouse, nothing is read until the person asks, and the control says what the read uses.
+There, **Columns** has no Examples, and **Data** waits for **Load rows**.
+
+**Loading a file** is called **Load data** and has two steps: choose a file, then preview it and name the table.
+Choosing is a file browser with a **File** field that also takes a path or URL.
+The browser stays inside folders the connection allows.
+
+**SQL** is the shared workbench with the shared result table, and a query's plan and run profile use the shared profile.
+Where the tool keeps single query runs, **Queries** opens on them, the latest first.
+
+Enforced by: shared components (`apps/gallery/src/prototype/shared`, moving to the SDK) and review.
+
 ## Controls and content
 
 ### R42. Lively selects
@@ -413,4 +457,8 @@ Reviewing a page may show that a rule is wrong, missing or too strict.
 | 2026-11-26 | R22 | Radix accepted for primitives with hard behaviour; extensions receive them as `ui`. |
 | 2026-11-27 | R27-R45 | Added from the maintainer's feedback on the Airflow redesign, which is now the reference design. Added by the agent at the maintainer's invitation, so each rule still awaits their reading. |
 | 2026-11-27 | R18, R19, R25 | Clarified generated labels, stored database content and the space of hidden controls. |
+| 2026-11-28 | R48 | The maintainer approved that nothing costly is read without being asked for. |
+| 2026-11-28 | R48 | The maintainer clarified it: consistency applies to the same thing, and does not give databases the same pages. |
+| 2026-11-27 | R48 | The maintainer asked to standardize database adapters after DuckDB and ClickHouse differed. |
+| 2026-11-27 | R47 | The maintainer chose one name, Catalog, for browsing data objects. |
 | 2026-11-27 | R46 | Added at the maintainer's request after the S3 prototype showed notes about how files were read. |
