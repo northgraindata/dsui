@@ -30,7 +30,7 @@ The path is on the machine that runs DSUI, not in your browser. In Docker, mount
 
 ## Connection methods
 
-Choose one `method`. Every method also accepts `readOnly`, which defaults to `false`. When it's `true`, DuckDB opens the database in read-only mode.
+Choose one `method`. Every method except `quack` also accepts `readOnly`, which defaults to `false`. When it's `true`, DuckDB opens the database in read-only mode.
 
 ### In-memory and file
 
@@ -62,11 +62,16 @@ These methods open the database at `url` and create a DuckDB secret from the cre
 
 `uri` must start with `quack:` and defaults to `quack:localhost`. `token` authenticates DSUI to the server. `disableSsl` defaults to `false`, so reads use HTTPS unless you set it to `true`.
 
+DSUI runs every statement on the server, including the ones you write in the query editor, so you name tables as you would on the server.
+
+- **Writes**: the connection has no read-only option. With the server's default authorization, anyone who holds the token can change data
+- **Cancel**: cancelling a query doesn't stop it on the server. DSUI reports it as interrupted after the server finishes it
+- **Server settings**: statements such as `SET` change the server's session, not a local one
+
 ## What you can do
 
 - **Data**: browse databases, schemas, tables, views, sequences, indexes, macros, functions, and types. Open a table to see its columns, a preview of its rows, and its DDL
 - **Query**: write and run SQL, and cancel a running query. DSUI keeps a history of the queries you run
-- **Notebooks**: create, save, duplicate, import, and delete notebooks
 - **Extensions**: install, load, unload, and reload DuckDB extensions
 - **Settings and secrets**: set and reset DuckDB settings, and create and drop secrets
 - **Changes**: attach and detach databases, create and drop schemas, tables, views, and indexes, and import data

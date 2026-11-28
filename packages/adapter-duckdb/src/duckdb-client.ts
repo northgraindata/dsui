@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { DuckDBInstance } from "@duckdb/node-api";
 import type { DuckDbClient, DuckDbConfig, QueryResult } from "./context.js";
+import { onServer, QUACK_ALIAS } from "./quack.js";
 
 // Table previews take an explicit LIMIT from the caller; clamp it so a bad
 // input can't request an unbounded preview. Ad-hoc reads are intentionally
@@ -61,6 +62,8 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
   const loadedAt = new Map<string, string>();
   const startupExtensions = new Set<string>();
   let disableAutoload = false;
+  /** The database is a Quack server's, and statements run there. */
+  const served = config.method === "quack";
 
   const qualifier = (database: string, schema: string): string =>
     `${quote(database)}.${quote(schema)}`;
@@ -91,8 +94,18 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
       if (guidance) throw new Error(guidance);
       throw error;
     }
-    if (config.method === "quack") await attachQuack(connection);
-    else if (config.url) await attachRemote(connection);
+    if (served) {
+      try {
+        await attachQuack(connection);
+      } catch (error) {
+        // A kept connection without the server would answer for an empty one.
+        connection.closeSync();
+        connection = undefined;
+        instance?.closeSync();
+        instance = undefined;
+        throw error;
+      }
+    } else if (config.url) await attachRemote(connection);
     return connection;
   }
 
@@ -132,7 +145,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
         `CONNECTION_STRING '${escapeString(config.connectionString)}'`,
       );
     const createSecret = secretClauses.length
-      ? `CREATE OR REPLACE SECRET dsui_remote (TYPE ${method === "azure" ? "AZURE" : secretType} ${secretClauses.join(" ")});`
+      ? `CREATE OR REPLACE SECRET dsui_remote ${secretOptions(method === "azure" ? "AZURE" : secretType, secretClauses)};`
       : "";
     if (createSecret) await conn.run(createSecret);
   }
@@ -145,7 +158,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
       "TYPE quack",
     ].filter(Boolean);
     await conn.run(
-      `ATTACH '${escapeString(uri)}' AS ${quote("remote")} (${options.join(", ")})`,
+      `ATTACH '${escapeString(uri)}' AS ${quote(QUACK_ALIAS)} (${options.join(", ")})`,
     );
   }
 
@@ -154,7 +167,9 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
     values?: (string | number | boolean | null)[],
   ): Promise<QueryResult> {
     const conn = await connect();
-    const reader = await conn.runAndReadAll(sql, values);
+    const reader = served
+      ? await conn.runAndReadAll(onServer(sql, values))
+      : await conn.runAndReadAll(sql, values);
     await reader.readAll();
     const rows = reader.getRowObjectsJson() as Record<string, unknown>[];
     return {
@@ -166,7 +181,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
 
   async function run(sql: string): Promise<number> {
     const conn = await connect();
-    const result = await conn.run(sql);
+    const result = await conn.run(served ? onServer(sql) : sql);
     return result.rowsChanged;
   }
 
@@ -310,23 +325,25 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
         Number(row.used_blocks ?? 0) * Number(row.block_size ?? 0);
       let freeBytes = 0;
       let diskBytes = 0;
-      try {
-        const stats = statfsSync(
-          target.path ? dirname(target.path) : process.cwd(),
-        );
-        freeBytes = stats.bfree * stats.bsize;
-        diskBytes = stats.blocks * stats.bsize;
-      } catch {
-        freeBytes = 0;
-        diskBytes = 0;
-      }
+      // A server's path names a file on its machine, so this disk says nothing.
+      if (!served)
+        try {
+          const stats = statfsSync(
+            target.path ? dirname(target.path) : process.cwd(),
+          );
+          freeBytes = stats.bfree * stats.bsize;
+          diskBytes = stats.blocks * stats.bsize;
+        } catch {
+          freeBytes = 0;
+          diskBytes = 0;
+        }
       return {
         database: target.name,
         path: target.path,
         sizeBytes,
         size: formatBytes(sizeBytes),
         freeBytes,
-        free: target.path ? formatBytes(freeBytes) : "—",
+        free: target.path && !served ? formatBytes(freeBytes) : "—",
         diskBytes,
       };
     },
@@ -486,6 +503,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
       return result.rows.map((row) => {
         let sizeBytes: number | undefined;
         if (
+          !served &&
           row.installed &&
           typeof row.install_path === "string" &&
           row.install_path.startsWith("/")
@@ -508,7 +526,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
             ? "This built-in extension is part of DuckDB and cannot be unloaded or reloaded."
             : startupExtensions.has(name)
               ? "DuckDB loads this extension at startup; restarting would load it again."
-              : config.url
+              : config.url || served
                 ? "Restart extension actions require a local database connection."
                 : undefined;
         return {
@@ -541,7 +559,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
         throw new Error(
           "DuckDB loads this extension at startup; restarting would load it again",
         );
-      if (config.url)
+      if (config.url || served)
         throw new Error(
           "Restart extension actions require a local database connection",
         );
@@ -625,14 +643,14 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
       }));
     },
     async createSecret(input) {
-      const parts = [`TYPE ${input.type}`];
+      const parts: string[] = [];
       if (input.keyId) parts.push(`KEY_ID '${escapeString(input.keyId)}'`);
       parts.push(`SECRET '${escapeString(input.secret)}'`);
       if (input.region) parts.push(`REGION '${escapeString(input.region)}'`);
       if (input.endpoint)
         parts.push(`ENDPOINT '${escapeString(input.endpoint)}'`);
       if (input.scope) parts.push(`SCOPE '${escapeString(input.scope)}'`);
-      await run(`CREATE SECRET (${parts.join(" ")})`);
+      await run(`CREATE SECRET ${secretOptions(input.type, parts)}`);
     },
     async dropSecret(name) {
       await run(`DROP SECRET ${quote(name)}`).catch((error) => {
@@ -672,12 +690,15 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
       return read(sql);
     },
     async version() {
-      const result = await read(`SELECT version()`);
-      return String(
-        result.rows[0]?.["version()"] ?? result.rows[0]?.version ?? "",
-      );
+      const result = await read(`SELECT version() AS version`);
+      return String(result.rows[0]?.version ?? "");
     },
   };
+}
+
+/** The bracketed part of `CREATE SECRET`, whose options need commas. */
+export function secretOptions(type: string, clauses: readonly string[]) {
+  return `(${[`TYPE ${type}`, ...clauses].join(", ")})`;
 }
 
 function quote(identifier: string): string {
