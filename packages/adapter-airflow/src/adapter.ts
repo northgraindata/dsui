@@ -11,7 +11,9 @@ import {
   updateVariable,
 } from "./actions/admin.js";
 import {
+  clearDagRun,
   pauseDag,
+  retryDagRun,
   terminateDagRun,
   triggerDag,
   unpauseDag,
@@ -29,26 +31,36 @@ import {
 import { airflowHealth } from "./health.js";
 import { airflowJobs, airflowSignals, airflowStores } from "./jobs.js";
 import { airflowIconUrl } from "./logo.js";
+import { navigation } from "./navigation.js";
+import { activityPage } from "./pages/activity.js";
+import { assetDetailPage, assetListPage } from "./pages/assets.js";
 import {
   connectionsPage,
-  eventLogsPage,
   poolsPage,
-  usersPage,
   variablesPage,
-} from "./pages/admin.js";
-import { assetDetailPage, assetListPage } from "./pages/assets.js";
-import { dagDetailPage, dagListPage } from "./pages/dags.js";
+} from "./pages/configure.js";
+import { dagListPage } from "./pages/dag-list.js";
+import { dagDetailPage } from "./pages/dags.js";
 import { overviewPage } from "./pages/overview.js";
+import { runListPage } from "./pages/run-list.js";
 import { dagRunDetailPage, taskInstanceDetailPage } from "./pages/runs.js";
 import { presentation } from "./presentation";
+import { activity } from "./resources/activity.js";
 import {
-  connections,
-  eventLogs,
-  pools,
-  users,
-  variables,
-} from "./resources/admin.js";
-import { assetDetails, assetEvents, assets } from "./resources/assets.js";
+  assetEventList,
+  assetHeader,
+  assetLineage,
+  assetList,
+} from "./resources/assets.js";
+import { failingDagCount, fullPoolCount } from "./resources/attention.js";
+import {
+  connectionList,
+  poolCards,
+  variableList,
+  variableValue,
+} from "./resources/configure.js";
+import { dagGrid } from "./resources/dag-grid.js";
+import { dagAssets, dagCode } from "./resources/dag-page.js";
 import {
   dagDetails,
   dagSource,
@@ -56,7 +68,15 @@ import {
   dags,
   dagTasks,
 } from "./resources/dags.js";
-import { overview, overviewDags } from "./resources/overview.js";
+import {
+  homeChanges,
+  homeFailures,
+  homeHealth,
+  homeHours,
+  homePools,
+  homeRunning,
+} from "./resources/home.js";
+import { runs } from "./resources/run-list.js";
 import {
   dagOverview,
   dagRunDetails,
@@ -83,6 +103,7 @@ export function createAirflowAdapter(
       author: "DSUI",
       iconUrl: airflowIconUrl,
       presentation,
+      navigation,
       description: "Browse and operate Apache Airflow DAGs, runs, and assets.",
     },
     connectionMethods: {
@@ -122,8 +143,18 @@ export function createAirflowAdapter(
     signals: airflowSignals,
     stores: airflowStores,
     resources: [
-      overview,
-      overviewDags,
+      homeHealth,
+      homeFailures,
+      homeHours,
+      homePools,
+      homeRunning,
+      homeChanges,
+      runs,
+      dagGrid,
+      dagAssets,
+      dagCode,
+      failingDagCount,
+      fullPoolCount,
       dags,
       dagDetails,
       dagSource,
@@ -139,20 +170,23 @@ export function createAirflowAdapter(
       latestDagTaskGraph,
       taskInstanceDetails,
       taskLog,
-      assets,
-      assetDetails,
-      assetEvents,
-      connections,
-      variables,
-      pools,
-      users,
-      eventLogs,
+      assetList,
+      assetHeader,
+      assetLineage,
+      assetEventList,
+      connectionList,
+      variableList,
+      variableValue,
+      poolCards,
+      activity,
     ],
     actions: [
       triggerDag,
       pauseDag,
       unpauseDag,
       terminateDagRun,
+      retryDagRun,
+      clearDagRun,
       retryTask,
       clearTask,
       createConnection,
@@ -168,6 +202,7 @@ export function createAirflowAdapter(
     pages: [
       overviewPage,
       dagListPage,
+      runListPage,
       dagDetailPage,
       dagRunDetailPage,
       taskInstanceDetailPage,
@@ -176,8 +211,7 @@ export function createAirflowAdapter(
       connectionsPage,
       variablesPage,
       poolsPage,
-      usersPage,
-      eventLogsPage,
+      activityPage,
     ],
   });
 }

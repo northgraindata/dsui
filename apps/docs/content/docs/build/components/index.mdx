@@ -1,10 +1,10 @@
 ---
 title: Builtin components
-description: Reference for the 33 builtin components that adapters and plugins use to build pages, grouped by purpose.
+description: Reference for the 40 builtin components that adapters and plugins use to build pages, grouped by purpose.
 contentType: reference
 ---
 
-DSUI ships 33 builtin components. You compose them on the server when you build a page, so no React, HTML, or CSS crosses the server boundary. The Plugin SDK re-exports most of them. Each page below lists the component's props, with an example.
+DSUI ships 40 builtin components. You compose them on the server when you build a page, so no React, HTML, or CSS crosses the server boundary. The Plugin SDK re-exports most of them. Each page below lists the component's props, with an example.
 
 To build something that these components can't draw, see [custom components](/docs/build/custom-components).
 
@@ -86,6 +86,13 @@ The resource returns `{ items, total }`, where `total` counts every match. For e
 | [Badge](/docs/build/components/badge) | Status indicator with label and tone |
 | [Icon](/docs/build/components/icon) | Named icon renderer |
 | [ResourceTree](/docs/build/components/resource-tree) | Hierarchical tree navigator |
+| [RunGrid](/docs/build/components/run-grid) | A pipeline's latest runs against its tasks, with timeline, graph and task logs |
+| [CapacityCards](/docs/build/components/capacity-cards) | Cards for things with a fixed number of slots, such as pools |
+| [Lineage](/docs/build/components/lineage) | What makes a thing and what waits for it |
+| [FailureCards](/docs/build/components/failure-cards) | What is failing now, with each log one press away |
+| [HourlyBars](/docs/build/components/hourly-bars) | Successes and failures for each recent hour |
+| [SummaryList](/docs/build/components/summary-list) | The first few rows or meters on an overview |
+| [SqlWorkbench](/docs/build/components/sql-workbench) | Schema, SQL editor and result in one frame |
 
 ## Input
 

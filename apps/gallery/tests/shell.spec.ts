@@ -92,12 +92,12 @@ for (const { mode, url } of TAB_MODES)
   test(`linked tabs open their content ${mode}`, async ({ page }) => {
     const problems = watchProblems(page);
     await page.goto(`${url}&scenario=default&toolbar=0`);
-    for (const name of ["Runs", "Tasks", "Code", "Graph", "Overview"]) {
+    for (const name of ["Activity", "Code", "Graph", "Overview"]) {
       const tab = page.getByRole("tab", { name, exact: true });
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");
     }
-    await expect(page.getByText("DAG details")).toBeVisible();
+    await expect(page.getByText("Run history")).toBeVisible();
     expect(problems).toEqual([]);
   });
 

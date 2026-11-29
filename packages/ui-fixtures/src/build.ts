@@ -80,9 +80,12 @@ function actionData(
   adapter: { actions: readonly { id: string }[] },
   types: ResourceTypes,
   shape: Shape,
+  overrides: AdapterFixtures["actions"] = {},
 ): Record<string, unknown> {
   return Object.fromEntries(
     adapter.actions.map(({ id }) => {
+      const override = overrides[id];
+      if (override) return [id, override(shape)];
       if (id === "run-query") return [id, queryResult(shape)];
       const type = types.actions.get(id);
       const data = type
@@ -165,7 +168,7 @@ async function buildAdapter(directory: string, types: ResourceTypes) {
     await writeJson(join(target, `resources.${scenario}.json`), data);
     await writeJson(
       join(target, `actions.${scenario}.json`),
-      actionData(adapter, types, shape),
+      actionData(adapter, types, shape, fixtures.actions),
     );
   }
   return {

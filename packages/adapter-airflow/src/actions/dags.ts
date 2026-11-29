@@ -54,3 +54,23 @@ export const terminateDagRun = defineAction({
     return run;
   },
 });
+
+export const retryDagRun = defineAction({
+  id: "retry-dag-run",
+  input: dagRunInput,
+  run: async ({ dagId, dagRunId }, ctx: Ctx) => {
+    await ctx.client.clearFailedTasks(dagId, dagRunId, ctx.signal);
+    ctx.invalidate();
+    return { dagId, dagRunId };
+  },
+});
+
+export const clearDagRun = defineAction({
+  id: "clear-dag-run",
+  input: dagRunInput,
+  run: async ({ dagId, dagRunId }, ctx: Ctx) => {
+    await ctx.client.clearRun(dagId, dagRunId, ctx.signal);
+    ctx.invalidate();
+    return { dagId, dagRunId };
+  },
+});

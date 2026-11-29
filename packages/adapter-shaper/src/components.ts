@@ -1,16 +1,23 @@
 import { defineComponent } from "@northgraindata/dsui-adapter-sdk";
 
-/** Native renderer for a dashboard evaluated by the Shaper server. */
-export const ShaperDashboard = defineComponent<{ id: string; title?: string }>({
+/** One dashboard, drawn by Shaper's embed in a sandboxed frame. */
+export const ShaperDashboard = defineComponent<{ id: string }>({
   id: "shaper/dashboard",
   path: "./components/dashboard-view.tsx",
 });
 
-/** SQL editor for creating or changing a dashboard or task. */
-export const ShaperAppEditor = defineComponent<{
-  type: "dashboard" | "task";
+/** A dashboard's SQL beside a live preview; without an id, a new one. */
+export const ShaperDashboardEditor = defineComponent<{
   id?: string;
+  /** A statement handed over from the SQL page. */
+  statement?: string;
 }>({
-  id: "shaper/app-editor",
-  path: "./components/app-editor.tsx",
+  id: "shaper/dashboard-editor",
+  path: "./components/dashboard-editor.tsx",
+});
+
+/** One task with its schedule and SQL; without an id, a new one. */
+export const ShaperTask = defineComponent<{ id?: string }>({
+  id: "shaper/task",
+  path: "./components/task-view.tsx",
 });

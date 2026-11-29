@@ -17,11 +17,7 @@ test.afterEach(() => {
   expect(problems).toEqual([]);
 });
 
-async function open(page: Page, path: string, access = "both") {
-  await page.addInitScript(
-    (value) => sessionStorage.setItem("dsui-prototype-shaper-access", value),
-    access,
-  );
+async function open(page: Page, path: string) {
   await page.goto(`/services/shaper${path}?shell=1&design=new`);
   const view = page.locator(".ax-embedded-main");
   await view.locator("h1").first().waitFor();
@@ -37,8 +33,6 @@ const pages = [
   "/tasks/sync-ad-spend",
   "/tasks/new",
   "/query",
-  "/users",
-  "/keys",
 ];
 
 for (const width of [1440, 760])
@@ -80,47 +74,13 @@ test("the preview follows the SQL and keeps the last good one", async ({
   await expect(view.getByRole("button", { name: "Save" })).toBeDisabled();
 });
 
-test("Run now confirms and shows where the task stops", async ({ page }) => {
+test("offers only what an API key may do", async ({ page }) => {
   const view = await open(page, "/tasks/sync-ad-spend");
-  await view.getByRole("button", { name: "Run now" }).first().click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Changes they make to data stay");
-  await dialog.getByRole("button", { name: "Run now" }).click();
-  await expect(dialog.getByRole("status")).toHaveText(
-    "Failed at statement 1 of 3",
-  );
-  await expect(dialog).toContainText("2 later statements were not run.");
-});
-
-test("deleting a folder with content needs its name", async ({ page }) => {
-  const view = await open(page, "/dashboards");
-  await view
-    .getByRole("link", { name: "Folder Sales" })
-    .getByRole("button", { name: "Delete folder" })
-    .click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("12 dashboards and 11 tasks");
-  const confirm = dialog.getByRole("button", { name: "Delete folder" });
-  await expect(confirm).toBeDisabled();
-  await dialog.getByRole("textbox").fill("Sales");
-  await expect(confirm).toBeEnabled();
-});
-
-test("an API key alone cannot do what needs a user", async ({ page }) => {
-  const view = await open(page, "/tasks/sync-ad-spend", "key");
-  await expect(view.getByRole("button", { name: "Run now" })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
-  await expect(view.getByRole("note")).toContainText("needs a Shaper user");
-  await expect(page.getByRole("button", { name: "API keys" })).toHaveCount(0);
-});
-
-test("a user alone cannot run single statements", async ({ page }) => {
-  const view = await open(page, "/query", "user");
+  await expect(view.getByRole("button", { name: "Run now" })).toHaveCount(0);
   await expect(
-    view.getByRole("heading", { name: "SQL needs an API key" }),
+    view.getByRole("button", { name: "Open in Shaper" }).first(),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "API keys" })).toHaveCount(0);
 });
 
 test("a SQL result can be saved as a dashboard", async ({ page }) => {
@@ -149,17 +109,4 @@ test("the SQL page highlights, inserts columns and runs without a cap", async ({
   await expect(editor).toHaveValue(/ORDER BY amount$/);
   await editor.press("ControlOrMeta+Enter");
   await expect(view.getByText("2400 rows")).toBeVisible();
-});
-
-test("a new key is shown with its warning", async ({ page }) => {
-  const view = await open(page, "/keys");
-  await view.getByRole("button", { name: "New key" }).click();
-  const dialog = page.getByRole("dialog");
-  const create = dialog.getByRole("button", { name: "Create key" });
-  await expect(create).toBeDisabled();
-  await dialog.getByRole("textbox", { name: "Name" }).fill("Reports");
-  await dialog.getByRole("checkbox", { name: /deploy:dry-run/ }).check();
-  await create.click();
-  await expect(dialog).toContainText("It cannot be shown again.");
-  await expect(dialog.locator("code")).toContainText("shaperkey.");
 });

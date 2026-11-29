@@ -161,20 +161,6 @@ export function DuckDbConnectionSwitch() {
   );
 }
 
-export function ShaperAccessSwitch() {
-  return (
-    <StoredChoice
-      label="Connection"
-      storageKey="dsui-prototype-shaper-access"
-      options={[
-        ["both", "User + API key"],
-        ["key", "API key"],
-        ["user", "User"],
-      ]}
-    />
-  );
-}
-
 export function DbtModeSwitch() {
   return (
     <StoredChoice

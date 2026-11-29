@@ -27,7 +27,6 @@ Only the maintainer moves a page to `approved` or `done`.
 | `/connections` | changed | Add and Edit are modals; Delete names the connection. Open: R14 type badge. |
 | `/variables` | changed | Add and Edit are modals; Delete names the variable. Open: R14 encrypted badge. |
 | `/pools` | changed | Add and Edit are modals; Delete names the pool. |
-| `/users` | todo | No change. Open: R14 roles badge. |
 | `/event-logs` | changed | Time follows settings; "Clear all" only when sorted or filtered. |
 
 The `new` and `edit` pages of connections, variables and pools were removed in favour of modals.

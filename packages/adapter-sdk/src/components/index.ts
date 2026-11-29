@@ -9,6 +9,12 @@ export { Badge } from "./primitives/badge";
 export type { ButtonNode, ButtonProps } from "./primitives/button";
 export { Button } from "./primitives/button";
 export type {
+  CapacityCard,
+  CapacityCardsData,
+  CapacityCardsProps,
+} from "./primitives/capacity-cards";
+export { CapacityCards } from "./primitives/capacity-cards";
+export type {
   CardBadgeTone,
   CardNode,
   CardProps,
@@ -48,6 +54,12 @@ export type {
 } from "./primitives/columns";
 export { Columns } from "./primitives/columns";
 export type {
+  FailureCard,
+  FailureCardsData,
+  FailureCardsProps,
+} from "./primitives/failure-cards";
+export { FailureCards } from "./primitives/failure-cards";
+export type {
   FlexAlign,
   FlexDirection,
   FlexJustify,
@@ -66,10 +78,18 @@ export {
 } from "./primitives/gauge";
 export type { GridNode, GridProps } from "./primitives/grid";
 export { Grid } from "./primitives/grid";
+export type { HourlyBarsData, HourlyBarsProps } from "./primitives/hourly-bars";
+export { HourlyBars } from "./primitives/hourly-bars";
 export type { IconNode, IconProps } from "./primitives/icon";
 export { Icon } from "./primitives/icon";
 export type { KeyValueNode, KeyValueProps } from "./primitives/key-value";
 export { KeyValue } from "./primitives/key-value";
+export type {
+  LineageData,
+  LineageNode,
+  LineageProps,
+} from "./primitives/lineage";
+export { Lineage } from "./primitives/lineage";
 export type { LinkNode, LinkProps } from "./primitives/link";
 export { Link } from "./primitives/link";
 export type {
@@ -89,6 +109,7 @@ export type {
 } from "./primitives/meter";
 export { Meter } from "./primitives/meter";
 export type {
+  HeaderFact,
   PageHeaderAction,
   PageHeaderBadge,
   PageHeaderNode,
@@ -112,6 +133,15 @@ export type {
 } from "./primitives/resource-tree";
 export { ResourceTree } from "./primitives/resource-tree";
 export type {
+  RunGridCell,
+  RunGridData,
+  RunGridLinks,
+  RunGridProps,
+  RunGridRun,
+  RunGridTask,
+} from "./primitives/run-grid";
+export { RunGrid } from "./primitives/run-grid";
+export type {
   PageSectionLink,
   SectionLink,
   SectionNode,
@@ -126,8 +156,21 @@ export type {
 export { Select } from "./primitives/select";
 export type { SplitPaneNode, SplitPaneProps } from "./primitives/split-pane";
 export { SplitPane } from "./primitives/split-pane";
+export type {
+  SqlWorkbenchNode,
+  SqlWorkbenchProps,
+  WorkbenchRelation,
+  WorkbenchSchema,
+} from "./primitives/sql-workbench";
+export { SqlWorkbench } from "./primitives/sql-workbench";
 export type { LayoutGap, StackNode, StackProps } from "./primitives/stack";
 export { Stack } from "./primitives/stack";
+export type {
+  SummaryData,
+  SummaryItem,
+  SummaryListProps,
+} from "./primitives/summary-list";
+export { SummaryList } from "./primitives/summary-list";
 export type {
   PageTableRowAction,
   PageTableRowLink,

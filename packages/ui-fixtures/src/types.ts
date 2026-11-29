@@ -27,6 +27,8 @@ export interface AdapterFixtures {
   readonly params?: Readonly<Record<string, string>>;
   /** Query string per page path. */
   readonly queries?: Readonly<Record<string, string>>;
+  /** Replaces the sampled result of an action id. */
+  readonly actions?: Readonly<Record<string, (shape: Shape) => unknown>>;
   /** Replaces generated data for a resource id. */
   readonly resources?: Readonly<Record<string, (shape: Shape) => unknown>>;
 }

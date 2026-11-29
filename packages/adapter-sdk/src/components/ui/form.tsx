@@ -6,7 +6,14 @@ import {
   Select,
   Surface,
 } from "@northgraindata/dsui-ui";
-import { type FormEvent, useContext, useEffect, useState } from "react";
+import {
+  type FormEvent,
+  Fragment,
+  useContext,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import type { ComponentProps as RegistryViewProps } from "../runtime";
 import { FormHostContext } from "./spec-dialog";
 import { useAction } from "./use-action";
@@ -20,8 +27,18 @@ type FormField = {
     placeholder?: string;
     secret?: boolean;
     options?: readonly { label: string; value: string }[];
+    hint?: string;
+    heading?: string;
+    width?: string;
+    suggestions?: readonly string[];
+    multiline?: boolean;
+    fold?: string;
+    readOnly?: boolean;
+    hidden?: boolean;
   };
 };
+
+const LAYOUT_TEXTS = ["hint", "heading", "width", "fold"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object";
@@ -46,6 +63,17 @@ function readFieldProps(value: unknown): FormField["props"] | null {
       : {}),
     ...(typeof value.secret === "boolean" ? { secret: value.secret } : {}),
     ...(options ? { options } : {}),
+    ...Object.fromEntries(
+      LAYOUT_TEXTS.flatMap((key) =>
+        typeof value[key] === "string" ? [[key, value[key]]] : [],
+      ),
+    ),
+    ...(Array.isArray(value.suggestions)
+      ? { suggestions: value.suggestions.map(String) }
+      : {}),
+    ...(value.multiline === true ? { multiline: true } : {}),
+    ...(value.readOnly === true ? { readOnly: true } : {}),
+    ...(value.hidden === true ? { hidden: true } : {}),
   };
 }
 
@@ -93,6 +121,7 @@ export default function ActionForm({
   );
   const [values, setValues] = useState(initial);
   const host = useContext(FormHostContext);
+  const id = useId();
   // A form with fields has nothing to send until something differs.
   const changed =
     fields.length === 0 ||
@@ -106,6 +135,67 @@ export default function ActionForm({
   const { run, pending, failed, dialog } = useAction();
   if (node.kind !== "form") return null;
   const label = node.props.submitLabel ?? "Submit";
+  const set = (name: string, value: string) =>
+    setValues({ ...values, [name]: value });
+  const control = (field: FormField) => {
+    const { name } = field.props;
+    const shared = {
+      name,
+      value: values[name] ?? "",
+      placeholder: field.props.placeholder,
+    };
+    if (field.kind === "select")
+      return (
+        <Select
+          {...shared}
+          onValueChange={(value) => set(name, value)}
+          options={field.props.options ?? []}
+        />
+      );
+    if (field.props.multiline)
+      return (
+        <textarea
+          {...shared}
+          className="dsui-form-area"
+          rows={4}
+          onChange={(event) => set(name, event.target.value)}
+        />
+      );
+    const list = field.props.suggestions && `${id}-${name}`;
+    return (
+      <>
+        <Input
+          {...shared}
+          list={list}
+          readOnly={field.props.readOnly}
+          type={field.props.secret ? "password" : "text"}
+          onChange={(event) => set(name, event.target.value)}
+        />
+        {list ? (
+          <datalist id={list}>
+            {field.props.suggestions?.map((value) => (
+              <option key={value} value={value} />
+            ))}
+          </datalist>
+        ) : null}
+      </>
+    );
+  };
+  const shown = fields.filter((field) => !field.props.hidden);
+  const placed = (field: FormField) => (
+    <Fragment key={field.props.name}>
+      {field.props.heading ? <h3>{field.props.heading}</h3> : null}
+      <div className="dsui-form-field" data-width={field.props.width}>
+        <Field
+          label={field.props.label ?? field.props.name}
+          {...(field.props.hint ? { hint: field.props.hint } : {})}
+        >
+          {control(field)}
+        </Field>
+      </div>
+    </Fragment>
+  );
+  const folds = [...new Set(fields.flatMap((field) => field.props.fold ?? []))];
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     run({
@@ -130,43 +220,18 @@ export default function ActionForm({
   };
   return (
     <Surface className={host ? "border-0 bg-transparent p-0" : "p-4"}>
-      <form className="grid gap-3" onSubmit={submit}>
-        {fields.map((field) => (
-          <Field
-            key={field.props.name}
-            label={field.props.label ?? field.props.name}
-          >
-            {field.kind === "select" ? (
-              <Select
-                name={field.props.name}
-                value={values[field.props.name] ?? ""}
-                onValueChange={(value) =>
-                  setValues({
-                    ...values,
-                    [field.props.name]: value,
-                  })
-                }
-                placeholder={field.props.placeholder}
-                options={field.props.options ?? []}
-              />
-            ) : (
-              <Input
-                name={field.props.name}
-                type={field.props.secret ? "password" : "text"}
-                value={values[field.props.name] ?? ""}
-                placeholder={field.props.placeholder}
-                onChange={(event) =>
-                  setValues({
-                    ...values,
-                    [field.props.name]: event.target.value,
-                  })
-                }
-              />
-            )}
-          </Field>
+      <form className="dsui-form" onSubmit={submit}>
+        {shown.filter((field) => !field.props.fold).map(placed)}
+        {folds.map((fold) => (
+          <details key={fold}>
+            <summary>{fold}</summary>
+            <div className="dsui-form">
+              {fields.filter((field) => field.props.fold === fold).map(placed)}
+            </div>
+          </details>
         ))}
         <div
-          className="flex justify-end gap-2 data-[page=true]:justify-start"
+          className="dsui-form-footer flex justify-end gap-2 data-[page=true]:justify-start"
           data-page={!host}
         >
           {host ? (

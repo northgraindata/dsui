@@ -12,7 +12,6 @@ import {
   FailureSwitch,
   PostgreSqlAccessSwitch,
   ReachabilitySwitch,
-  ShaperAccessSwitch,
   SnowflakeAccessSwitch,
   useDesign,
 } from "./design-switch";
@@ -99,11 +98,6 @@ function Controls({ scenario }: { scenario: Scenario }) {
         design === "new" &&
         pathname.startsWith("/services/clickhouse") ? (
           <ClickHouseWritesSwitch />
-        ) : null}
-        {redesign &&
-        design === "new" &&
-        pathname.startsWith("/services/shaper") ? (
-          <ShaperAccessSwitch />
         ) : null}
         {target ? <a href={target}>Without shell</a> : null}
       </Toolbar>

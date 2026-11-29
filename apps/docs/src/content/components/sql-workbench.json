@@ -1,0 +1,22 @@
+{
+  "name": "SqlWorkbench",
+  "description": "One statement beside what there is to query: schema, editor and result in one frame.",
+  "props": {
+    "schema": {
+      "description": "Resource binding that returns the tables and views"
+    },
+    "run": {
+      "description": "Action that runs { sql } and returns columns and rows"
+    },
+    "download": {
+      "description": "Action that returns the whole result as a file, and the formats it writes"
+    },
+    "handOver": {
+      "description": "Takes a statement that ran to another page"
+    },
+    "initialSql": {
+      "description": "The statement the editor opens with"
+    }
+  },
+  "example": "SqlWorkbench({ schema: schemaTree(), run: runQuery, initialSql: \"SELECT 1;\" })"
+}

@@ -5,7 +5,7 @@ import {
   z,
 } from "@northgraindata/dsui-adapter-sdk";
 import type { AirflowContext, DagTask } from "../context.js";
-import { formatRunTimestamp } from "./format.js";
+import { dagList } from "./dag-list.js";
 
 export const dagInput = z.object({ dagId: z.string().min(1) });
 
@@ -13,28 +13,17 @@ export const dags = defineResource({
   id: "dags",
   input: pageInput.extend({
     status: z.enum(["", "active", "paused"]).default(""),
+    latest: z.enum(["", "failed", "running"]).default(""),
+    tag: z.string().max(200).default(""),
+    owner: z.string().max(200).default(""),
+    sort: z.enum(["", "name", "recent", "next"]).default(""),
   }),
-  query: async ({ status, ...query }, ctx: AirflowContext) => {
-    const { items, total } = await ctx.client.listDagPage({
-      ...query,
-      paused: status === "" ? undefined : status === "paused",
-    });
-    return {
-      total,
-      items: items.map((dag) => ({
-        ...dag,
-        status: dag.isPaused ? "paused" : "active",
-        statusLabel: dag.isPaused ? "Paused" : "Active",
-        statusTone: dag.isPaused ? "warning" : "healthy",
-        nextRunLabel:
-          !dag.isPaused && dag.nextRun
-            ? `Next ${formatRunTimestamp(dag.nextRun)}`
-            : "",
-      })),
-    };
-  },
-  refresh: poll("5s"),
+  query: (input, ctx: AirflowContext) => dagList(input, ctx.client),
+  // A page costs one request for each of its rows, besides the counts.
+  refresh: poll("15s"),
 });
+
+export type { DagList } from "./dag-list.js";
 
 export const dagDetails = defineResource({
   id: "dag-details",

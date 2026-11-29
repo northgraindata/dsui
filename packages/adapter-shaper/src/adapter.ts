@@ -2,11 +2,12 @@ import { defineAdapter } from "@northgraindata/dsui-adapter-sdk";
 import {
   createApp,
   deleteApp,
+  moveDashboard,
   updateApp,
   validateDashboard,
 } from "./actions/apps.js";
-import { exportDashboard } from "./actions/data.js";
-import { shareDashboard } from "./actions/share.js";
+import { downloadQuery, exportDashboard } from "./actions/data.js";
+import { embedDashboard, previewDashboard } from "./actions/embed.js";
 import { runQuery } from "./actions/sql.js";
 import { createShaperClient } from "./client.js";
 import {
@@ -19,28 +20,30 @@ import {
 import { shaperHealth } from "./health.js";
 import { shaperJobs, shaperSignals, shaperStores } from "./jobs.js";
 import { shaperIconUrl } from "./logo.js";
+import { navigation } from "./navigation.js";
 import {
   dashboardEditPage,
   dashboardNewPage,
   dashboardViewPage,
-  taskEditPage,
   taskNewPage,
+  taskViewPage,
 } from "./pages/apps.js";
 import { dashboardListPage, taskListPage } from "./pages/lists.js";
 import { overviewPage } from "./pages/overview.js";
 import { queryPage } from "./pages/query.js";
+import { app, dashboards, folders, tasks } from "./resources/apps.js";
+import { dashboardSummary } from "./resources/dashboard.js";
 import {
-  app,
-  dashboards,
-  failingTasks,
-  overview,
-  recentDashboards,
-  taskHealth,
-  tasks,
-  upcomingTasks,
-} from "./resources/apps.js";
-import { dashboard, dashboardSummary } from "./resources/dashboard.js";
+  dashboardList,
+  failingTaskCount,
+  homeChanged,
+  homeFailures,
+  homeHeader,
+  homeNext,
+  taskList,
+} from "./resources/lists.js";
 import { databases, relations, schemas } from "./resources/schema.js";
+import { schemaTree } from "./resources/schema-tree.js";
 import { sqlPreview } from "./resources/sql.js";
 
 export function createShaperAdapter(
@@ -53,6 +56,7 @@ export function createShaperAdapter(
       version: "1.0.0",
       author: "DSUI",
       iconUrl: shaperIconUrl,
+      navigation,
       description:
         "Browse, edit and operate Shaper dashboards, tasks and SQL over its API.",
     },
@@ -60,7 +64,7 @@ export function createShaperAdapter(
       api: {
         label: "API key",
         description:
-          "Enter the Shaper server URL and an API key. Create the key in Shaper under API keys; it needs deploy, schema:read, data:query and jwt permissions. To share dashboards, also add the email and password of a Shaper user, because Shaper only lets signed-in users change sharing.",
+          "Enter the Shaper server URL and an API key. Create the key in Shaper under API keys; it needs deploy, schema:read, data:query and jwt permissions. Dashboards are drawn in your browser by Shaper itself, so if the browser reaches Shaper at another address than DSUI's server does, enter that one as the public URL.",
         schema: shaperConnectionSchema,
         contextIdleTimeoutMs: 300_000,
       },
@@ -74,29 +78,35 @@ export function createShaperAdapter(
     signals: shaperSignals,
     stores: shaperStores,
     resources: [
-      overview,
-      taskHealth,
-      failingTasks,
-      upcomingTasks,
-      recentDashboards,
+      homeHeader,
+      homeFailures,
+      failingTaskCount,
+      homeNext,
+      homeChanged,
+      dashboardList,
+      taskList,
       dashboards,
       tasks,
       app,
-      dashboard,
+      folders,
       dashboardSummary,
       sqlPreview,
+      schemaTree,
       databases,
       schemas,
       relations,
     ],
     actions: [
       runQuery,
+      downloadQuery,
       createApp,
       updateApp,
+      moveDashboard,
       deleteApp,
       validateDashboard,
       exportDashboard,
-      shareDashboard,
+      embedDashboard,
+      previewDashboard,
     ],
     pages: [
       overviewPage,
@@ -106,7 +116,7 @@ export function createShaperAdapter(
       dashboardEditPage,
       taskListPage,
       taskNewPage,
-      taskEditPage,
+      taskViewPage,
       queryPage,
     ],
   });

@@ -42,6 +42,14 @@
   --color-text-link: #74abff;
   --color-text-info: #8fd7ff;
   --color-info: #35a8e6;
+  --color-queued: #9fb0cc;
+  --color-state-awaiting-input: #fff06a;
+  --color-state-queued: #9fb0cc;
+  --color-state-restarting: #8b8cff;
+  --color-state-scheduled: #c8a97e;
+  --color-state-skipped: #f08ad8;
+  --color-state-up-for-reschedule: #3dd6d0;
+  --color-state-upstream-failed: #ff8a3d;
   --color-success: #0fe39a;
   --color-success-surface: #05342f;
   --color-warning-surface: #33280f;

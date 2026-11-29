@@ -8,6 +8,7 @@
     "./styles.css": "./src/styles.css",
     "./components/ui": "./src/components/ui/index.ts",
     "./components/ui/*": "./src/components/ui/*.tsx",
+    "./components/ui/record-format": "./src/components/ui/record-format.ts",
     "./components/ui/query-editor/query-result": "./src/components/ui/query-editor/query-result.ts",
     "./components/ui/query-editor/results": "./src/components/ui/query-editor/results.tsx",
     "./components/ui/query-editor/sql-editor": "./src/components/ui/query-editor/sql-editor.tsx"

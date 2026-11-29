@@ -3,8 +3,12 @@
 @import "./styles/page-header.css";
 @import "./styles/code-block.css";
 @import "./styles/data-table.css";
+@import "./styles/record-table.css";
+@import "./styles/run-grid.css";
+@import "./styles/record-extras.css";
 @import "./styles/card.css";
 @import "./styles/query-editor.css";
+@import "./styles/sql-workbench.css";
 @import "./styles/result-grid.css";
 @import "./styles/sections.css";
 @import "./styles/query-states.css";

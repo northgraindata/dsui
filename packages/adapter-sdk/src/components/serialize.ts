@@ -20,8 +20,8 @@ type Props = Record<string, unknown>;
 /** Kinds the protocol carries. Anything else is a mistake in the page. */
 const SERIALIZABLE_KINDS: ReadonlySet<string> = new Set(
   (
-    "badge button card code-block collection columns custom flex form gauge " +
-    "grid icon key-value link meter page-header " +
+    "badge button capacity-cards failure-cards hourly-bars summary-list sql-workbench card code-block collection columns custom flex form gauge " +
+    "grid icon key-value lineage link meter page-header " +
     "query-editor resource resource-tree section select split-pane stack " +
     "table tabs text-input value"
   ).split(" "),
@@ -89,6 +89,12 @@ const NORMALIZERS: Readonly<Record<string, (props: Props) => Props>> = {
       ? { actions: props.actions.map(tableAction) }
       : {}),
   }),
+  "failure-cards": (props) =>
+    props.action ? { ...props, action: tableAction(props.action) } : props,
+  "capacity-cards": (props) =>
+    Array.isArray(props.actions)
+      ? { ...props, actions: props.actions.map(tableAction) }
+      : props,
   select: (props) => rejectCallback(props, "Select"),
   "text-input": (props) => rejectCallback(props, "Text input"),
 };

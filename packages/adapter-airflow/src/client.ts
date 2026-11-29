@@ -7,7 +7,6 @@ import type {
   AirflowEventLog,
   AirflowHttpConfig,
   AirflowPool,
-  AirflowUser,
   AirflowVariable,
   AirflowVersion,
   Asset,
@@ -51,13 +50,19 @@ const dagSchema = z.object({
   last_parsed_time: z.string().nullable().optional(),
   owners: z.array(z.string()).optional(),
   tags: z.array(tagSchema).optional(),
-  next_dagrun_create_after: nullableString,
+  next_dagrun_run_after: nullableString,
+});
+const dagTagCollectionSchema = z.object({
+  tags: z.array(z.string()).max(100),
+  total_entries: z.number().int().nonnegative(),
 });
 const dagCollectionSchema = z.object({
   dags: z.array(dagSchema).max(100),
   total_entries: z.number().int().nonnegative(),
 });
 const dagDetailsSchema = dagSchema.extend({
+  has_import_errors: z.boolean().optional().default(false),
+  relative_fileloc: z.string().nullable().optional(),
   fileloc: z.string().optional().default(""),
 });
 const airflow2DagSchema = z.object({
@@ -77,6 +82,7 @@ const airflow2DagCollectionSchema = z.object({
   total_entries: z.number().int().nonnegative(),
 });
 const airflow2DagDetailsSchema = airflow2DagSchema.extend({
+  has_import_errors: z.boolean().optional().default(false),
   fileloc: z.string().optional().default(""),
   file_token: z.string().min(1).optional(),
 });
@@ -207,6 +213,7 @@ const assetEventSchema = z.object({
   source_task_id: nullableString,
   source_run_id: nullableString,
   source_map_index: z.number().int().nullable().optional(),
+  created_dagruns: z.array(z.unknown()).optional(),
 });
 const assetEventCollectionSchema = z.object({
   asset_events: z.array(assetEventSchema).max(100),
@@ -237,6 +244,7 @@ const datasetEventSchema = z.object({
   source_task_id: nullableString,
   source_run_id: nullableString,
   source_map_index: z.number().int().nullable().optional(),
+  created_dagruns: z.array(z.unknown()).optional(),
 });
 const datasetEventCollectionSchema = z.object({
   dataset_events: z.array(datasetEventSchema).max(100),
@@ -260,6 +268,7 @@ const variableSchema = z.object({
   description: nullableString,
   is_encrypted: z.boolean().optional().default(false),
 });
+const variableValueSchema = z.object({ value: z.string().nullable() });
 const variableCollectionSchema = z.object({
   variables: z.array(variableSchema).max(100),
   total_entries: z.number().int().nonnegative(),
@@ -275,21 +284,6 @@ const poolSchema = z.object({
 });
 const poolCollectionSchema = z.object({
   pools: z.array(poolSchema).max(100),
-  total_entries: z.number().int().nonnegative(),
-});
-const userSchema = z.object({
-  username: z.string().min(1),
-  first_name: z.string().optional().default(""),
-  last_name: z.string().optional().default(""),
-  email: z.string().optional().default(""),
-  active: z.boolean().optional().default(true),
-  roles: z
-    .array(z.object({ name: z.string() }))
-    .optional()
-    .default([]),
-});
-const userCollectionSchema = z.object({
-  users: z.array(userSchema).max(100),
   total_entries: z.number().int().nonnegative(),
 });
 const eventLogSchema = z.object({
@@ -330,7 +324,9 @@ function mapDag(dag: DagPayload): DagSummary {
     lastParsedTime: dag.last_parsed_time ?? "",
     owners: (dag.owners ?? []).join(", "),
     tags: (dag.tags ?? []).map((tag) => tag.name).join(", "),
-    nextRun: dag.next_dagrun_create_after ?? "",
+    nextRun: dag.next_dagrun_run_after ?? "",
+    tagList: (dag.tags ?? []).map((tag) => tag.name),
+    ownerList: dag.owners ?? [],
   };
 }
 
@@ -346,6 +342,8 @@ function mapAirflow2Dag(dag: z.output<typeof airflow2DagSchema>): DagSummary {
     owners: (dag.owners ?? []).join(", "),
     tags: (dag.tags ?? []).map((tag) => tag.name).join(", "),
     nextRun: dag.next_dagrun_create_after ?? "",
+    tagList: (dag.tags ?? []).map((tag) => tag.name),
+    ownerList: dag.owners ?? [],
   };
 }
 
@@ -409,6 +407,10 @@ function mapAirflow2TaskInstance(
   };
 }
 
+/** Each DAG once, in name order. */
+const dagIdsOf = (references: readonly { dag_id: string | null }[]) =>
+  [...new Set(references.flatMap((item) => item.dag_id ?? []))].sort();
+
 function mapAsset(asset: z.output<typeof assetSchema>): Asset {
   return {
     assetId: asset.id,
@@ -417,6 +419,8 @@ function mapAsset(asset: z.output<typeof assetSchema>): Asset {
     group: asset.group,
     createdAt: asset.created_at,
     updatedAt: asset.updated_at,
+    consumerDags: dagIdsOf(asset.consuming_dags),
+    producerDags: dagIdsOf(asset.producing_tasks),
     consumingDags: asset.consuming_dags
       .map((reference) => reference.dag_id)
       .join(", "),
@@ -434,6 +438,8 @@ function mapDataset(dataset: z.output<typeof datasetSchema>): Asset {
     group: "",
     createdAt: dataset.created_at,
     updatedAt: dataset.updated_at,
+    consumerDags: dagIdsOf(dataset.consuming_dags),
+    producerDags: dagIdsOf(dataset.producing_tasks),
     consumingDags: dataset.consuming_dags
       .flatMap((reference) =>
         reference.dag_id === null ? [] : [reference.dag_id],
@@ -485,16 +491,6 @@ function mapPool(pool: z.output<typeof poolSchema>): AirflowPool {
   };
 }
 
-function mapUser(user: z.output<typeof userSchema>): AirflowUser {
-  return {
-    username: user.username,
-    name: `${user.first_name} ${user.last_name}`.trim(),
-    email: user.email,
-    active: user.active,
-    roles: user.roles.map((role) => role.name).join(", "),
-  };
-}
-
 function normalizeBaseUrl(value: string): URL {
   const url = new URL(value);
   if (
@@ -520,6 +516,7 @@ function mapAssetEvent(
     source_task_id?: string | null;
     source_run_id?: string | null;
     source_map_index?: number | null;
+    created_dagruns?: readonly unknown[];
   },
   eventId: number,
   assetId: number,
@@ -532,6 +529,7 @@ function mapAssetEvent(
     sourceTaskId: event.source_task_id ?? "",
     sourceRunId: event.source_run_id ?? "",
     sourceMapIndex: event.source_map_index ?? null,
+    triggeredRuns: event.created_dagruns?.length ?? 0,
   };
 }
 
@@ -722,6 +720,29 @@ export function createAirflowClient(
     };
   }
 
+  async function clearOfRun(
+    dagId: string,
+    dagRunId: string,
+    onlyFailed: boolean,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await request(
+      `dags/${encodeURIComponent(dagId)}/clearTaskInstances`,
+      isAirflow2 ? clearedTaskCollectionSchema : taskInstanceCollectionSchema,
+      signal,
+      {
+        method: "POST",
+        // The API only previews unless `dry_run` is turned off.
+        body: JSON.stringify({
+          dry_run: false,
+          only_failed: onlyFailed,
+          reset_dag_runs: true,
+          dag_run_id: dagRunId,
+        }),
+      },
+    );
+  }
+
   function assetPage(
     query: PageQuery,
     signal?: AbortSignal,
@@ -831,13 +852,22 @@ export function createAirflowClient(
       }
       return dags;
     },
-    listDagPage: ({ limit, offset, search, paused }, signal) => {
+    dagFilters: isAirflow2
+      ? ["status", "tag"]
+      : ["status", "latest", "tag", "owner", "sort"],
+    listDagPage: (
+      { limit, offset, search, paused, latest, tag, owner, order },
+      signal,
+    ) => {
       const params = {
         limit,
         offset,
-        order_by: "dag_id",
+        order_by: (!isAirflow2 && order) || "dag_id",
         dag_id_pattern: search,
         paused,
+        tags: tag,
+        last_dag_run_state: isAirflow2 ? undefined : latest,
+        owners: isAirflow2 ? undefined : owner,
       };
       return isAirflow2
         ? page(
@@ -855,6 +885,34 @@ export function createAirflowClient(
             signal,
           );
     },
+    listDagTags: async (signal) =>
+      every((limit, offset) =>
+        page(
+          "dagTags",
+          { limit, offset, order_by: "name" },
+          dagTagCollectionSchema,
+          (result) => result.tags,
+          signal,
+        ),
+      ),
+    listDagAssets: async (dagId, signal) =>
+      every<Asset>((limit, offset) =>
+        isAirflow2
+          ? page(
+              "datasets",
+              { limit, offset, dag_ids: dagId, order_by: "id" },
+              datasetCollectionSchema,
+              (result) => result.datasets.map(mapDataset),
+              signal,
+            )
+          : page(
+              "assets",
+              { limit, offset, dag_ids: dagId, order_by: "id" },
+              assetCollectionSchema,
+              (result) => result.assets.map(mapAsset),
+              signal,
+            ),
+      ),
     getDag: async (dagId, signal): Promise<DagDetails> => {
       if (isAirflow2) {
         const result = await request(
@@ -862,14 +920,24 @@ export function createAirflowClient(
           airflow2DagDetailsSchema,
           signal,
         );
-        return { ...mapAirflow2Dag(result), fileLocation: result.fileloc };
+        return {
+          ...mapAirflow2Dag(result),
+          fileLocation: result.fileloc,
+          relativeFile: "",
+          hasImportErrors: result.has_import_errors,
+        };
       }
       const result = await request(
         `dags/${encodeURIComponent(dagId)}/details`,
         dagDetailsSchema,
         signal,
       );
-      return { ...mapDag(result), fileLocation: result.fileloc };
+      return {
+        ...mapDag(result),
+        fileLocation: result.fileloc,
+        relativeFile: result.relative_fileloc ?? "",
+        hasImportErrors: result.has_import_errors,
+      };
     },
     getDagSource: async (dagId, signal): Promise<string> => {
       let sourceId = dagId;
@@ -952,6 +1020,89 @@ export function createAirflowClient(
         (result) => result.dag_runs.map(mapDagRun),
         signal,
       ),
+    runFilters: isAirflow2 ? ["state", "range"] : ["state", "type", "range"],
+    // `~` stands for every DAG.
+    listRunPage: ({ limit, offset, state, runType, since }, signal) =>
+      page(
+        "dags/~/dagRuns",
+        {
+          limit,
+          offset,
+          state,
+          ...(isAirflow2
+            ? { execution_date_gte: since, order_by: "-execution_date" }
+            : {
+                run_type: runType,
+                run_after_gte: since,
+                order_by: "-run_after",
+              }),
+        },
+        dagRunCollectionSchema,
+        (result) => result.dag_runs.map(mapDagRun),
+        signal,
+      ),
+    listRunsOfDags: async (dagIds, { limit, offset, state, since }, signal) => {
+      const result = await request(
+        "dags/~/dagRuns/list",
+        dagRunCollectionSchema,
+        signal,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            dag_ids: dagIds,
+            states: state ? [state] : undefined,
+            page_limit: limit,
+            page_offset: offset,
+            ...(isAirflow2
+              ? { execution_date_gte: since, order_by: "-execution_date" }
+              : { run_after_gte: since, order_by: "-run_after" }),
+          }),
+        },
+      );
+      return {
+        items: result.dag_runs.map(mapDagRun),
+        total: (result as { total_entries: number }).total_entries,
+      };
+    },
+    listGridInstances: async (dagId, { ids, since }, signal) => {
+      const wanted = new Set(ids);
+      const found = await every<TaskInstance>(async (limit, offset) => {
+        if (isAirflow2) {
+          // Airflow 2 lists instances of several runs only through this one.
+          const result = await request(
+            "dags/~/dagRuns/~/taskInstances/list",
+            airflow2TaskInstanceCollectionSchema,
+            signal,
+            {
+              method: "POST",
+              body: JSON.stringify({
+                dag_ids: [dagId],
+                dag_run_ids: ids,
+                page_limit: limit,
+                page_offset: offset,
+              }),
+            },
+          );
+          return {
+            items: result.task_instances.map(mapAirflow2TaskInstance),
+            total: result.total_entries,
+          };
+        }
+        return page(
+          `dags/${encodeURIComponent(dagId)}/dagRuns/~/taskInstances`,
+          { limit, offset, run_after_gte: since },
+          taskInstanceCollectionSchema,
+          (result) => result.task_instances.map(mapTaskInstance),
+          signal,
+        );
+      });
+      // A run due since then may be newer than the grid's list of runs.
+      return found.filter((item) => wanted.has(item.dagRunId));
+    },
+    clearRun: (dagId, dagRunId, signal) =>
+      clearOfRun(dagId, dagRunId, false, signal),
+    clearFailedTasks: (dagId, dagRunId, signal) =>
+      clearOfRun(dagId, dagRunId, true, signal),
     getDagRun: async (dagId, dagRunId, signal): Promise<DagRun> =>
       mapDagRun(
         await request(
@@ -1229,6 +1380,14 @@ export function createAirflowClient(
           },
         ),
       ),
+    getVariable: async (key, signal) =>
+      (
+        await request(
+          `variables/${encodeURIComponent(key)}`,
+          variableValueSchema,
+          signal,
+        )
+      ).value ?? "",
     deleteVariable: async (key, signal): Promise<void> => {
       await request(
         `variables/${encodeURIComponent(key)}`,
@@ -1287,7 +1446,7 @@ export function createAirflowClient(
         method: "DELETE",
       });
     },
-    listEventLogPage: ({ limit, offset, search, event }, signal) =>
+    listEventLogPage: ({ limit, offset, event, dagId, owner, after }, signal) =>
       page(
         "eventLogs",
         {
@@ -1296,8 +1455,9 @@ export function createAirflowClient(
           // Airflow's default order is oldest first.
           order_by: "-when",
           event,
-          // Airflow 2 matches a whole DAG ID only.
-          [isAirflow2 ? "dag_id" : "dag_id_pattern"]: search,
+          ...(dagId ? { dag_id: dagId } : {}),
+          owner,
+          after,
         },
         eventLogCollectionSchema,
         (result) =>
@@ -1311,16 +1471,5 @@ export function createAirflowClient(
           })),
         signal,
       ),
-    listUserPage: async ({ limit, offset }, signal) => {
-      if (!isAirflow2) return { items: [], total: 0 };
-      return page(
-        "users",
-        { limit, offset, order_by: "username" },
-        userCollectionSchema,
-        (result) => result.users.map(mapUser),
-        signal,
-      );
-    },
-    supportsUserAdministration: () => isAirflow2,
   };
 }

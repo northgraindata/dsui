@@ -14,8 +14,9 @@ import { WorkbenchIcon } from "./icons";
 import { positioned } from "./keys";
 import { LiveDuration } from "./live-duration";
 import { LiveEta, LiveProgress } from "./live-progress";
-import { PagedToolbar, Pager, usePagedSource } from "./paged";
+import { PagedToolbar, Pager, RecordPager, usePagedSource } from "./paged";
 import { useDisplayPreferences } from "./preferences";
+import { RecordTable, RecordTrail } from "./record-table";
 import {
   isRowActionDisabled,
   matchesWhen,
@@ -161,6 +162,59 @@ export function Table({ client, node, renderNode }: ComponentProps) {
       }
     />
   );
+
+  if (props.variant === "records" && props.paged)
+    return (
+      <div
+        className="dsui-paged"
+        data-variant="records"
+        aria-busy={paged.loading}
+      >
+        <PagedToolbar paging={props.paged} paged={paged} filtersFirst />
+        {paged.page?.note ? (
+          <p className="dsui-paged-note">{paged.page.note}</p>
+        ) : null}
+        <div className="dsui-records">
+          {props.title ? (
+            <h2 className="dsui-records-title">{props.title}</h2>
+          ) : null}
+          {paged.page?.trail?.length ? (
+            <RecordTrail
+              trail={paged.page.trail}
+              onOpen={(path) => client.navigate(path)}
+            />
+          ) : null}
+          {rows.length ? (
+            <RecordTable
+              client={client}
+              renderNode={renderNode}
+              props={props}
+              columns={columns}
+              rows={rows}
+              sort={paged.state.filters.sort ?? ""}
+              onSort={
+                (paged.page?.supports?.includes("sort") ?? true)
+                  ? (sort) => paged.choose("sort", sort)
+                  : undefined
+              }
+              onPick={({ filter, value }) => paged.choose(filter, value)}
+              onDone={reload}
+            />
+          ) : (
+            <div className="dsui-list-empty">
+              <p>
+                {paged.page?.notice ?? `No ${props.noun ?? "record"}s match.`}
+              </p>
+              <button type="button" onClick={paged.clear}>
+                Clear filters
+              </button>
+            </div>
+          )}
+          {paged.error ? <p role="alert">{paged.error}</p> : null}
+          <RecordPager paged={paged} />
+        </div>
+      </div>
+    );
 
   // Sorting or filtering one page would silently ignore all the others.
   if (props.paged)

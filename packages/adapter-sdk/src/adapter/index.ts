@@ -22,7 +22,10 @@ export {
   scoreChecks,
   statusFor,
 } from "./health";
-export type { AdapterPresentation } from "./presentation";
+export type {
+  AdapterNavigation,
+  AdapterPresentation,
+} from "./presentation";
 export type {
   AdapterDefinition,
   AdapterHealthCheck,

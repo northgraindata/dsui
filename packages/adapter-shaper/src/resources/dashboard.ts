@@ -47,21 +47,6 @@ async function explainFailure(
   return original instanceof Error ? original : new Error("Dashboard failed");
 }
 
-/** The dashboard as the server evaluated it, for the browser renderer. */
-export const dashboard = defineResource({
-  id: "dashboard",
-  description:
-    "Raw evaluated dashboard for the browser renderer. Prefer dashboard-summary to read numbers.",
-  input: dashboardInput,
-  query: async ({ id, variables }, ctx: ShaperContext) => {
-    try {
-      return await ctx.client.getDashboard(id, parseVariables(variables));
-    } catch (error) {
-      throw await explainFailure(id, ctx, error);
-    }
-  },
-});
-
 /**
  * The numbers on a dashboard in a form that can be quoted: the section and
  * query titles, readable column names and the first rows of each result.

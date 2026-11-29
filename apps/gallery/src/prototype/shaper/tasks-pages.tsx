@@ -1,5 +1,5 @@
 /* Tasks: the list, and one task with its schedule, SQL and Run now. */
-import { Button } from "@northgraindata/dsui-ui";
+import { Button, notify } from "@northgraindata/dsui-ui";
 import { useState } from "react";
 import { Editor } from "../shared/editor";
 import {
@@ -16,7 +16,6 @@ import { Row, RowControls } from "../shared/row";
 import { Source } from "../shared/source";
 import { stamp, stampSeconds } from "../shared/time";
 import { Act, go, IconButton, Panel } from "../shared/ui";
-import { hasUser, NEEDS_USER } from "./access";
 import { scheduleOf, type Task, tasks } from "./data";
 import {
   Dot,
@@ -27,9 +26,7 @@ import {
   Pill,
   taskPath,
   taskState,
-  UserButton,
 } from "./parts";
-import { RunDialog } from "./run-now";
 
 type State = "all" | "failed" | "scheduled" | "never";
 
@@ -53,7 +50,6 @@ export function Tasks({ query }: { query: URLSearchParams }) {
     folder: "",
     text: "",
   });
-  const [running, setRunning] = useState<Task>();
   const rows = tasks
     .filter(
       (task) =>
@@ -128,13 +124,6 @@ export function Tasks({ query }: { query: URLSearchParams }) {
                 {task.nextRun ? stamp(task.nextRun) : "not scheduled"}
               </span>
               <RowControls>
-                {hasUser ? (
-                  <IconButton
-                    icon="play"
-                    label={`Run ${task.name} now`}
-                    onClick={() => setRunning(task)}
-                  />
-                ) : null}
                 <Act
                   iconOnly
                   icon="trash"
@@ -155,9 +144,6 @@ export function Tasks({ query }: { query: URLSearchParams }) {
           />
         )}
       </Panel>
-      {running ? (
-        <RunDialog task={running} onClose={() => setRunning(undefined)} />
-      ) : null}
     </>
   );
 }
@@ -166,11 +152,10 @@ export function TaskPage({ task }: { task: Task }) {
   const [saved, setSaved] = useState(task.content);
   const [content, setContent] = useState(task.content);
   const [editing, setEditing] = useState(false);
-  const [running, setRunning] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [label, tone] = taskState(task);
   const schedule = scheduleOf(saved);
-  const run = () => (hasUser ? setRunning(true) : undefined);
+  const inShaper = () => notify.success("Opens the task in Shaper (prototype)");
   return (
     <>
       <Header
@@ -188,12 +173,9 @@ export function TaskPage({ task }: { task: Task }) {
         }
         actions={
           <>
-            <UserButton
-              icon="play"
-              label="Run now"
-              variant="default"
-              onClick={run}
-            />
+            <Button variant="secondary" onClick={inShaper}>
+              Open in Shaper
+            </Button>
             <IconButton
               icon="edit"
               label="Rename task"
@@ -241,15 +223,11 @@ export function TaskPage({ task }: { task: Task }) {
         <div className="sx-notice" role="note">
           <span>
             <strong>Shaper does not keep the error of a scheduled run.</strong>{" "}
-            {hasUser
-              ? "Run the task now to see which statement fails and why."
-              : "Running it now would show the error, but needs a Shaper user in the connection."}
+            Run the task in Shaper to see which statement fails and why.
           </span>
-          {hasUser ? (
-            <Button variant="secondary" size="small" onClick={run}>
-              Run now
-            </Button>
-          ) : null}
+          <Button variant="secondary" size="small" onClick={inShaper}>
+            Open in Shaper
+          </Button>
         </div>
       ) : null}
       <Panel
@@ -295,23 +273,13 @@ export function TaskPage({ task }: { task: Task }) {
             label="Task SQL"
             value={content}
             onChange={setContent}
-            onRun={run}
+            onRun={() => undefined}
             rows={10}
           />
         ) : (
           <Source name="task.sql" text={saved} />
         )}
       </Panel>
-      {hasUser ? null : (
-        <p className="ax-muted">Run now: {NEEDS_USER.toLowerCase()}</p>
-      )}
-      {running ? (
-        <RunDialog
-          task={task}
-          content={content}
-          onClose={() => setRunning(false)}
-        />
-      ) : null}
       {renaming ? (
         <FormDialog
           title="Rename task"

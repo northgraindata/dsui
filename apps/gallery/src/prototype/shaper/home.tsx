@@ -1,6 +1,5 @@
 /* Overview: what is failing, what runs next and what changed. */
 import { Button } from "@northgraindata/dsui-ui";
-import { useState } from "react";
 import {
   Calm,
   FAILURES_SHOWN,
@@ -10,7 +9,6 @@ import {
 import { Row } from "../shared/row";
 import { clock, dayLabel, stamp } from "../shared/time";
 import { go, IconButton, Panel } from "../shared/ui";
-import { hasUser } from "./access";
 import {
   dashboards,
   failingTasks,
@@ -19,11 +17,10 @@ import {
   tasks,
 } from "./data";
 import { dashboardPath, duration, Header, Shared, taskPath } from "./parts";
-import { RunDialog } from "./run-now";
 
 const SHOWN = 6;
 
-const failureOf = (task: Task, run: () => void): Failure => ({
+const failureOf = (task: Task): Failure => ({
   id: task.id,
   title: task.name,
   streak: 0,
@@ -42,16 +39,12 @@ const failureOf = (task: Task, run: () => void): Failure => ({
         label={`Open ${task.name}`}
         onClick={() => go(taskPath(task.id))}
       />
-      {hasUser ? (
-        <IconButton icon="play" label={`Run ${task.name} now`} onClick={run} />
-      ) : null}
     </>
   ),
   log: task.content.split("\n"),
 });
 
 export function Home() {
-  const [running, setRunning] = useState<Task>();
   const upcoming = tasks
     .filter((task) => task.nextRun)
     .sort((a, b) => Number(a.nextRun) - Number(b.nextRun))
@@ -90,9 +83,7 @@ export function Home() {
       {failingTasks.length ? (
         <FailingNow
           total={failingTasks.length}
-          failures={failingTasks
-            .slice(0, FAILURES_SHOWN)
-            .map((task) => failureOf(task, () => setRunning(task)))}
+          failures={failingTasks.slice(0, FAILURES_SHOWN).map(failureOf)}
           all={{
             label: `Show all ${failingTasks.length} failures`,
             path: "/tasks?state=failed",
@@ -153,9 +144,6 @@ export function Home() {
           </div>
         </Panel>
       </div>
-      {running ? (
-        <RunDialog task={running} onClose={() => setRunning(undefined)} />
-      ) : null}
     </>
   );
 }

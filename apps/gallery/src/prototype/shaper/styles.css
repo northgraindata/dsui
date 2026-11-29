@@ -32,28 +32,11 @@
   --columns: minmax(0, 1fr) auto 118px;
   --min: 0px;
 }
-.sx-users {
-  --columns: minmax(180px, 1.2fr) minmax(160px, 1fr) 170px 68px;
-  --min: 640px;
-}
-.sx-keys {
-  --columns: minmax(130px, 0.7fr) minmax(260px, 2fr) 130px 68px;
-  --min: 660px;
-}
-.sx-keys .ax-tr {
-  padding-block: 9px;
-}
 .ax-app .sx-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
   white-space: normal;
-}
-.sx-users [data-expired="true"] {
-  color: var(--color-muted);
-}
-.sx-users .ax-tr {
-  cursor: default;
 }
 .ax-app .sx-person {
   display: flex;
@@ -791,33 +774,4 @@
 }
 .sx-permissions label {
   padding-block: 6px;
-}
-.sx-danger {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-}
-.sx-danger > span:first-child {
-  display: grid;
-  gap: 3px;
-}
-.sx-danger small {
-  max-width: 60ch;
-  color: var(--color-muted);
-}
-
-.sx-locked {
-  display: grid;
-  gap: 10px;
-  justify-items: center;
-  padding: 42px 20px;
-  border: 1px dashed var(--color-border-strong);
-  border-radius: 14px;
-  text-align: center;
-}
-.sx-locked p {
-  max-width: 52ch;
-  color: var(--color-muted);
 }

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import type { CodeBlockProps } from "../primitives/code-block";
 import { type ComponentProps, componentProps } from "../runtime";
+import { HeaderFacts } from "./header-facts";
 
 export function CodeBlock({ node, context }: ComponentProps) {
   const props = componentProps<CodeBlockProps>(node);
@@ -14,6 +15,43 @@ export function CodeBlock({ node, context }: ComponentProps) {
   const label = resolve(props.label, dataContext) ?? "Code";
   const value = resolve(props.value, dataContext) ?? "";
   const language = resolve(props.language, dataContext) ?? "text";
+  if (props.variant === "file")
+    return (
+      <div className="dsui-file" data-dsui-overlay-target="code.block">
+        <div className="dsui-file-bar">
+          <code>{label}</code>
+          <span className="dsui-toolbar-grow" />
+          <HeaderFacts
+            value={props.facts ? dataContext?.[props.facts.field] : undefined}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            size="small"
+            onClick={() => {
+              void navigator.clipboard
+                .writeText(value)
+                .then(() => setCopied(true));
+            }}
+          >
+            {copied ? "Copied" : "Copy"}
+          </Button>
+        </div>
+        <div className="dsui-file-code" data-dsui-scroll>
+          <pre className="dsui-file-numbers" aria-hidden="true">
+            {value
+              .split("\n")
+              .map((_, index) => index + 1)
+              .join("\n")}
+          </pre>
+          <pre>
+            <code data-language={language}>
+              {highlightCode(value, language)}
+            </code>
+          </pre>
+        </div>
+      </div>
+    );
   return (
     <div className="dsui-code-block" data-dsui-overlay-target="code.block">
       <h3>{label}</h3>

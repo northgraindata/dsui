@@ -1,4 +1,5 @@
 import type {
+  AdapterNavigation,
   PageDocument,
   RefreshStrategy,
 } from "@northgraindata/dsui-adapter-sdk";
@@ -424,7 +425,10 @@ export async function executePluginResource(
 }
 
 export async function getServicePages(id: string) {
-  return request<{ pages: Array<{ path: string }> }>(`/services/${id}/pages`);
+  return request<{
+    pages: Array<{ path: string }>;
+    navigation?: AdapterNavigation;
+  }>(`/services/${id}/pages`);
 }
 export async function getPage(serviceId: string, path: string) {
   return request<PageDocument>(

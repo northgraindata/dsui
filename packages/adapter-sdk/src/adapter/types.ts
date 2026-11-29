@@ -8,7 +8,7 @@ import type { AnyResourceDefinition } from "../resource/index";
 import type { AnyRouteDefinition } from "../route";
 import type { AnySignalDefinition } from "../signal";
 import type { AnyStoreDefinition } from "../store/index";
-import type { AdapterPresentation } from "./presentation";
+import type { AdapterNavigation, AdapterPresentation } from "./presentation";
 
 /**
  * Host API contract version, independent of the npm package version.
@@ -55,6 +55,8 @@ export interface AdapterInfo {
   iconUrl?: string;
   /** Optional catalog content shared by the host and connection flow. */
   presentation?: AdapterPresentation;
+  /** The sidebar of a connected service; the host lists pages without it. */
+  navigation?: AdapterNavigation;
   /** One-line description for listings. */
   description?: string;
 }

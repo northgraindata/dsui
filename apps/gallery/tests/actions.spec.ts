@@ -47,7 +47,7 @@ test("deleting a connection names it, and only confirming sends the action", asy
   await more.click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await confirmation(page)
-    .getByRole("button", { name: "Delete connection" })
+    .getByRole("button", { name: "Delete", exact: true })
     .click();
   await expect(confirmation(page)).toHaveCount(0);
   expect(await sent(page)).toEqual(["delete-connection"]);
@@ -84,9 +84,10 @@ test("creating opens a modal that cannot send an empty form or lose input silent
   page,
 }) => {
   await open(page, "/services/airflow/connections");
-  await page.getByRole("button", { name: "Add connection" }).click();
+  await page.getByRole("button", { name: "New connection" }).click();
   const submit = modal(page).getByRole("button", {
-    name: "Create connection",
+    name: "Create",
+    exact: true,
   });
   await expect(submit).toBeDisabled();
   await expect(modal(page).getByLabel("Connection ID")).toBeFocused();
@@ -123,7 +124,7 @@ test("editing fills the form from the row and closes freely when unchanged", asy
   await expect(modal(page)).toContainText(`Edit pool ${name}`);
   await expect(modal(page).getByLabel("Pool name")).toHaveValue(name);
   await expect(
-    modal(page).getByRole("button", { name: "Save pool" }),
+    modal(page).getByRole("button", { name: "Save", exact: true }),
   ).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(modal(page)).toHaveCount(0);
@@ -135,17 +136,18 @@ test("a failed submit keeps the modal and its input, and moves nothing", async (
 }) => {
   // The error scenario fails every read, so only the action may fail here.
   await open(page, "/services/airflow/connections", "error");
-  await page.getByRole("button", { name: "Add connection" }).click();
+  await page.getByRole("button", { name: "New connection" }).click();
   await modal(page).getByLabel("Connection ID").fill("warehouse");
   const form = modal(page).locator("form");
   const submit = modal(page).getByRole("button", {
-    name: "Create connection",
+    name: "Create",
+    exact: true,
   });
   await submit.scrollIntoViewIfNeeded();
   const before = await form.boundingBox();
   await submit.click();
   await expect(page.locator("[data-sonner-toast]")).toContainText(
-    "Create connection failed",
+    "Create failed",
   );
   await expect(submit).toHaveAttribute("data-state", "error");
   expect(await form.boundingBox()).toEqual(before);
@@ -173,11 +175,14 @@ test("a tree without a selection marks nothing selected", async ({ page }) => {
 });
 
 test("details read as labels and values, not raw data", async ({ page }) => {
-  await open(page, "/services/airflow/dags/daily_revenue");
+  await open(
+    page,
+    "/services/airflow/dags/daily_revenue/runs/scheduled__2026-01-15T00%3A00%3A00%2B00%3A00",
+  );
   await page.getByRole("tab", { name: "Details" }).click();
   const details = page.locator(".dsui-key-value-panel");
-  await expect(details).toContainText("Is paused");
-  await expect(details.locator("dt", { hasText: /^isPaused$/ })).toHaveCount(0);
+  await expect(details).toContainText("Run type");
+  await expect(details.locator("dt", { hasText: /^runType$/ })).toHaveCount(0);
   await expect(
     details.locator("dd", { hasText: /^(true|false)$/ }),
   ).toHaveCount(0);
@@ -214,9 +219,11 @@ test("a long list is read one page at a time", async ({ page }) => {
     exact: true,
   });
   await expect(pager).toContainText("1–25 of 200");
-  await expect(page.locator(".dsui-list-items > li")).toHaveCount(25);
-  await pager.getByRole("button", { name: "Next" }).click();
+  await expect(page.locator(".dsui-record")).toHaveCount(25);
+  await pager.getByRole("button", { name: "Next page" }).click();
   await expect(pager).toContainText("26–50 of 200");
-  await expect(page.locator(".dsui-list-items > li")).toHaveCount(25);
-  await expect(pager.getByRole("button", { name: "Previous" })).toBeEnabled();
+  await expect(page.locator(".dsui-record")).toHaveCount(25);
+  await expect(
+    pager.getByRole("button", { name: "Previous page" }),
+  ).toBeEnabled();
 });

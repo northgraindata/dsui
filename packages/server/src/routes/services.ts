@@ -597,7 +597,12 @@ export function registerServiceRoutes(
       );
       if (!source) throw new Error("Service not found");
       const adapter = deps.registry.get(source.service.adapter);
-      return context.json({ pages: adapter.catalog.pages });
+      return context.json({
+        pages: adapter.catalog.pages,
+        ...(adapter.metadata.navigation
+          ? { navigation: adapter.metadata.navigation }
+          : {}),
+      });
     } catch (error) {
       return context.json({ message: errorMessage(error) }, httpStatus(error));
     }

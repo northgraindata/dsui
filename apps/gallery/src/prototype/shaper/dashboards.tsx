@@ -15,12 +15,10 @@ import {
 } from "../shared/list";
 import { Row, RowControls } from "../shared/row";
 import { stamp } from "../shared/time";
-import { Act, go, IconButton, Panel } from "../shared/ui";
-import { hasUser } from "./access";
+import { go, Panel } from "../shared/ui";
 import {
   type Dashboard,
   dashboards,
-  type Folder,
   folders,
   tasks,
   type Visibility,
@@ -32,7 +30,6 @@ import {
   folderPath,
   Header,
   Shared,
-  UserButton,
 } from "./parts";
 
 type Sharing = "all" | Visibility;
@@ -53,70 +50,30 @@ const contents = (path: string) => ({
 const count = (value: number, noun: string) =>
   `${value} ${noun}${value === 1 ? "" : "s"}`;
 
-type Dialog =
-  | { kind: "new" }
-  | { kind: "rename"; folder: Folder }
-  | { kind: "move"; item: Dashboard };
-
-function Dialogs({
-  dialog,
-  at,
+/** Shaper's deploy API moves a dashboard and creates a missing folder. */
+function MoveDialog({
+  item,
   onClose,
 }: {
-  dialog: Dialog;
-  at: string;
+  item: Dashboard;
   onClose: () => void;
 }) {
-  const [name, setName] = useState(
-    dialog.kind === "rename" ? dialog.folder.name : "",
-  );
-  const [target, setTarget] = useState(
-    dialog.kind === "move" ? dialog.item.path : "/",
-  );
-  if (dialog.kind === "move")
-    return (
-      <FormDialog
-        title={`Move ${dialog.item.name}`}
-        confirm="Move"
-        done="Dashboard moved"
-        ready={target !== dialog.item.path}
-        onClose={onClose}
-      >
-        <div className="ax-field">
-          <span>Folder</span>
-          <Select
-            ariaLabel="Folder"
-            value={target}
-            onValueChange={setTarget}
-            options={["/", ...folders.map((folder) => folder.path)].map(
-              (value) => ({ value, label: value }),
-            )}
-          />
-        </div>
-      </FormDialog>
-    );
+  const [target, setTarget] = useState(item.path);
   return (
     <FormDialog
-      title={dialog.kind === "new" ? `New folder in ${at}` : "Rename folder"}
-      confirm={dialog.kind === "new" ? "Create" : "Rename"}
-      done={dialog.kind === "new" ? "Folder created" : "Folder renamed"}
-      ready={Boolean(name.trim()) && !name.includes("/")}
+      title={`Move ${item.name}`}
+      confirm="Move"
+      done="Dashboard moved"
+      ready={Boolean(target.trim()) && target !== item.path}
       onClose={onClose}
     >
-      <Field label="Name" initial={name} onValue={setName} />
+      <Field label="Folder" initial={item.path} onValue={setTarget} />
     </FormDialog>
   );
 }
 
-function FolderRow({
-  folder,
-  onRename,
-}: {
-  folder: Folder;
-  onRename: () => void;
-}) {
+function FolderRow({ folder }: { folder: (typeof folders)[number] }) {
   const held = contents(folder.path);
-  const [removing, setRemoving] = useState(false);
   const what = [
     held.dashboards ? count(held.dashboards, "dashboard") : "",
     held.tasks ? count(held.tasks, "task") : "",
@@ -134,72 +91,8 @@ function FolderRow({
       <span>{what || "empty"}</span>
       <span />
       <span />
-      <RowControls>
-        {hasUser ? (
-          <>
-            <IconButton
-              icon="edit"
-              label={`Rename ${folder.name}`}
-              onClick={onRename}
-            />
-            {what ? (
-              <>
-                <IconButton
-                  icon="trash"
-                  label="Delete folder"
-                  onClick={() => setRemoving(true)}
-                />
-                <DeleteFolder
-                  name={folder.name}
-                  what={what}
-                  open={removing}
-                  onClose={() => setRemoving(false)}
-                />
-              </>
-            ) : (
-              <Act
-                iconOnly
-                icon="trash"
-                label="Delete folder"
-                title={`Delete ${folder.name}?`}
-                description="The folder is empty."
-              />
-            )}
-          </>
-        ) : null}
-      </RowControls>
+      <span />
     </Row>
-  );
-}
-
-/** Shaper deletes everything inside a folder, so its name is typed first. */
-function DeleteFolder({
-  name,
-  what,
-  open,
-  onClose,
-}: {
-  name: string;
-  what: string;
-  open: boolean;
-  onClose: () => void;
-}) {
-  const [typed, setTyped] = useState("");
-  if (!open) return null;
-  return (
-    <FormDialog
-      title={`Delete ${name} and everything in it?`}
-      confirm="Delete folder"
-      done="Folder deleted"
-      ready={typed === name}
-      onClose={onClose}
-    >
-      <p className="sx-error">
-        Shaper deletes the folder with its {what}, including subfolders. This
-        cannot be undone.
-      </p>
-      <Field label={`Type ${name} to confirm`} onValue={setTyped} />
-    </FormDialog>
   );
 }
 
@@ -209,7 +102,7 @@ export function Dashboards({ query }: { query: URLSearchParams }) {
     sharing: "all" as Sharing,
     text: "",
   });
-  const [dialog, setDialog] = useState<Dialog>();
+  const [moving, setMoving] = useState<Dashboard>();
   const everywhere = filters.sharing !== "all" || Boolean(filters.text);
   const rows = dashboards
     .filter(
@@ -234,14 +127,7 @@ export function Dashboards({ query }: { query: URLSearchParams }) {
         art="dashboards"
         title="Dashboards"
         actions={
-          <>
-            <UserButton
-              icon="folderPlus"
-              label="New folder"
-              onClick={() => setDialog({ kind: "new" })}
-            />
-            <Button onClick={() => go("/dashboards/new")}>New dashboard</Button>
-          </>
+          <Button onClick={() => go("/dashboards/new")}>New dashboard</Button>
         }
       />
       <Toolbar>
@@ -298,11 +184,7 @@ export function Dashboards({ query }: { query: URLSearchParams }) {
         </nav>
         <div className="ax-table sx-dashboards" data-dsui-scroll>
           {inside.map((folder) => (
-            <FolderRow
-              key={folder.path}
-              folder={folder}
-              onRename={() => setDialog({ kind: "rename", folder })}
-            />
+            <FolderRow key={folder.path} folder={folder} />
           ))}
           {visible.map((item) => (
             <Row key={item.id} to={dashboardPath(item.id)}>
@@ -336,8 +218,7 @@ export function Dashboards({ query }: { query: URLSearchParams }) {
                     {
                       label: "Move to folder",
                       icon: <Glyph name="move" size={14} />,
-                      disabled: !hasUser,
-                      onSelect: () => setDialog({ kind: "move", item }),
+                      onSelect: () => setMoving(item),
                     },
                   ]}
                 />
@@ -353,8 +234,8 @@ export function Dashboards({ query }: { query: URLSearchParams }) {
           />
         )}
       </Panel>
-      {dialog ? (
-        <Dialogs dialog={dialog} at={at} onClose={() => setDialog(undefined)} />
+      {moving ? (
+        <MoveDialog item={moving} onClose={() => setMoving(undefined)} />
       ) : null}
     </>
   );

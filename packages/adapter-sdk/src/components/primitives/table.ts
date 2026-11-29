@@ -8,14 +8,79 @@ import type { ServerPagination } from "./paging";
 export interface TableColumn {
   id: string;
   label: string;
-  /** `datetime` shows a zoned timestamp in the user's settings. */
-  format?: "datetime" | "duration" | "progress" | "eta";
+  /**
+   * `datetime` shows a zoned timestamp in the user's settings. In a `records`
+   * table, `history` draws recent runs from a list of
+   * `{ label, tone, startedAt, durationMs }`, oldest first. `status` is a
+   * state shown as a labeled pill. `bar` draws a duration from
+   * `{ ms, since?, note? }` against the longest on the page; `since` counts a
+   * run still going, and `note` stands in for a time not there yet.
+   */
+  format?:
+    | "datetime"
+    | "duration"
+    | "progress"
+    | "eta"
+    | "history"
+    | "status"
+    | "bar"
+    /** The hour and minute, for rows grouped by day. */
+    | "time"
+    /** A value read only when asked for; see `reveal`. */
+    | "reveal";
   renderCell?: PageNode | readonly PageNode[];
+  /** The rest apply to a `records` table. */
+  /** A field holding the tone of a `status` or `bar` cell. */
+  tone?: string;
+  /** Marks the column that names the record, when it is not the first. */
+  strong?: boolean;
+  /**
+   * A mark before the value: the image URL in `field`, or the `fallback`
+   * icon when that is empty.
+   */
+  image?: {
+    field: string;
+    fallback: string;
+    /** A field naming each row's own fallback icon. */
+    fallbackField?: string;
+  };
+  /** A field shown where the value is missing, such as "No events yet". */
+  empty?: string;
+  /** A field with a person's name, shown by its first letters when set. */
+  avatar?: string;
+  /** A field with the tone of a dot before the value; empty for none. */
+  dot?: string;
+  /** Pressing the value sets this filter of the paged source to it. */
+  pick?: string;
+  /** Opens a page about the value. */
+  link?: TableRowLink;
+  /**
+   * For `reveal`: the resource that returns `{ value }`, and its input read
+   * from the row. Nothing is requested until the reader asks.
+   */
+  reveal?: { resourceId: string; input: Record<string, string> };
+  /** A field shown under the value. */
+  detail?: { field: string; format?: "milliseconds" };
+  /**
+   * A field holding the record's tags. With `filter`, pressing a tag sets
+   * that filter of the paged source.
+   */
+  tags?: { field: string; filter?: string };
+  /** Sent as the source's `sort` input when its heading is pressed. */
+  sort?: string;
+  /** A CSS grid track, such as `"minmax(220px, 2fr)"` or `"130px"`. */
+  width?: string;
+  mono?: boolean;
 }
 
 export interface TableRowLink {
   path: string;
   params: Record<string, string>;
+  /**
+   * A field holding the row's whole path, for a list whose rows lead to
+   * unlike pages, such as folders and what is in them. It replaces `path`.
+   */
+  field?: string;
 }
 
 export interface TableRowAction {
@@ -109,9 +174,24 @@ export interface TableProps {
   columnsSource?: DataSource;
   data?: readonly Record<string, unknown>[];
   columns?: readonly TableColumn[];
-  variant?: "default" | "data";
+  /**
+   * `records` is a list of the tool's things, such as DAGs: rows of one
+   * height with a state dot, tags, run history and icon actions. It needs
+   * `columns`.
+   */
+  variant?: "default" | "data" | "records";
+  /** Singular noun for a `records` table, such as `"DAG"`. */
+  noun?: string;
+  /** Fields holding the state of a record in a `records` table. */
+  rowStatus?: { label: string; tone: string };
   rowLink?: TableRowLink;
   rowActions?: readonly TableRowAction[];
+  /** A heading inside a `records` table's frame, such as "Events". */
+  title?: string;
+  /** Keeps a `records` row's actions in one menu, not as icons. */
+  rowMenu?: boolean;
+  /** The column whose day heads each group of a `records` table's rows. */
+  groupByDay?: string;
   actions?: readonly TableRowMenuAction[];
   searchable?: boolean;
   filters?: readonly TableFilter[];

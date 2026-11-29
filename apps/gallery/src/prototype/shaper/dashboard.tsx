@@ -10,15 +10,7 @@ import { stamp } from "../shared/time";
 import { go, IconButton, Panel } from "../shared/ui";
 import { Board, boardSql } from "./board";
 import type { Dashboard } from "./data";
-import {
-  Field,
-  FormDialog,
-  folderPath,
-  Header,
-  Shared,
-  UserButton,
-} from "./parts";
-import { ShareDialog } from "./share";
+import { copy, Field, FormDialog, folderPath, Header, Shared } from "./parts";
 
 const labelsIn = (sql: string) =>
   new Set(
@@ -107,8 +99,7 @@ export function DashboardPage({
   const [editing, setEditing] = useState(query.get("mode") === "edit");
   const [saved, setSaved] = useState(boardSql);
   const [sql, setSql] = useState(boardSql);
-  const [visibility, setVisibility] = useState(item.visibility);
-  const [sharing, setSharing] = useState(false);
+  const { visibility } = item;
   const [renaming, setRenaming] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [reloaded, setReloaded] = useState(false);
@@ -170,11 +161,17 @@ export function DashboardPage({
                     ),
                 }))}
               />
-              <UserButton
-                icon="link"
-                label="Share"
-                onClick={() => setSharing(true)}
-              />
+              {visibility === "private" ? null : (
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    copy(`https://shaper.example/view/${item.id}`, "Link")
+                  }
+                >
+                  <Glyph name="link" />
+                  Copy link
+                </Button>
+              )}
               <Button onClick={() => setEditing(true)}>
                 <Glyph name="edit" />
                 Edit
@@ -191,6 +188,14 @@ export function DashboardPage({
                     label: "Rename",
                     icon: <Glyph name="edit" size={14} />,
                     onSelect: () => setRenaming(true),
+                  },
+                  {
+                    label: "Share in Shaper",
+                    icon: <Glyph name="link" size={14} />,
+                    onSelect: () =>
+                      notify.success(
+                        "Opens the dashboard in Shaper (prototype)",
+                      ),
                   },
                   {
                     label: "Delete",
@@ -232,14 +237,6 @@ export function DashboardPage({
           notify.success("Delete dashboard: done (prototype)");
         }}
       />
-      {sharing ? (
-        <ShareDialog
-          item={item}
-          current={visibility}
-          onSave={setVisibility}
-          onClose={() => setSharing(false)}
-        />
-      ) : null}
       {renaming ? (
         <FormDialog
           title="Rename dashboard"

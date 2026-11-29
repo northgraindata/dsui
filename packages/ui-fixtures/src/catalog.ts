@@ -26,6 +26,7 @@ export function catalogEntry(adapter: AnyAdapter) {
     description: metadata.description ?? "",
     iconUrl: metadata.iconUrl,
     presentation: metadata.presentation,
+    navigation: metadata.navigation,
     status: "ok" as const,
     connectionSchema: jsonSchema(adapter.connectionSchema),
     connectionMethods: adapter.connectionMethods?.map((method) => ({

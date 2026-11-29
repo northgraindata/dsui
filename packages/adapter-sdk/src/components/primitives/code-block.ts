@@ -6,6 +6,13 @@ export interface CodeBlockProps {
   value: string | FieldReference;
   language?: "python" | "sql" | "text" | FieldReference;
   data?: Readonly<Record<string, unknown>>;
+  /**
+   * `file` is one frame with the file's facts above its numbered lines.
+   * `label` is then the file's path.
+   */
+  variant?: "file";
+  /** `HeaderFact`s about the file, such as when it was last read. */
+  facts?: FieldReference;
 }
 
 export interface CodeBlockNode {

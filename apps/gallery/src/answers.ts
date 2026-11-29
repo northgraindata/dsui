@@ -36,7 +36,12 @@ function onePage(value: unknown, input: unknown): unknown {
   const { items } = (value ?? {}) as { items?: unknown };
   if (typeof limit !== "number" || typeof offset !== "number") return value;
   if (!Array.isArray(items)) return value;
-  return { items: items.slice(offset, offset + limit), total: items.length };
+  // What the source says about its filters belongs to every page.
+  return {
+    ...(value as object),
+    items: items.slice(offset, offset + limit),
+    total: items.length,
+  };
 }
 
 export type ActionAnswer =
@@ -50,6 +55,13 @@ declare global {
   }
 }
 
+/** A fixture that points at the gallery itself, such as a stub script. */
+function here(value: unknown): unknown {
+  return JSON.parse(
+    JSON.stringify(value).replaceAll("{gallery}", window.location.origin),
+  );
+}
+
 export async function answerAction(
   data: FixtureData,
   scenario: Scenario,
@@ -59,8 +71,5 @@ export async function answerAction(
   if (scenario === "loading") return never();
   await new Promise((done) => setTimeout(done, ACTION_DELAY_MS));
   if (scenario === "error") return { status: "error", message: UNAVAILABLE };
-  return {
-    status: "success",
-    data: structuredClone(data.actions[actionId] ?? {}),
-  };
+  return { status: "success", data: here(data.actions[actionId] ?? {}) };
 }

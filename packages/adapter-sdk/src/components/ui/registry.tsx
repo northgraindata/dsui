@@ -2,10 +2,13 @@ import type { ComponentType } from "react";
 import type { ComponentProps } from "../runtime";
 import BadgeView from "./badge";
 import ButtonView from "./button";
+import CapacityCardsView from "./capacity-cards";
 import CodeBlockView from "./code-block";
 import CodeExplorerView from "./code-explorer";
 import CollectionView from "./collection";
+import FailureCardsView from "./failure-cards";
 import FormView from "./form";
+import HourlyBarsView from "./hourly-bars";
 import IconView from "./icon";
 import KeyValueView from "./key-value";
 import CardView from "./layout/card";
@@ -16,14 +19,18 @@ import GridView from "./layout/grid";
 import MeterView from "./layout/meter";
 import SectionView from "./layout/section";
 import StackView from "./layout/stack";
+import LineageView from "./lineage";
 import LinkView from "./link";
 import ListView from "./list";
 import PageHeaderView from "./page-header";
 import QueryEditorView from "./query-editor/query-editor";
 import ResourceView from "./resource";
 import ResourceTreeView from "./resource-tree";
+import RunGridView from "./run-grid/run-grid";
 import SelectView from "./select";
 import SplitPaneView from "./split-pane";
+import SqlWorkbenchView from "./sql-workbench";
+import SummaryListView from "./summary-list";
 import TableView from "./table";
 import TabsView from "./tabs";
 import TargetView from "./target";
@@ -56,6 +63,13 @@ export const BUILTIN_COMPONENT_IDS = [
   "query-editor",
   "resource",
   "resource-tree",
+  "run-grid",
+  "summary-list",
+  "sql-workbench",
+  "hourly-bars",
+  "failure-cards",
+  "lineage",
+  "capacity-cards",
   "section",
   "select",
   "split-pane",
@@ -94,6 +108,13 @@ export const builtinComponents: Record<
   "query-editor": QueryEditorView,
   resource: ResourceView,
   "resource-tree": ResourceTreeView,
+  "run-grid": RunGridView,
+  "summary-list": SummaryListView,
+  "sql-workbench": SqlWorkbenchView,
+  "hourly-bars": HourlyBarsView,
+  "failure-cards": FailureCardsView,
+  lineage: LineageView,
+  "capacity-cards": CapacityCardsView,
   section: SectionView,
   select: SelectView,
   "split-pane": SplitPaneView,

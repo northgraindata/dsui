@@ -205,7 +205,8 @@
 .dsui-button-list-item:hover {
   background: var(--color-surface-hover);
 }
-.dsui-button-list-icon {
+/* Only a list item frames its icon; elsewhere it sits beside the label. */
+.dsui-button-list-item .dsui-button-list-icon {
   width: 32px;
   height: 32px;
   border-radius: 8px;

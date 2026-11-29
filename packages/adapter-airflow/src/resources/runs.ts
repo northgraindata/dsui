@@ -13,6 +13,7 @@ import type {
   TaskInstance,
 } from "../context.js";
 import { stateName, stateTone } from "../states.js";
+import { dagFacts } from "./dag-page.js";
 import { dagInput } from "./dags.js";
 import { formatRunTimestamp } from "./format.js";
 
@@ -90,7 +91,8 @@ export function pauseToggle(dagId: string, isPaused: boolean) {
     ? "unpause-dag"
     : "pause-dag";
   const confirmation = isPaused ? confirmations.unpause : confirmations.pause;
-  return { label, action: { actionId, input: { dagId } }, confirmation };
+  const icon: "play" | "pause" = isPaused ? "play" : "pause";
+  return { label, icon, action: { actionId, input: { dagId } }, confirmation };
 }
 
 export function buildDagOverview(dag: DagDetails, runs: readonly DagRun[]) {
@@ -105,6 +107,7 @@ export function buildDagOverview(dag: DagDetails, runs: readonly DagRun[]) {
     runningRuns: states.filter((state) => state === "running").length,
     lastRunDuration: runs[0] ? formatRunDuration(runs[0]) : "—",
     pauseToggle: pauseToggle(dag.dagId, dag.isPaused),
+    facts: dagFacts(dag, runs[0]),
   };
 }
 

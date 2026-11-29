@@ -126,7 +126,10 @@ async function serviceRoute(request: Request): Promise<Response | undefined> {
   if (!adapter) return failure(`Unknown service ${serviceId}`);
   if (!kind) return json(publicService(adapter));
   if (kind === "pages")
-    return json({ pages: adapter.pages.map(({ path }) => ({ path })) });
+    return json({
+      pages: adapter.pages.map(({ path }) => ({ path })),
+      navigation: (adapter.catalog as { navigation?: unknown }).navigation,
+    });
   if (kind === "page") {
     const href = request.query.get("path") ?? "/";
     const match = resolveUrl(adapter, href);

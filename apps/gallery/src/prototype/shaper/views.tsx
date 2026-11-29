@@ -2,8 +2,6 @@ import "../shared/base.css";
 import "./styles.css";
 import { Art, type ArtName } from "../shared/art";
 import { Nav, type NavGroup } from "../shared/sidenav";
-import { hasUser } from "./access";
-import { Keys, Users } from "./admin";
 import { DashboardPage, NewDashboard } from "./dashboard";
 import { Dashboards } from "./dashboards";
 import { dashboardById, failingTasks, taskById } from "./data";
@@ -34,8 +32,6 @@ export function Page({ path }: { path: string }) {
     );
   }
   if (section === "query") return <SqlPage />;
-  if (section === "users" && hasUser) return <Users />;
-  if (section === "keys" && hasUser) return <Keys />;
   return <Home />;
 }
 
@@ -55,17 +51,6 @@ const navigation: NavGroup[] = [
       { label: "SQL", art: art("query"), path: "/query" },
     ],
   },
-  ...(hasUser
-    ? [
-        {
-          group: "Admin",
-          items: [
-            { label: "Users", art: art("users"), path: "/users" },
-            { label: "API keys", art: art("keys"), path: "/keys" },
-          ],
-        },
-      ]
-    : []),
 ];
 
 export function SideNav({ path }: { path: string }) {

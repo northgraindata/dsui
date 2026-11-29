@@ -1,7 +1,9 @@
+import type { AdapterNavigation } from "@northgraindata/dsui-adapter-sdk";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Service } from "../api";
+import { usePageCounts } from "../features/adapter-workspace/use-page-counts";
 import {
   PluginSlot,
   usePluginSlotBatch,
@@ -29,10 +31,19 @@ function pageIcon(path: string) {
   );
 }
 
+function PageMark({ art, path }: { art?: string; path: string }) {
+  return art ? (
+    <img className="adapter-page-art" src={art} width={28} height={28} alt="" />
+  ) : (
+    <Icon name={pageIcon(path)} />
+  );
+}
+
 export function AdapterWorkspace({
   service,
   services,
   paths,
+  navigation,
   path,
   children,
   embedded = false,
@@ -42,6 +53,8 @@ export function AdapterWorkspace({
   service: Service;
   services: Service[];
   paths: string[];
+  /** The adapter's own sidebar; without it the pages are listed as they are. */
+  navigation?: AdapterNavigation;
   path?: string;
   children: ReactNode;
   embedded?: boolean;
@@ -49,6 +62,14 @@ export function AdapterWorkspace({
   onSelectPage?: (path: string) => void;
 }) {
   const pages = navigablePagePaths(paths);
+  const declared = new Map(
+    navigation
+      ?.flatMap((group) => group.items)
+      .map((item) => [item.path, item]),
+  );
+  const labelOf = (item: string) =>
+    declared.get(item)?.label ?? pageLabel(item);
+  const counts = usePageCounts(service.id, navigation);
   const tabsSlot = useTopbarTabsSlot();
   const pluginSlots = usePluginSlotBatch(
     "service.workspace.after-header",
@@ -64,17 +85,30 @@ export function AdapterWorkspace({
       to="/services/$serviceId/$"
       params={{ serviceId: service.id, _splat: item.slice(1) }}
       aria-current={active(item) ? "page" : undefined}
-      aria-label={pageLabel(item)}
-      title={pageLabel(item)}
+      aria-label={
+        counts[item]
+          ? `${labelOf(item)}, ${counts[item]} need attention`
+          : labelOf(item)
+      }
+      title={labelOf(item)}
     >
-      {icons && <Icon name={pageIcon(item)} />}
-      <span>{pageLabel(item)}</span>
+      {icons && <PageMark art={declared.get(item)?.art} path={item} />}
+      <span>{labelOf(item)}</span>
+      {counts[item] ? (
+        <b
+          className="adapter-page-count"
+          data-alert={declared.get(item)?.count?.alert ? "" : undefined}
+        >
+          {counts[item].toLocaleString("en-US")}
+        </b>
+      ) : null}
     </Link>
   );
 
   // The headline introduces the adapter, so it belongs on its overview;
   // split panes keep the header elsewhere for their page switcher.
-  const showIdentity = !path || path === "/";
+  // An adapter that declares its navigation heads every page itself.
+  const showIdentity = (!path || path === "/") && !navigation;
   const showActions = embedded || Boolean(secondary);
   const content = (
     <div className="adapter-main-content">
@@ -113,7 +147,7 @@ export function AdapterWorkspace({
               >
                 {pages.map((item) => (
                   <option key={item} value={item}>
-                    {pageLabel(item)}
+                    {labelOf(item)}
                   </option>
                 ))}
               </select>
@@ -159,9 +193,17 @@ export function AdapterWorkspace({
           <nav
             className="adapter-pages"
             aria-label="Adapter pages"
+            data-grouped={navigation ? "" : undefined}
             data-dsui-overlay-target="service.workspace.navigation"
           >
-            {pages.map((item) => pageLink(item, true))}
+            {navigation
+              ? navigation.map((group) => (
+                  <div key={group.group ?? group.items[0]?.path}>
+                    {group.group ? <p>{group.group}</p> : null}
+                    {group.items.map((item) => pageLink(item.path, true))}
+                  </div>
+                ))
+              : pages.map((item) => pageLink(item, true))}
           </nav>
         </aside>
       )}

@@ -15,6 +15,10 @@ const MAX_JSON_BYTES = 8 * 1024 * 1024;
 /** SQL results stream without a row limit server-side; cap what we hold. */
 const MAX_SQL_BYTES = 16 * 1024 * 1024;
 const MAX_SQL_ROWS = 5_000;
+/** A downloaded file passes through an action result, so it stays small. */
+const MAX_DOWNLOAD_BYTES = 16 * 1024 * 1024;
+const TOO_LARGE =
+  "The file is larger than 16 MB. Download it in Shaper, or narrow the query.";
 const APPS_PAGE_SIZE = 200;
 const MAX_APP_PAGES = 50;
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -143,8 +147,7 @@ const validateSchema = z.object({
   error: z.string().optional(),
 });
 const tokenSchema = z.object({ jwt: z.string().min(1) });
-const sessionSchema = z.object({ token: z.string().min(1) });
-const okSchema = z.object({ ok: z.boolean() });
+const createdSchema = z.object({ id: z.string().min(1) });
 const downloadUrlSchema = z.object({ url: z.string().min(1) });
 
 /** Normalises a user-supplied address to a base URL ending in one slash. */
@@ -162,6 +165,11 @@ function errorDetail(body: unknown): string {
     if (typeof value === "string") return value;
   }
   return "";
+}
+
+/** Where the reader's browser finds Shaper. */
+export function browserUrl(config: ShaperHttpConfig): URL {
+  return normalizeBaseUrl(config.publicUrl ?? config.baseUrl);
 }
 
 export function createShaperClient(
@@ -300,64 +308,43 @@ export function createShaperClient(
     return jwt;
   }
 
-  /**
-   * A token for the configured Shaper user. Shaper's visibility and password
-   * routes reject API keys and dashboard-scoped tokens, so this signs in and
-   * exchanges the session for an unscoped user token.
-   */
-  async function userToken(signal?: AbortSignal): Promise<string> {
-    if (config.userEmail === undefined || config.userPassword === undefined)
-      throw new Error(
-        "Sharing needs a Shaper user. Add userEmail and userPassword to the Shaper connection.",
-      );
-    const { token } = await json("api/login", sessionSchema, {
-      signal,
-      init: {
-        method: "POST",
-        body: JSON.stringify({
-          email: config.userEmail,
-          password: config.userPassword,
-        }),
-      },
-    });
-    const { jwt } = await json("api/auth/token", tokenSchema, {
-      signal,
-      init: { method: "POST", body: JSON.stringify({ token }) },
-    });
-    return jwt;
-  }
-
   return {
     dispose: () => lifetime.abort(),
-    canShare:
-      config.userEmail !== undefined && config.userPassword !== undefined,
 
-    async shareDashboard(id, input, signal) {
-      if (input.visibility === "password-protected" && !input.password)
-        throw new Error(
-          "A password is required for password-protected sharing",
-        );
-      const authorization = await userToken(signal);
-      const path = `api/dashboards/${encodeURIComponent(id)}`;
-      // The password goes first so the dashboard is never reachable without it.
-      if (input.visibility === "password-protected") {
-        await json(`${path}/password`, okSchema, {
-          signal,
-          authorization,
-          init: {
-            method: "POST",
-            body: JSON.stringify({ password: input.password }),
-          },
-        });
-      }
-      await json(`${path}/visibility`, okSchema, {
+    dashboardToken: (id, signal) => dashboardToken(id, {}, signal),
+
+    async createPreview(sql, signal) {
+      const { id } = await json("api/dashboards", createdSchema, {
         signal,
-        authorization,
         init: {
           method: "POST",
-          body: JSON.stringify({ visibility: input.visibility }),
+          body: JSON.stringify({ content: sql, temporary: true }),
         },
       });
+      return id;
+    },
+
+    async downloadSql(sql, filename, signal) {
+      const { response, signal: combined } = await send(
+        `api/download/${encodeURIComponent(filename)}`,
+        { method: "POST", body: JSON.stringify({ sql }) },
+        signal,
+        config.apiKey,
+      );
+      if (!response.ok) throw await failure(response, combined);
+      const declared = Number(response.headers.get("content-length"));
+      if (declared > MAX_DOWNLOAD_BYTES) {
+        await response.body?.cancel();
+        throw new Error(TOO_LARGE);
+      }
+      const chunks: Uint8Array[] = [];
+      let length = 0;
+      for await (const chunk of response.body ?? []) {
+        length += chunk.byteLength;
+        if (length > MAX_DOWNLOAD_BYTES) throw new Error(TOO_LARGE);
+        chunks.push(chunk);
+      }
+      return Buffer.concat(chunks);
     },
 
     async health(signal) {
@@ -487,14 +474,19 @@ export function createShaperClient(
       return { ...dashboard, visibility: dashboard.visibility ?? undefined };
     },
 
-    async requestDownloadUrl(id, filename, signal) {
+    async requestDownloadUrl(id, filename, variables, signal) {
       const query = new URLSearchParams({ mode: "url" });
+      for (const [key, value] of Object.entries(variables)) {
+        for (const item of Array.isArray(value) ? value : [value])
+          query.append(key, item);
+      }
       const { url } = await json(
         `api/dashboards/${encodeURIComponent(id)}/download/${encodeURIComponent(filename)}?${query}`,
         downloadUrlSchema,
         { signal },
       );
-      return new URL(url, baseUrl).toString();
+      // The browser opens this link, so it uses the browser's address.
+      return new URL(url.replace(/^\//, ""), browserUrl(config)).toString();
     },
   };
 }

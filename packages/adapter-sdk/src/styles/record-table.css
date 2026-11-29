@@ -1,0 +1,371 @@
+.dsui-paged[data-variant="records"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.dsui-toolbar-grow {
+  flex: 1;
+}
+.dsui-paged[data-variant="records"] .dsui-paged-toolbar .dsui-list-search {
+  box-sizing: border-box;
+  width: 260px;
+  height: 34px;
+  border-radius: 10px;
+}
+.dsui-records {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent);
+}
+.dsui-records-scroll {
+  overflow-x: auto;
+}
+.dsui-records-head,
+.dsui-record {
+  display: grid;
+  grid-template-columns: var(--dsui-record-columns);
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+}
+.dsui-records-head {
+  height: 34px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-faint);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dsui-records-head button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.dsui-records-head button:hover,
+.dsui-records-head button[aria-pressed="true"] {
+  color: var(--color-primary);
+}
+.dsui-record {
+  min-height: 48px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-secondary);
+  font-size: 12px;
+}
+.dsui-record[role="link"] {
+  cursor: pointer;
+}
+.dsui-record:hover,
+.dsui-record:focus-visible {
+  background: var(--color-surface-hover);
+}
+.dsui-record:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.dsui-record-cell {
+  min-width: 0;
+}
+.dsui-record-cell > span:not([class]),
+.dsui-record-cell > code,
+.dsui-record-two > :is(span, code, small):not(.dsui-record-tags) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The record's name: the first column's own line. */
+.dsui-record-cell[data-name] > span:not([class]),
+.dsui-record-cell[data-name] .dsui-record-two > span:first-child {
+  color: var(--color-primary);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.dsui-record[data-state="muted"] .dsui-record-cell[data-name] > span,
+.dsui-record[data-state="muted"]
+  .dsui-record-cell[data-name]
+  .dsui-record-two
+  > span:first-child {
+  color: var(--color-muted);
+}
+.dsui-record-cell code {
+  color: var(--color-text-soft);
+  font-size: 11.5px;
+}
+.dsui-record-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+}
+.dsui-record-two small {
+  color: var(--color-muted);
+  font-size: 11.5px;
+}
+.dsui-record-tags {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+}
+.dsui-record-tag {
+  overflow: hidden;
+  max-width: 150px;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--color-text-link) 28%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-text-link) 11%, transparent);
+  color: var(--color-text-link);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.dsui-record-tag {
+  cursor: pointer;
+}
+button.dsui-record-tag:hover {
+  border-color: var(--color-text-link);
+  background: color-mix(in srgb, var(--color-text-link) 20%, transparent);
+}
+
+.dsui-record-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dsui-tone, var(--color-control-border));
+  box-shadow: 0 0 9px var(--dsui-tone, transparent);
+}
+.dsui-record-dot[data-tone="muted"] {
+  box-sizing: border-box;
+  border: 2px solid var(--color-muted);
+  background: transparent;
+}
+.dsui-run-tip strong::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dsui-tone, var(--color-control-border));
+  content: "";
+}
+.dsui-records [data-tone="healthy"],
+.dsui-segments [data-tone="healthy"],
+.dsui-failures [data-tone="healthy"],
+.dsui-summary-rows [data-tone="healthy"] {
+  --dsui-tone: var(--color-healthy);
+}
+.dsui-records [data-tone="unavailable"],
+.dsui-segments [data-tone="unavailable"],
+.dsui-failures [data-tone="unavailable"],
+.dsui-summary-rows [data-tone="unavailable"] {
+  --dsui-tone: var(--color-unavailable);
+}
+.dsui-records [data-tone="warning"],
+.dsui-segments [data-tone="warning"],
+.dsui-failures [data-tone="warning"],
+.dsui-summary-rows [data-tone="warning"] {
+  --dsui-tone: var(--color-warning);
+}
+.dsui-records [data-tone="info"],
+.dsui-segments [data-tone="info"],
+.dsui-failures [data-tone="info"],
+.dsui-summary-rows [data-tone="info"] {
+  --dsui-tone: var(--color-info);
+}
+.dsui-records [data-tone="queued"],
+.dsui-segments [data-tone="queued"],
+.dsui-failures [data-tone="queued"],
+.dsui-summary-rows [data-tone="queued"] {
+  --dsui-tone: var(--color-queued);
+}
+
+.dsui-run-history {
+  display: inline-flex;
+  gap: 3px;
+}
+.dsui-run-history small {
+  color: var(--color-muted);
+}
+.dsui-run-history i {
+  display: block;
+  width: 8px;
+  height: 22px;
+  border-radius: 3px;
+  background: var(--dsui-tone, var(--color-control-border));
+}
+.dsui-run-history i:hover {
+  filter: brightness(1.35);
+  transform: scaleY(1.15);
+}
+.dsui-run-tip {
+  position: fixed;
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+  color: var(--color-secondary);
+  font-size: 11.5px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 8px));
+}
+.dsui-run-tip strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-primary);
+}
+
+.dsui-record-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.dsui-record-action {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+.dsui-record-action[data-icon="play"] svg {
+  fill: currentColor;
+}
+.dsui-record-action:hover:not(:disabled) {
+  background: var(--color-control-hover);
+  color: var(--color-primary);
+}
+.dsui-record-action[data-state="error"] {
+  color: var(--color-unavailable);
+}
+
+.dsui-record-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 16px;
+  color: var(--color-muted);
+  font-size: 11.5px;
+}
+/* The last row's line already separates the footer. */
+.dsui-record:last-child {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dsui-segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+}
+.dsui-segments button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--color-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dsui-segments button:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-primary);
+}
+.dsui-segments button[aria-pressed="true"] {
+  background: var(--color-selected);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.dsui-segments i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dsui-tone);
+  box-shadow: 0 0 8px var(--dsui-tone);
+}
+.dsui-segments b {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--color-control);
+  color: var(--color-text-subtle);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsui-record-cell > .dsui-record-pill,
+.dsui-summary-row > .dsui-record-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(
+    in srgb,
+    var(--dsui-tone, var(--color-muted)) 13%,
+    transparent
+  );
+  color: color-mix(
+    in srgb,
+    var(--dsui-tone, var(--color-muted)) 70%,
+    var(--color-primary)
+  );
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.dsui-summary-row > .dsui-record-pill {
+  flex: none;
+}
+.dsui-record-pill i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dsui-tone, var(--color-muted));
+  box-shadow: 0 0 8px var(--dsui-tone, transparent);
+}
+.dsui-record-cell > .dsui-record-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dsui-record-bar i {
+  flex: none;
+  height: 5px;
+  min-width: 3px;
+  border-radius: 3px;
+  background: var(--dsui-tone, var(--color-control-border));
+  opacity: 0.65;
+}
+.dsui-record-bar small {
+  color: var(--color-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}

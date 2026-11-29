@@ -4,7 +4,17 @@
  * error text for a scheduled run.
  */
 import { ago, NOW } from "../shared/time";
-import { broken } from "./access";
+
+const stored = (key: string) => {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+/** The gallery's switch for a state with nothing failing. */
+const broken = stored("dsui-prototype-failing") !== "none";
 
 export type Visibility = "private" | "public" | "password-protected";
 

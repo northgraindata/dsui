@@ -1,3 +1,5 @@
+import type { PageChoice } from "../../resource/paging";
+
 /** The pure parts of a paged view, kept apart so they can be tested alone. */
 export interface PageState {
   offset: number;
@@ -6,8 +8,11 @@ export interface PageState {
   filters: Readonly<Record<string, string>>;
 }
 
-export function initialPageState(size = 25): PageState {
-  return { offset: 0, size, search: "", filters: {} };
+export function initialPageState(
+  size = 25,
+  filters: Readonly<Record<string, string>> = {},
+): PageState {
+  return { offset: 0, size, search: "", filters };
 }
 
 /** The resource input for a state. Empty filters are left to their defaults. */
@@ -27,18 +32,40 @@ export function pageRequest(
   };
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isStep = (value: unknown): value is { label: string; link?: string } =>
+  isRecord(value) && typeof value.label === "string";
+
+/** What a source says about its filters, besides the page itself. */
+export interface PageFacts {
+  counts?: Record<string, Record<string, number>>;
+  choices?: Record<string, readonly PageChoice[]>;
+  supports?: readonly string[];
+  notice?: string;
+  note?: string;
+  trail?: readonly { label: string; link?: string }[];
+}
+
 export function readPage(
   value: unknown,
-): { items: Record<string, unknown>[]; total: number } | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
-  const { items, total } = value as { items?: unknown; total?: unknown };
+):
+  | ({ items: Record<string, unknown>[]; total: number } & PageFacts)
+  | undefined {
+  if (!isRecord(value)) return undefined;
+  const { items, total, counts, choices, supports, notice, note, trail } =
+    value;
   if (!Array.isArray(items) || typeof total !== "number") return undefined;
   return {
-    items: items.filter(
-      (item): item is Record<string, unknown> =>
-        typeof item === "object" && item !== null && !Array.isArray(item),
-    ),
+    items: items.filter(isRecord),
     total,
+    ...(isRecord(counts) ? { counts: counts as PageFacts["counts"] } : {}),
+    ...(isRecord(choices) ? { choices: choices as PageFacts["choices"] } : {}),
+    ...(Array.isArray(supports) ? { supports: supports.map(String) } : {}),
+    ...(typeof notice === "string" ? { notice } : {}),
+    ...(typeof note === "string" ? { note } : {}),
+    ...(Array.isArray(trail) ? { trail: trail.filter(isStep) } : {}),
   };
 }
 

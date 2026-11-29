@@ -1,4 +1,5 @@
 import type { ComponentProps as RegistryViewProps } from "../runtime";
+import { HeaderFacts } from "./header-facts";
 import { WorkbenchIcon } from "./icons";
 import { positioned } from "./keys";
 
@@ -19,12 +20,39 @@ export default function PageHeader({
         tone: resolve(node.props.badge.tone, context),
       }
     : undefined;
+  const crumbs = node.props.crumbs ?? [];
+  const facts = node.props.facts
+    ? context?.[node.props.facts.field]
+    : undefined;
   return (
     <header
       className="dsui-page-header"
       data-variant={node.props.variant ?? "default"}
+      data-art={node.props.art ? "" : undefined}
     >
+      {crumbs.length ? (
+        <nav className="dsui-page-header-crumbs" aria-label="Breadcrumbs">
+          {crumbs.map((crumb: { label: string; link: string }) => (
+            <button
+              type="button"
+              key={crumb.link}
+              onClick={() => client.navigate(crumb.link)}
+            >
+              {crumb.label} /
+            </button>
+          ))}
+        </nav>
+      ) : null}
       <div className="dsui-page-header-main">
+        {node.props.art ? (
+          <img
+            className="dsui-page-header-art"
+            src={node.props.art}
+            width={52}
+            height={52}
+            alt=""
+          />
+        ) : null}
         {icon ? <WorkbenchIcon name={icon} size={28} /> : null}
         <div className="dsui-page-header-copy">
           <h1 className="m-0 text-[17px] font-semibold text-primary">
@@ -33,6 +61,7 @@ export default function PageHeader({
           {description ? (
             <p className="mt-1 text-[12px] text-secondary">{description}</p>
           ) : null}
+          <HeaderFacts value={facts} />
           {node.props.tags ? (
             <div className="dsui-page-header-tags">
               {positioned(nodes(node.props.tags)).map(

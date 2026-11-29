@@ -1,10 +1,9 @@
-import { Button, Modal, notify, Tooltip } from "@northgraindata/dsui-ui";
+import { Button, Modal, notify } from "@northgraindata/dsui-ui";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { Art, type ArtName } from "../shared/art";
-import { Glyph, type GlyphName } from "../shared/glyphs";
+import { Glyph } from "../shared/glyphs";
 import { stampSeconds } from "../shared/time";
 import { Header as PageHeader } from "../shared/ui";
-import { hasUser, NEEDS_USER } from "./access";
 import type { Task, Visibility } from "./data";
 
 export function Header({
@@ -85,34 +84,6 @@ export function Shared({ visibility }: { visibility: Visibility }) {
       {visibilityNames[visibility][0]}
     </span>
   );
-}
-
-/**
- * An action only a signed-in user may take. Without one the button stays, and
- * says what the connection is missing.
- */
-export function UserButton({
-  icon,
-  label,
-  onClick,
-  variant = "secondary",
-}: {
-  icon: GlyphName;
-  label: string;
-  onClick: () => void;
-  variant?: "default" | "secondary";
-}) {
-  const button = (
-    <Button
-      variant={variant}
-      aria-disabled={!hasUser}
-      onClick={() => (hasUser ? onClick() : undefined)}
-    >
-      <Glyph name={icon} />
-      {label}
-    </Button>
-  );
-  return hasUser ? button : <Tooltip label={NEEDS_USER}>{button}</Tooltip>;
 }
 
 /** A small form in a dialog, which reports in a toast. */

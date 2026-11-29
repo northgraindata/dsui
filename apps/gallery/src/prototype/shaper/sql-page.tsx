@@ -3,7 +3,6 @@ import { Button } from "@northgraindata/dsui-ui";
 import { Glyph } from "../shared/glyphs";
 import { go } from "../shared/ui";
 import { type Result, Workbench } from "../shared/workbench";
-import { access, hasKey } from "./access";
 import { orders } from "./orders";
 import { Header } from "./parts";
 import { database, relations } from "./schema";
@@ -50,24 +49,6 @@ function execute(sql: string): Result {
 }
 
 export function SqlPage() {
-  if (!hasKey)
-    return (
-      <>
-        <Header art="query" title="SQL" />
-        <section className="sx-locked">
-          <Glyph name="plug" size={22} />
-          <h2>SQL needs an API key</h2>
-          <p>
-            Shaper runs single statements only for an API key, not for a
-            signed-in user. Add a key with the <code>data:query</code>{" "}
-            permission to this service's connection.
-          </p>
-          {access === "user" ? (
-            <Button onClick={() => go("/keys")}>Create an API key</Button>
-          ) : null}
-        </section>
-      </>
-    );
   return (
     <>
       <Header art="query" title="SQL" />

@@ -12,7 +12,7 @@
       "description": "Column definitions"
     },
     "variant": {
-      "description": "Visual style"
+      "description": "Visual style. `records` is a list of a tool's things, such as DAGs: rows of one height with a state dot, tags, run history and icon actions. It needs `columns` and `paged`. Its columns also take `detail`, `tags`, `sort`, `width` and `mono`, and the `history` format"
     },
     "rowLink": {
       "description": "Link each row to a route"
@@ -34,6 +34,15 @@
     },
     "columnsSource": {
       "description": "Resource binding that supplies the column definitions at run time"
+    },
+    "rowStatus": {
+      "description": "Fields holding the label and tone of each record's state dot in a `records` table"
+    },
+    "noun": {
+      "description": "Singular noun for a `records` table, such as `DAG`"
+    },
+    "paged": {
+      "description": "Fetches one page at a time, with search and filters in the request. A filter with `style: \"segments\"` shows counts from the page's `counts`"
     }
   },
   "example": "Table({\n  source: warehouses(),\n  columns: [\n    { id: \"name\", label: \"Name\" },\n    { id: \"status\", label: \"Status\" },\n  ],\n  rowActions: [\n    {\n      label: \"Suspend\",\n      action: suspendWarehouse,\n      input: { warehouse: \"name\" },\n      when: { field: \"status\", equals: \"RUNNING\" },\n    },\n  ],\n  searchable: true,\n})"

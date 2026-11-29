@@ -1,9 +1,10 @@
 import { Button, Select } from "@northgraindata/dsui-ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DataSource } from "../../resource";
-import type { ServerPagination } from "../primitives/paging";
+import type { ServerFilter, ServerPagination } from "../primitives/paging";
 import type { ComponentProps } from "../runtime";
 import { WorkbenchIcon } from "./icons";
+import { Mark } from "./mark";
 import {
   initialPageState,
   lastOffset,
@@ -25,14 +26,19 @@ export function usePagedSource(
   source: DataSource | undefined,
   paging: ServerPagination | undefined,
 ) {
-  // Another source, such as another DAG's runs, starts from its first page.
+  // Another source, such as another DAG's runs, starts from its first page,
+  // and so does a link that asks for other filters.
+  const asked = JSON.stringify(paging?.initial ?? {});
   const [owned, setOwned] = useState(() => ({
     source,
-    state: initialPageState(paging?.pageSize),
+    asked,
+    state: initialPageState(paging?.pageSize, paging?.initial),
   }));
-  const state =
-    owned.source === source ? owned.state : initialPageState(paging?.pageSize);
-  if (owned.source !== source) setOwned({ source, state });
+  const same = owned.source === source && owned.asked === asked;
+  const state = same
+    ? owned.state
+    : initialPageState(paging?.pageSize, paging?.initial);
+  if (!same) setOwned({ source, asked, state });
   const setState = useCallback(
     (change: (now: PageState) => PageState) =>
       setOwned((now) => ({ ...now, state: change(now.state) })),
@@ -114,6 +120,13 @@ export function usePagedSource(
     typed,
     setTyped,
     narrowed,
+    /** Sets one filter of the source, or its order, from the first page. */
+    choose: (param: string, value: string) =>
+      setState((now) => ({
+        ...now,
+        offset: 0,
+        filters: { ...now.filters, [param]: value },
+      })),
     clear: () => {
       setTyped("");
       setState((now) => ({ ...now, search: "", filters: {}, offset: 0 }));
@@ -127,45 +140,178 @@ export type PagedSource = ReturnType<typeof usePagedSource>;
 export function PagedToolbar({
   paging,
   paged,
+  filtersFirst = false,
 }: {
   paging: ServerPagination;
   paged: PagedSource;
+  /** Segments lead; the search and the other filters sit at the end. */
+  filtersFirst?: boolean;
 }) {
   if (!paging.search && !paging.filters?.length) return null;
+  // A filter the source cannot apply is not offered.
+  const offered = (paging.filters ?? []).filter(
+    (filter) => paged.page?.supports?.includes(filter.param) ?? true,
+  );
+  const search = paging.search ? (
+    <label className="dsui-list-search">
+      <WorkbenchIcon name="search" size={14} />
+      <input
+        type="search"
+        value={paged.typed}
+        onChange={(event) => paged.setTyped(event.target.value)}
+        placeholder={paging.search}
+        aria-label={paging.search}
+      />
+    </label>
+  ) : null;
+  const filtersOf = (filters: readonly ServerFilter[]) =>
+    filters.map((filter) => (
+      <PagedFilter key={filter.param} filter={filter} paged={paged} />
+    ));
+  const segments = offered.filter((filter) => filter.style === "segments");
+  const selects = offered.filter((filter) => filter.style !== "segments");
   return (
     <div className="dsui-paged-toolbar">
-      {paging.search ? (
-        <label className="dsui-list-search">
-          <WorkbenchIcon name="search" size={14} />
-          <input
-            type="search"
-            value={paged.typed}
-            onChange={(event) => paged.setTyped(event.target.value)}
-            placeholder={paging.search}
-            aria-label={paging.search}
-          />
-        </label>
-      ) : null}
-      {paging.filters?.map((filter) => (
-        <Select
-          key={filter.param}
-          ariaLabel={filter.label}
-          // Radix keeps "" for "nothing chosen", so "any" has its own value.
-          value={paged.state.filters[filter.param] || "*"}
-          onValueChange={(next) =>
-            paged.setState((now) => ({
-              ...now,
-              offset: 0,
-              filters: {
-                ...now.filters,
-                [filter.param]: next === "*" ? "" : next,
-              },
-            }))
-          }
-          options={[{ label: filter.label, value: "*" }, ...filter.options]}
-        />
-      ))}
+      {filtersFirst && segments.length ? (
+        <>
+          {filtersOf(segments)}
+          <span className="dsui-toolbar-grow" />
+          {search}
+        </>
+      ) : (
+        <>
+          {search}
+          {filtersOf(segments)}
+        </>
+      )}
+      {filtersOf(selects)}
     </div>
+  );
+}
+
+type FilterOption = ServerFilter["options"][number] & { image?: string };
+
+function PagedFilter({
+  filter,
+  paged,
+}: {
+  filter: ServerFilter;
+  paged: PagedSource;
+}) {
+  const chosen = paged.state.filters[filter.param] ?? "";
+  const choose = (value: string) => paged.choose(filter.param, value);
+  const options: FilterOption[] = filter.options.length
+    ? [...filter.options]
+    : (paged.page?.choices?.[filter.param] ?? []).map((choice) =>
+        typeof choice === "string" ? { label: choice, value: choice } : choice,
+      );
+  const marked = options.some((option) => option.image);
+  return filter.style === "segments" ? (
+    <Segments
+      filter={{ ...filter, options }}
+      counts={paged.page?.counts?.[filter.param]}
+      value={chosen}
+      onChange={choose}
+    />
+  ) : (
+    <Select
+      ariaLabel={filter.label}
+      // Radix keeps "" for "nothing chosen", so "any" has its own value.
+      value={chosen || "*"}
+      onValueChange={(next) => choose(next === "*" ? "" : next)}
+      options={[{ label: filter.label, value: "*" }, ...options].map(
+        ({ label, value, image }: FilterOption) => ({
+          label,
+          value,
+          ...(marked ? { icon: <Mark image={image} fallback="plug" /> } : {}),
+        }),
+      )}
+    />
+  );
+}
+
+function Segments({
+  filter,
+  counts,
+  value,
+  onChange,
+}: {
+  filter: ServerFilter;
+  counts?: Record<string, number>;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <fieldset className="dsui-segments" aria-label={filter.label}>
+      {[{ label: filter.label, value: "" }, ...filter.options].map(
+        (option: ServerFilter["options"][number]) => (
+          <button
+            type="button"
+            key={option.value}
+            aria-pressed={value === option.value}
+            data-tone={option.tone}
+            onClick={() => onChange(option.value)}
+          >
+            {option.tone ? <i aria-hidden="true" /> : null}
+            {option.label}
+            {counts?.[option.value] === undefined ? null : (
+              <b>{counts[option.value]?.toLocaleString("en-US")}</b>
+            )}
+          </button>
+        ),
+      )}
+    </fieldset>
+  );
+}
+
+/** The sizes a list of records can be read in. */
+const SIZES = ["25", "50", "100"];
+
+/** The footer of a records table, inside its frame. */
+export function RecordPager({ paged }: { paged: PagedSource }) {
+  const total = paged.page?.total ?? 0;
+  const shown = paged.page?.items.length ?? 0;
+  const { offset, size } = paged.state;
+  const page = Math.floor(offset / size);
+  const pages = Math.max(1, Math.ceil(total / size));
+  const move = (next: number) =>
+    paged.setState((now) => ({ ...now, offset: next * now.size }));
+  return (
+    <nav className="dsui-record-pager" aria-label="Pages">
+      <span aria-live="polite">{pageSummary(offset, shown, total)}</span>
+      <span className="dsui-toolbar-grow" />
+      <span aria-hidden="true">Rows</span>
+      <Select
+        ariaLabel="Rows per page"
+        size="small"
+        value={String(size)}
+        onValueChange={(next) =>
+          paged.setState((now) => ({ ...now, offset: 0, size: Number(next) }))
+        }
+        options={SIZES.map((value) => ({ value, label: value }))}
+      />
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Previous page"
+        disabled={page === 0 || paged.loading}
+        onClick={() => move(page - 1)}
+      >
+        <span aria-hidden="true">‹</span>
+      </Button>
+      <span>
+        Page {page + 1} of {pages}
+      </span>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Next page"
+        disabled={page + 1 >= pages || paged.loading}
+        onClick={() => move(page + 1)}
+      >
+        <span aria-hidden="true">›</span>
+      </Button>
+    </nav>
   );
 }
 
