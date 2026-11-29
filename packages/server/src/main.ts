@@ -107,6 +107,10 @@ async function serve(): Promise<never> {
   // when DSUI_PORT is 0 and the OS picks one.
   await runtime.startConnectors();
   const server = Bun.serve({
+    // Reading services after the adapters changed waits while they are
+    // downloaded and built. Bun's default drops a quiet request after 10
+    // seconds; this is the longest it allows.
+    idleTimeout: 255,
     // The agent tunnel upgrades to a WebSocket before the HTTP app sees it.
     fetch: (request, bunServer) =>
       runtime.tunnel.matches(request)
