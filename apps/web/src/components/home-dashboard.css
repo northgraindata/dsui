@@ -1,0 +1,359 @@
+/* DSUI's own home: the last page opened, then every connection. */
+.home-dashboard {
+  container: home-dashboard / inline-size;
+  min-height: 100%;
+  background: radial-gradient(
+    900px 340px at 75% -80px,
+    color-mix(in srgb, var(--color-accent) 17%, transparent),
+    transparent
+  );
+}
+.home-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 28px 48px;
+}
+.home-page .art-heading {
+  margin-bottom: 0;
+}
+.home-page .art-heading h1 {
+  font-weight: 400;
+}
+.home-page .art-heading img {
+  border-radius: 22%;
+}
+
+.home-resume {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  justify-self: start;
+  gap: 14px;
+  padding: 10px 16px 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)),
+    var(--color-surface) 70%
+  );
+  color: var(--color-primary);
+  text-decoration: none;
+}
+.home-resume:hover {
+  border-color: var(--color-accent);
+}
+.home-resume-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.home-resume-copy small {
+  color: var(--color-muted);
+  font-size: 11.5px;
+}
+.home-resume-copy strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-resume > svg {
+  flex: none;
+  color: var(--color-muted);
+}
+
+.home-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.home-title small {
+  color: var(--color-muted);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  /* Every card is as tall as the others, whatever a plugin puts in one. */
+  grid-auto-rows: 1fr;
+  gap: 14px;
+}
+.home-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: linear-gradient(
+    180deg,
+    var(--color-surface-raised),
+    var(--color-surface) 70%
+  );
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.home-card:hover,
+.home-card:focus-within {
+  border-color: color-mix(in srgb, var(--color-accent) 65%, transparent);
+  box-shadow: 0 10px 30px
+    color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+.home-open {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 48px 18px 18px;
+  border-radius: inherit;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+/* The whole card opens the connection; its menu and slot stay above. */
+.home-open::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+.home-open:focus-visible {
+  outline: none;
+}
+.home-open:focus-visible::after {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.home-identity {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.home-identity strong {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.home-state i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--home-state);
+  box-shadow: 0 0 8px var(--home-state);
+}
+.home-card {
+  --home-state: var(--color-unknown);
+}
+.home-card[data-health="healthy"] {
+  --home-state: var(--color-healthy);
+}
+.home-card[data-health="warning"] {
+  --home-state: var(--color-warning);
+}
+.home-card[data-health="unavailable"] {
+  --home-state: var(--color-unavailable);
+}
+.home-card:not([data-health="healthy"]) .home-state {
+  color: var(--color-primary);
+}
+.home-menu {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 8px;
+}
+.home-slot:has(> *) {
+  position: relative;
+  z-index: 1;
+  padding: 10px 18px 14px;
+  border-top: 1px solid var(--color-border);
+}
+.home-slot .dsui-gauge {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  inline-size: 72px;
+  block-size: auto;
+}
+.home-slot .dsui-gauge > svg {
+  display: none;
+}
+.home-slot .dsui-gauge-number {
+  position: static;
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font: 650 24px / 1 var(--font-ui);
+  letter-spacing: -0.05em;
+}
+.home-slot .dsui-gauge-max {
+  display: inline;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+.home-slot .dsui-gauge-bar {
+  display: block;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--color-border-strong);
+}
+.home-slot .dsui-gauge-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--gauge-accent) 72%, var(--color-surface)),
+    color-mix(in srgb, var(--gauge-accent) 78%, var(--color-primary))
+  );
+}
+
+.home-message {
+  margin: 0;
+  color: var(--color-muted);
+}
+.home-error {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid
+    color-mix(in srgb, var(--color-unavailable) 40%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-unavailable) 10%, transparent);
+  color: var(--color-unavailable);
+  font: 12px / 1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.home-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 56px 16px;
+  border: 1px dashed var(--color-border);
+  border-radius: 14px;
+  text-align: center;
+}
+.home-empty h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.home-empty p {
+  margin: 0 0 6px;
+  color: var(--color-muted);
+}
+.service-settings-dialog {
+  width: min(860px, calc(100vw - 32px));
+  padding: 22px;
+}
+.service-settings-layout {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  min-height: 300px;
+  gap: 24px;
+}
+.service-settings-sidebar {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  border-right: 1px solid var(--color-border);
+  padding-right: 18px;
+}
+.service-settings-sidebar button {
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-secondary);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+.service-settings-sidebar button.is-active {
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+.service-settings-sidebar button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.service-settings-content h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.service-settings-content > p {
+  margin: 0 0 22px;
+  color: var(--color-secondary);
+  font-size: 12px;
+}
+.service-settings-content dl {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 24px;
+}
+.service-settings-content dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px dashed var(--color-border);
+  padding-bottom: 10px;
+}
+.service-settings-content dt,
+.service-settings-content dd {
+  margin: 0;
+  font-size: 12px;
+}
+.service-settings-content dt {
+  color: var(--color-muted);
+}
+.service-settings-content dd {
+  color: var(--color-primary);
+  text-align: right;
+}
+.service-settings-note {
+  display: block;
+  max-width: 480px;
+  margin-top: 14px;
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (max-width: 640px) {
+  .service-settings-layout {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .service-settings-sidebar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+    padding: 0 0 12px;
+  }
+  .service-settings-sidebar button {
+    text-align: center;
+  }
+}
