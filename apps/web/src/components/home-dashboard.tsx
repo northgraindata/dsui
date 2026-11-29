@@ -17,6 +17,12 @@ import {
   usePluginSlotBatch,
 } from "../features/plugins/plugin-slots";
 import { healthLabel, pageLabel } from "../service-pages";
+import {
+  ConnectTools,
+  FEW_CONNECTIONS,
+  SkeletonCard,
+  type ToolCatalog,
+} from "./home-tools";
 import { Icon } from "./icon";
 import { ArtHeading } from "./page";
 import { ServiceMark } from "./service-mark";
@@ -55,11 +61,14 @@ function ResumeAdapterPage({
 function ServiceCard({
   service,
   slot,
+  checking,
   onSettings,
   onRemove,
 }: {
   service: Service;
   slot: ReactNode;
+  /** The status is being measured again, so the old one is not shown. */
+  checking: boolean;
   onSettings: () => void;
   onRemove: () => void;
 }) {
@@ -67,7 +76,7 @@ function ServiceCard({
     <article
       className="home-card"
       aria-label={service.name}
-      data-health={service.health}
+      data-health={checking ? "unknown" : service.health}
       data-dsui-overlay-target={`dashboard.service.${service.id}`}
     >
       <Link
@@ -83,10 +92,17 @@ function ServiceCard({
         />
         <span className="home-identity">
           <strong>{service.name}</strong>
-          <span className="home-state">
-            <i aria-hidden="true" />
-            {healthLabel[service.health]}
-          </span>
+          {checking ? (
+            <span className="home-state">
+              <i className="home-bone" data-shape="state" aria-hidden="true" />
+              <span className="sr-only">Checking</span>
+            </span>
+          ) : (
+            <span className="home-state">
+              <i aria-hidden="true" />
+              {healthLabel[service.health]}
+            </span>
+          )}
         </span>
       </Link>
       <span className="home-menu">
@@ -177,15 +193,20 @@ function ServiceSettings({
 export function HomeDashboard({
   services,
   loading,
+  loaded,
   error,
   recentPage,
+  tools,
   onServiceRemoved,
   onRefresh,
 }: {
   services: Service[];
   loading: boolean;
+  /** An answer has arrived at least once. */
+  loaded: boolean;
   error?: string;
   recentPage?: RecentAdapterPage;
+  tools: ToolCatalog;
   onServiceRemoved?: (id: string) => void;
   onRefresh?: () => void;
 }) {
@@ -201,7 +222,8 @@ export function HomeDashboard({
   const sortedServices = [...services].sort(
     (a, b) => healthPriority[a.health] - healthPriority[b.health],
   );
-  const isEmpty = !(loading || error || services.length);
+  const firstLoad = loading && !loaded;
+  const isEmpty = loaded && !services.length;
   const remove = async (service: Service) => {
     try {
       await deleteService(service.id);
@@ -221,18 +243,23 @@ export function HomeDashboard({
           art={homeArt}
           title="Home"
           aside={
-            <Tooltip label="Refresh connected adapters">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Refresh connected adapters"
-                disabled={loading}
-                onClick={onRefresh}
-              >
-                <Icon name="refresh" />
-              </Button>
-            </Tooltip>
+            // With nothing connected there is nothing to check again.
+            isEmpty ? undefined : (
+              <Tooltip label="Check connections again">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="home-refresh"
+                  aria-label="Check connections again"
+                  aria-busy={loading}
+                  disabled={loading}
+                  onClick={onRefresh}
+                >
+                  <Icon name="refresh" />
+                </Button>
+              </Tooltip>
+            )
           }
         />
         {recentPage && resumeService ? (
@@ -243,25 +270,16 @@ export function HomeDashboard({
             {error}
           </pre>
         ) : null}
-        {loading && !services.length ? (
-          <p className="home-message" role="status">
-            Checking your services…
-          </p>
-        ) : null}
-        {isEmpty ? (
-          <section className="home-empty">
-            <Icon name="plug" size={26} />
-            <h2>No adapters connected yet</h2>
-            <p>
-              Connect an adapter to explore data and manage your services from
-              DSUI.
+        {firstLoad ? (
+          <section aria-label="Adapters">
+            <p className="sr-only" role="status">
+              Checking your services…
             </p>
-            <Button asChild>
-              <Link to="/services/new">
-                <Icon name="plus" />
-                Connect adapter
-              </Link>
-            </Button>
+            <div className="home-grid">
+              <SkeletonCard />
+              <SkeletonCard />
+              <SkeletonCard />
+            </div>
           </section>
         ) : null}
         {services.length ? (
@@ -277,6 +295,7 @@ export function HomeDashboard({
                 <ServiceCard
                   key={service.id}
                   service={service}
+                  checking={loading}
                   onSettings={() => setSettingsService(service)}
                   onRemove={() => setRemoveService(service)}
                   slot={
@@ -290,6 +309,13 @@ export function HomeDashboard({
               ))}
             </div>
           </section>
+        ) : null}
+        {isEmpty || (services.length && services.length < FEW_CONNECTIONS) ? (
+          <ConnectTools
+            tools={tools}
+            problem={error}
+            connected={services.map((service) => service.adapter)}
+          />
         ) : null}
       </div>
       <ConfirmDialog

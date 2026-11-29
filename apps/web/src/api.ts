@@ -344,8 +344,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
-export async function getServices() {
-  const r = await request<Service[] | { data: Service[] }>("/services");
+/** With `refresh`, waits until every connection has been checked again. */
+export async function getServices({ refresh = false } = {}) {
+  const r = await request<Service[] | { data: Service[] }>(
+    refresh ? "/services?refresh=true" : "/services",
+  );
   return Array.isArray(r) ? r : r.data;
 }
 export function getSecretProviders() {

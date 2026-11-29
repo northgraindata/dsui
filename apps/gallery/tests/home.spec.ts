@@ -163,3 +163,103 @@ test("a menu on the built home opens no connection", async ({ page }) => {
   await expect(view.getByRole("article", { name: "Airflow" })).toBeVisible();
   await expect(page).not.toHaveURL(/services/);
 });
+
+test("with nothing connected the built home offers every tool", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    sessionStorage.setItem("dsui-gallery-connections", "0"),
+  );
+  await page.goto("/?shell=1&design=old");
+  const view = page.locator(".home-dashboard");
+  await expect(
+    view.getByRole("heading", { name: "Connect your first tool" }),
+  ).toBeVisible();
+  await expect(view.locator("button.home-tool")).toHaveCount(9);
+  await expect(
+    view.getByRole("button", { name: "Check connections again" }),
+  ).toHaveCount(0);
+  await view.getByRole("button", { name: "Connect Airflow" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Airflow");
+});
+
+test("with few connections the built home offers the other tools", async ({
+  page,
+}) => {
+  const view = await openBuilt(page, { "dsui-gallery-connections": "3" });
+  await expect(view.locator("article.home-card")).toHaveCount(3);
+  await expect(
+    view.getByRole("heading", { name: "Connect more tools" }),
+  ).toBeVisible();
+  await expect(view.locator("button.home-tool")).toHaveCount(6);
+});
+
+test("with four connections the built home offers no tools", async ({
+  page,
+}) => {
+  const view = await openBuilt(page, { "dsui-gallery-connections": "4" });
+  await expect(view.locator("article.home-card")).toHaveCount(4);
+  await expect(view.locator(".home-tool")).toHaveCount(0);
+});
+
+test("checking again shows skeletons in place of old statuses", async ({
+  page,
+}) => {
+  const view = await openBuilt(page);
+  const card = view.getByRole("article", { name: "Airflow" });
+  const before = await card.boundingBox();
+  await view.getByRole("button", { name: "Check connections again" }).click();
+  const bone = card.locator(".home-bone");
+  await expect(bone).toBeVisible();
+  // A bone is drawn by its own shimmer, not by the status dot's flat colour.
+  expect(
+    await bone.evaluate((el) => getComputedStyle(el).backgroundImage),
+  ).toContain("linear-gradient");
+  await expect(card).not.toContainText("Connected");
+  expect(await card.boundingBox()).toEqual(before);
+  await expect(card).toContainText("Connected");
+  await expect(card.locator(".home-bone")).toHaveCount(0);
+});
+
+test("with no adapter loaded the built home says how to add one", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("dsui-gallery-connections", "0");
+    sessionStorage.setItem("dsui-gallery-adapters", "0");
+  });
+  await page.goto("/?shell=1&design=old");
+  const view = page.locator(".home-dashboard");
+  await expect(view.locator("button.home-tool")).toHaveCount(4);
+  await view.getByRole("button", { name: "Add PostgreSQL" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("pre")).toContainText(
+    "path: packages/adapter-postgresql",
+  );
+  // Still not loaded, so the instructions stay, also while it checks. The
+  // server rereads its configuration for services, so those are asked first.
+  const asked: string[] = [];
+  await page.exposeFunction("asked", (path: string) => asked.push(path));
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.fetch = (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (/\/(services|adapters)(\?|$)/.test(url))
+        void (window as never as { asked: (v: string) => void }).asked(url);
+      return original(input, init);
+    };
+  });
+  await dialog.getByRole("button", { name: "Check again" }).click();
+  await expect(dialog.getByRole("button", { name: "Checking…" })).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Check again" }),
+  ).toBeVisible();
+  await expect(dialog).toContainText("Add PostgreSQL");
+  await expect(dialog.getByRole("alert")).toContainText("is still not loaded");
+  const first = (part: string) => asked.findIndex((url) => url.includes(part));
+  expect(first("services?refresh=true")).toBeGreaterThanOrEqual(0);
+  expect(first("services?refresh=true")).toBeLessThan(first("adapters"));
+  await page.evaluate(() => sessionStorage.removeItem("dsui-gallery-adapters"));
+  await dialog.getByRole("button", { name: "Check again" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Connect PostgreSQL");
+});

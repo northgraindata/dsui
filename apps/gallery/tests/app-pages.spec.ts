@@ -143,5 +143,5 @@ test("each adapter is filed under what it does", async ({ page }) => {
       .locator(".adapter-category");
   await expect(category("Dagster")).toHaveText("Orchestration");
   await expect(category("Snowflake")).toHaveText("Databases");
-  await expect(category("Shaper")).toHaveText("Other");
+  await expect(category("Shaper")).toHaveText("Analytics");
 });

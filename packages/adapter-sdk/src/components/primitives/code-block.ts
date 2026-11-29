@@ -4,7 +4,7 @@ import type { FieldReference } from "./collection";
 export interface CodeBlockProps {
   label: string | FieldReference;
   value: string | FieldReference;
-  language?: "python" | "sql" | "text" | FieldReference;
+  language?: "python" | "sql" | "yaml" | "text" | FieldReference;
   data?: Readonly<Record<string, unknown>>;
   /**
    * `file` is one frame with the file's facts above its numbered lines.

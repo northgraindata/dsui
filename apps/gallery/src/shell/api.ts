@@ -52,6 +52,24 @@ function unreachable(id: string) {
   }
 }
 
+const stored = (key: string) => {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+/** The gallery can connect only the first few tools, down to none. */
+function connected(adapters: ManifestAdapter[]) {
+  try {
+    const count = sessionStorage.getItem("dsui-gallery-connections");
+    return count === null ? adapters : adapters.slice(0, Number(count));
+  } catch {
+    return adapters;
+  }
+}
+
 function publicService({ id, name, catalog }: ManifestAdapter) {
   const down = unreachable(id);
   return {
@@ -104,8 +122,9 @@ function system(adapters: ManifestAdapter[]): SettingsSystem {
 const STATIC: Record<string, (request: Request) => unknown> = {
   "GET /auth/me": () => ({ id: "local", role: "owner" }),
   "GET /auth/entry": () => ({ mode: "none" }),
-  "GET /services": ({ adapters }) => adapters.map(publicService),
-  "GET /adapters": ({ adapters }) => adapters.map(publicAdapter),
+  "GET /services": ({ adapters }) => connected(adapters).map(publicService),
+  "GET /adapters": ({ adapters }) =>
+    stored("dsui-gallery-adapters") === "0" ? [] : adapters.map(publicAdapter),
   "GET /plugins": () => ({
     plugins: [],
     pages: [],

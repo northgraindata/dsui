@@ -57,6 +57,7 @@ export function createShaperAdapter(
       author: "DSUI",
       iconUrl: shaperIconUrl,
       navigation,
+      presentation: { category: "Analytics" },
       description:
         "Browse, edit and operate Shaper dashboards, tasks and SQL over its API.",
     },

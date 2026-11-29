@@ -154,7 +154,7 @@
   color: var(--color-muted);
   font-size: 12px;
 }
-.home-state i {
+.home-state i:not(.home-bone) {
   flex: none;
   width: 7px;
   height: 7px;
@@ -174,7 +174,7 @@
 .home-card[data-health="unavailable"] {
   --home-state: var(--color-unavailable);
 }
-.home-card:not([data-health="healthy"]) .home-state {
+.home-card[data-health]:not([data-health="healthy"]) .home-state {
   color: var(--color-primary);
 }
 .home-menu {
@@ -249,23 +249,160 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.home-empty {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: 56px 16px;
-  border: 1px dashed var(--color-border);
-  border-radius: 14px;
-  text-align: center;
+/* A tool that can be connected looks like the card it will become. */
+.home-tool {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  color: var(--color-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.home-empty h2 {
-  margin: 0;
-  font-size: 15px;
+.home-tool .home-identity {
+  justify-items: start;
 }
-.home-empty p {
-  margin: 0 0 6px;
+.home-tool:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.home-note {
+  margin: 12px 0 0;
   color: var(--color-muted);
+  font-size: 11.5px;
 }
+.home-note code {
+  font-family: var(--font-mono);
+}
+.home-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.home-add ol {
+  display: grid;
+  list-style: decimal;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--color-secondary);
+}
+.home-add p {
+  margin: 0 0 8px;
+}
+.home-add code,
+.home-add pre {
+  font-family: var(--font-mono);
+}
+.home-add-code {
+  position: relative;
+}
+.home-add-code pre {
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-canvas);
+  color: var(--color-primary);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+.home-add-code button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.home-add-result {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.home-add-result code {
+  font-size: 11.5px;
+}
+.home-add footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.home-add footer a {
+  margin-right: auto;
+  font-size: 12px;
+}
+
+.home-skeleton {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  min-height: 84px;
+  padding: 18px;
+}
+.home-bone {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--color-primary) 9%, transparent),
+      transparent
+    )
+    var(--color-control) no-repeat;
+  background-size: 60% 100%;
+  animation: home-shimmer 1.2s linear infinite;
+}
+.home-bone[data-shape="mark"] {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+}
+.home-bone[data-shape="name"] {
+  width: 110px;
+  height: 13px;
+}
+/* In a card being checked, the bone stands where the dot and word were. */
+.home-bone[data-shape="state"] {
+  width: 76px;
+  height: 10px;
+  margin-block: 4px;
+  border-radius: 5px;
+}
+@keyframes home-shimmer {
+  from {
+    background-position: -150% 0;
+  }
+  to {
+    background-position: 250% 0;
+  }
+}
+.home-refresh[aria-busy="true"] svg {
+  animation: home-spin 0.9s linear infinite;
+}
+@keyframes home-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-bone,
+  .home-refresh[aria-busy="true"] svg {
+    animation: none;
+  }
+}
+
 .service-settings-dialog {
   width: min(860px, calc(100vw - 32px));
   padding: 22px;

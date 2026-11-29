@@ -77,7 +77,30 @@ export function CodeBlock({ node, context }: ComponentProps) {
   );
 }
 
+/** A key, a quoted string or a comment; plain values keep the text colour. */
+const YAML =
+  /(?<comment>(?<=^|\s)#.*$)|(?<string>"(?:\\.|[^"\\])*"|'(?:[^']|'')*')|(?<keyword>(?<=^[ \t]*(?:- )?)[\w.-]+(?=:(?:\s|$)))/gm;
+
+function highlightYaml(value: string): ReactNode {
+  const tokens: ReactNode[] = [];
+  let cursor = 0;
+  for (const match of value.matchAll(YAML)) {
+    const kind = Object.entries(match.groups ?? {}).find(([, text]) => text);
+    if (!kind) continue;
+    tokens.push(
+      value.slice(cursor, match.index),
+      <span className={`dsui-code-${kind[0]}`} key={match.index}>
+        {match[0]}
+      </span>,
+    );
+    cursor = match.index + match[0].length;
+  }
+  tokens.push(value.slice(cursor));
+  return tokens;
+}
+
 export function highlightCode(value: string, language: string): ReactNode {
+  if (language === "yaml") return highlightYaml(value);
   if (language !== "python") return value;
   const pattern =
     /(#.*$|'''[\s\S]*?'''|"""[\s\S]*?"""|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|@[A-Za-z_][\w.]*|\b(?:and|as|assert|async|await|break|case|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|match|nonlocal|not|or|pass|raise|return|try|while|with|yield)\b|\b(?:True|False|None)\b|\b\d+(?:\.\d+)?\b)/gm;
