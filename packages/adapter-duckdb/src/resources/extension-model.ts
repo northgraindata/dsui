@@ -150,7 +150,16 @@ export function extensionRows(extensions: ExtensionInfo[]) {
           : extension.installed
             ? "Installed"
             : "Available",
-        statusTone: extension.loaded ? "healthy" : "muted",
+        statusLabel: extension.loaded
+          ? "Loaded"
+          : extension.installed
+            ? "Installed"
+            : "Not installed",
+        statusTone: extension.loaded
+          ? "healthy"
+          : extension.installed
+            ? "info"
+            : "muted",
         version: extension.version ?? "",
         canInstall: !extension.installed,
         canLoad: extension.installed && !extension.loaded,

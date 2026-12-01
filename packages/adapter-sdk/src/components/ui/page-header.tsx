@@ -14,6 +14,7 @@ export default function PageHeader({
   const title = resolve(node.props.title, context);
   const description = resolve(node.props.description, context);
   const icon = resolve(node.props.icon, context);
+  const meta = resolve(node.props.meta, context);
   const badge = node.props.badge
     ? {
         label: resolve(node.props.badge.label, context),
@@ -61,7 +62,7 @@ export default function PageHeader({
           {description ? (
             <p className="mt-1 text-[12px] text-secondary">{description}</p>
           ) : null}
-          <HeaderFacts value={facts} />
+          <HeaderFacts value={facts} onOpen={(path) => client.navigate(path)} />
           {node.props.tags ? (
             <div className="dsui-page-header-tags">
               {positioned(nodes(node.props.tags)).map(
@@ -73,6 +74,7 @@ export default function PageHeader({
           ) : null}
         </div>
       </div>
+      {meta ? <span className="dsui-page-header-meta">{meta}</span> : null}
       {badge?.label ? (
         <span data-tone={badge.tone ?? "info"}>{badge.label}</span>
       ) : null}

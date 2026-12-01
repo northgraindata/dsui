@@ -1,0 +1,56 @@
+seoTitle: "Self-hosted web UI for PostgreSQL | DSUI"
+description: "Browse PostgreSQL schemas, indexes and constraints, run SQL and cancel running queries in an open-source, self-hosted web UI."
+heading: "A self-hosted web UI for PostgreSQL."
+intro: "Explore your databases, run SQL and stop a query that hurts, in the same workspace as the pipelines that depend on them."
+shots:
+  - { label: "Catalog", alt: "PostgreSQL tables with their rows and size in DSUI" }
+  - { label: "Indexes", alt: "Indexes of a PostgreSQL table in DSUI" }
+  - { label: "SQL", alt: "PostgreSQL query editor in DSUI" }
+capabilities:
+  - { title: "Catalog", text: "Browse databases, schemas and relations across every database your role can access." }
+  - { title: "Table details", text: "Columns, indexes, constraints and a preview of rows." }
+  - { title: "SQL editor", text: "A query returns 1,000 rows by default and never more than 10,000." }
+  - { title: "Activity", text: "See running queries and connection usage, and cancel a query after you confirm." }
+  - { title: "Private networks", text: "Reach a database through a DSUI Agent." }
+connect:
+  intro: "One connection method with structured settings, including TLS modes and client certificates."
+  methods:
+    - { name: "Host and port", text: "Host, database and role, with sslmode from disable to verify-full." }
+    - { name: "Via DSUI Agent", text: "Enter the host and port as the agent sees them." }
+  config: |
+    adapters:
+      postgresql:
+        source: git
+        repository: "git+https://github.com/northgraindata/dsui"
+        path: packages/adapter-postgresql
+
+    services:
+      - id: app-database
+        adapter: postgresql
+        name: Application database
+        connection:
+          host: postgres
+          port: 5432
+          database: app
+          username: ${POSTGRES_USER}
+          password: ${POSTGRES_PASSWORD}
+fit:
+  tool: "pgAdmin or psql"
+  dsui:
+    - "Browsing and querying next to your other data tools"
+    - "Checking and cancelling running queries"
+    - "Giving a team one browser workspace"
+  native:
+    - "Managing roles and permissions"
+    - "Backups and restores"
+    - "Server administration and maintenance"
+together:
+  - { slug: airflow, text: "Check the tables a DAG reads and writes while you look at its runs." }
+  - { slug: dbt, text: "Query sources and built models while you read their tests." }
+  - { slug: clickhouse, text: "Compare the application database with the analytics store it feeds." }
+faq:
+  - { question: "Is DSUI a pgAdmin alternative?", answer: "For browsing schemas, running SQL and watching queries, yes. It is not a tool for roles, backups or server administration." }
+  - { question: "Can I self-host it?", answer: "Yes. DSUI is open source under Apache 2.0 and runs on your own infrastructure." }
+  - { question: "How many rows can a query return?", answer: "1,000 by default, and never more than 10,000." }
+  - { question: "Is my SQL included in signals?", answer: "No. Query signals carry the operation, database, duration, and row count or error code, never the query text." }
+  - { question: "Can it reach a database in a private network?", answer: "Yes. The PostgreSQL adapter connects through a DSUI Agent." }

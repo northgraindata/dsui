@@ -1,0 +1,16 @@
+{
+  "name": "dbt",
+  "category": "transformation",
+  "tier": "official",
+  "order": 2,
+  "tagline": "Your models, tests and runs from dbt Cloud, a local project or CI.",
+  "features": [
+    "Models with columns and lineage",
+    "Run history, tests and artifacts",
+    "dbt Cloud jobs and local dbt commands"
+  ],
+  "logo": "/assets/logos/dbt.png",
+  "docs": "/integrations/dbt",
+  "source": "https://github.com/northgraindata/dsui/tree/main/packages/adapter-dbt",
+  "picker": true
+}

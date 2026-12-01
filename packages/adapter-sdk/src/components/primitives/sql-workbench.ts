@@ -36,13 +36,19 @@ export interface SqlWorkbenchProps {
    * result as a file the tool writes.
    */
   download?: {
-    action: AnyActionDefinition | string;
+    action?: AnyActionDefinition | string;
     formats: readonly string[];
   };
+  /** Runs `EXPLAIN` for the current statement and shows its plan as a result. */
+  explain?: AnyActionDefinition | string;
+  /** Runs and profiles the statement; an optional resource controls availability. */
+  analyze?: { action: AnyActionDefinition | string; available?: DataSource };
   /** Takes a statement that ran to another page, as its `sql` query. */
   handOver?: { label: string; path: string };
   /** The statement the editor opens with. */
   initialSql?: string;
+  /** Prefer a statement explicitly passed by a link over the saved draft. */
+  preferInitialSql?: boolean;
 }
 
 export interface SqlWorkbenchNode {

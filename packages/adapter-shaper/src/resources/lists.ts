@@ -279,7 +279,7 @@ export const homeHeader = defineResource({
     ];
     return [{ facts }];
   },
-  refresh: poll("30s"),
+  refresh: poll("2s"),
 });
 
 /** Failures are tall, so only a few fit before the rest of the page. */

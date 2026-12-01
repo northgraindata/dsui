@@ -1,9 +1,12 @@
 import type { AdapterNavigation } from "@northgraindata/dsui-adapter-sdk";
-import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Service } from "../api";
-import { usePageCounts } from "../features/adapter-workspace/use-page-counts";
+import { executeResource, type Service } from "../api";
+import {
+  usePageCounts,
+  useShownPages,
+} from "../features/adapter-workspace/use-page-counts";
 import {
   PluginSlot,
   usePluginSlotBatch,
@@ -70,40 +73,49 @@ export function AdapterWorkspace({
   const labelOf = (item: string) =>
     declared.get(item)?.label ?? pageLabel(item);
   const counts = usePageCounts(service.id, navigation);
+  const sidebar = useShownPages(service.id, navigation);
   const tabsSlot = useTopbarTabsSlot();
   const pluginSlots = usePluginSlotBatch(
     "service.workspace.after-header",
     service.id,
   );
   const active = (item: string) =>
-    item === path || (item !== "/" && path?.startsWith(`${item}/`));
-  const pageLink = (item: string, icons: boolean) => (
-    <Link
-      key={item}
-      data-dsui-overlay-target={`service.workspace.page.${item === "/" ? "overview" : item.slice(1)}`}
-      activeOptions={{ exact: true }}
-      to="/services/$serviceId/$"
-      params={{ serviceId: service.id, _splat: item.slice(1) }}
-      aria-current={active(item) ? "page" : undefined}
-      aria-label={
-        counts[item]
-          ? `${labelOf(item)}, ${counts[item]} need attention`
-          : labelOf(item)
-      }
-      title={labelOf(item)}
-    >
-      {icons && <PageMark art={declared.get(item)?.art} path={item} />}
-      <span>{labelOf(item)}</span>
-      {counts[item] ? (
-        <b
-          className="adapter-page-count"
-          data-alert={declared.get(item)?.count?.alert ? "" : undefined}
-        >
-          {counts[item].toLocaleString("en-US")}
-        </b>
-      ) : null}
-    </Link>
-  );
+    item === path ||
+    (item !== "/" && !item.includes(":") && path?.startsWith(`${item}/`)) ||
+    (item.startsWith("/buckets/") &&
+      !item.endsWith("/settings") &&
+      path?.startsWith("/buckets/") &&
+      !path.endsWith("/settings"));
+  const pageLink = (item: string, icons: boolean, pattern?: string) => {
+    const key = pattern ?? item;
+    return (
+      <Link
+        key={item}
+        data-dsui-overlay-target={`service.workspace.page.${key === "/" ? "overview" : key.slice(1)}`}
+        activeOptions={{ exact: true }}
+        to="/services/$serviceId/$"
+        params={{ serviceId: service.id, _splat: item.slice(1) }}
+        aria-current={active(item) ? "page" : undefined}
+        aria-label={
+          counts[key]
+            ? `${labelOf(key)}, ${counts[key]} need attention`
+            : labelOf(key)
+        }
+        title={labelOf(key)}
+      >
+        {icons && <PageMark art={declared.get(key)?.art} path={key} />}
+        <span>{labelOf(key)}</span>
+        {counts[key] ? (
+          <b
+            className="adapter-page-count"
+            data-alert={declared.get(key)?.count?.alert ? "" : undefined}
+          >
+            {counts[key].toLocaleString("en-US")}
+          </b>
+        ) : null}
+      </Link>
+    );
+  };
 
   // The headline introduces the adapter, so it belongs on its overview;
   // split panes keep the header elsewhere for their page switcher.
@@ -196,13 +208,23 @@ export function AdapterWorkspace({
             data-grouped={navigation ? "" : undefined}
             data-dsui-overlay-target="service.workspace.navigation"
           >
-            {navigation
-              ? navigation.map((group) => (
-                  <div key={group.group ?? group.items[0]?.path}>
-                    {group.group ? <p>{group.group}</p> : null}
-                    {group.items.map((item) => pageLink(item.path, true))}
-                  </div>
-                ))
+            {sidebar
+              ? sidebar.map((group) =>
+                  group.switcher ? (
+                    <SidebarSwitcherGroup
+                      key={group.group ?? group.switcher.pathPrefix}
+                      serviceId={service.id}
+                      group={group}
+                      currentPath={path ?? "/"}
+                      renderLink={pageLink}
+                    />
+                  ) : (
+                    <div key={group.group ?? group.items[0]?.path}>
+                      {group.group ? <p>{group.group}</p> : null}
+                      {group.items.map((item) => pageLink(item.path, true))}
+                    </div>
+                  ),
+                )
               : pages.map((item) => pageLink(item, true))}
           </nav>
         </aside>
@@ -226,3 +248,142 @@ export function AdapterWorkspace({
     </div>
   );
 }
+
+function SidebarSwitcherGroup({
+  serviceId,
+  group,
+  currentPath,
+  renderLink,
+}: {
+  serviceId: string;
+  group: AdapterNavigation[number];
+  currentPath: string;
+  renderLink: RenderLinkFn;
+}) {
+  const navigate = useNavigate();
+  const switcher = group.switcher;
+  const [remembered, setRemembered] = useState("");
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState("");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [choices, setChoices] = useState<{ name: string; region?: string }[]>(
+    [],
+  );
+  const fromPath =
+    switcher && currentPath.startsWith(switcher.pathPrefix)
+      ? decodeURIComponent(
+          currentPath.slice(switcher.pathPrefix.length).split("/")[0] ?? "",
+        )
+      : "";
+  useEffect(() => {
+    if (fromPath) setRemembered(fromPath);
+  }, [fromPath]);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", outside);
+    return () => window.removeEventListener("pointerdown", outside);
+  }, [open]);
+  const activeName = fromPath || remembered;
+  useEffect(() => {
+    if (!switcher || !activeName) return;
+    let active = true;
+    void executeResource(serviceId, switcher.resource, {})
+      .then((res) => {
+        if (!active || !Array.isArray(res.data)) return;
+        setChoices(
+          res.data.map((item) => ({
+            name: String((item as { name?: string }).name ?? ""),
+            region: (item as { region?: string }).region,
+          })),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [serviceId, switcher, activeName]);
+  if (!switcher || !activeName) return null;
+  const allChoices = choices.some((c) => c.name === activeName)
+    ? choices
+    : [{ name: activeName }, ...choices];
+  const currentChoice = allChoices.find((c) => c.name === activeName);
+  const matching = allChoices
+    .filter((c) => c.name.toLowerCase().includes(filter.toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const resolve = (pattern: string, name: string) =>
+    pattern.replace(/:[^/]+/, encodeURIComponent(name));
+  const suffix =
+    fromPath && currentPath.endsWith("/settings") ? "/settings" : "";
+  return (
+    <div>
+      {group.group ? <p>{group.group}</p> : null}
+      <div className="adapter-sidebar-switch" ref={rootRef}>
+        <button
+          type="button"
+          className="adapter-sidebar-switch-trigger"
+          aria-expanded={open}
+          aria-label={group.group ?? "Switch open item"}
+          onClick={() => {
+            setFilter("");
+            setOpen((v) => !v);
+          }}
+        >
+          <span>
+            <strong>{activeName}</strong>
+            {currentChoice?.region ? (
+              <small>{currentChoice.region}</small>
+            ) : null}
+          </span>
+          <Icon name="down" size={14} />
+        </button>
+        {open ? (
+          <div className="adapter-sidebar-switch-menu">
+            <input
+              aria-label="Find a bucket to open"
+              placeholder={`Find in ${allChoices.length} buckets`}
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+            />
+            <ul>
+              {matching.map((choice) => (
+                <li key={choice.name}>
+                  <button
+                    type="button"
+                    aria-current={
+                      choice.name === activeName ? "true" : undefined
+                    }
+                    onClick={() => {
+                      setOpen(false);
+                      void navigate({
+                        to: "/services/$serviceId/$",
+                        params: {
+                          serviceId,
+                          _splat: `${switcher.pathPrefix.slice(1)}${encodeURIComponent(choice.name)}${suffix}`,
+                        },
+                      });
+                    }}
+                  >
+                    <span>{choice.name}</span>
+                    {choice.region ? <small>{choice.region}</small> : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+      {group.items.map((item) =>
+        renderLink(resolve(item.path, activeName), true, item.path),
+      )}
+    </div>
+  );
+}
+
+type RenderLinkFn = (
+  item: string,
+  icons: boolean,
+  pattern?: string,
+) => ReactNode;

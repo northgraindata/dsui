@@ -31,6 +31,7 @@
     "gallery:dev": "bun run fixtures:build && bun run --filter @northgraindata/dsui-gallery gallery",
     "test:ui": "bun run fixtures:build && bun run --filter @northgraindata/dsui-gallery test:ui",
     "lint:css": "stylelint \"packages/*/src/**/*.css\"",
+    "skills:check": "bun scripts/validate-skills.ts",
     "check:ui": "bun run lint && bun run test:ui"
   },
   "devDependencies": {

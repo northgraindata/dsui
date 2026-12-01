@@ -14,6 +14,12 @@
     "variant": {
       "description": "Visual style. `records` is a list of a tool's things, such as DAGs: rows of one height with a state dot, tags, run history and icon actions. It needs `columns` and `paged`. Its columns also take `detail`, `tags`, `sort`, `width` and `mono`, and the `history` format"
     },
+    "title": {
+      "description": "Heading inside a records table"
+    },
+    "titleAction": {
+      "description": "Optional component displayed beside the heading"
+    },
     "rowLink": {
       "description": "Link each row to a route"
     },

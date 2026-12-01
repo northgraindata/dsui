@@ -2,6 +2,7 @@ import type { PageNode, TabsItem } from "@northgraindata/dsui-adapter-sdk";
 import { Fragment } from "react";
 import type { ComponentProps as RegistryViewProps } from "../runtime";
 import { positioned } from "./keys";
+import { TabList } from "./tab-list";
 import { usePropState } from "./use-prop-state";
 
 export default function Tabs({
@@ -22,30 +23,19 @@ export default function Tabs({
       : item.content
     : [];
   return (
-    <div
-      className="dsui-workspace-tabs"
-      data-variant={node.props.variant ?? "default"}
-    >
-      <div role="tablist" className="mb-4 flex gap-1 border-b border-border">
-        {node.props.items.map((tab: TabsItem, index: number) => (
-          <button
-            key={tab.label}
-            type="button"
-            role="tab"
-            aria-selected={selected === index}
-            className="px-3 py-2 text-[11px] text-secondary aria-selected:text-primary"
-            onClick={() => {
-              if (tab.link) client.navigate(tab.link);
-              else setSelected(index);
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+    <div className="dsui-workspace-tabs">
+      <TabList
+        items={node.props.items}
+        selected={selected}
+        onSelect={(index) => {
+          const tab: TabsItem | undefined = node.props.items[index];
+          if (tab?.link) client.navigate(tab.link);
+          else setSelected(index);
+        }}
+      />
       {/* Keyed by tab so panels never inherit each other's state. */}
       <div
-        className="grid grid-cols-[minmax(0,1fr)] gap-component"
+        className="mt-component grid grid-cols-[minmax(0,1fr)] gap-component"
         key={selected}
       >
         {positioned(content).map(({ item: child, key }) => (

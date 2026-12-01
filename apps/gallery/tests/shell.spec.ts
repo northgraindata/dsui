@@ -67,14 +67,14 @@ for (const { mode, url } of EDITORS)
     await page.goto(`${url}&scenario=default`);
     // The editor loads lazily; keys typed before it is ready are lost.
     await page.waitForLoadState("networkidle");
-    const run = page.locator(".dsui-run-query");
+    const run = page.getByRole("button", { name: /^Run/ });
     await expect(async () => {
       await page.locator(".dsui-sql-editor-wrap").click();
       await page.keyboard.type("SELECT 1;", { delay: 30 });
       await expect(run).toBeEnabled({ timeout: 500 });
     }).toPass();
     await run.click();
-    const results = page.locator(".dsui-query-results");
+    const results = page.getByRole("region", { name: "Result" });
     await expect(results).toContainText("4 rows");
     await expect(results).toContainText("order_id");
     expect(problems).toEqual([]);

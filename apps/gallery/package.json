@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "compare": "node scripts/compare.mjs",
     "gallery": "vite",
     "preview:gallery": "vite build && vite preview",
     "test:ui": "playwright test",

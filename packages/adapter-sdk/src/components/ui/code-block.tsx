@@ -4,8 +4,16 @@ import { useState } from "react";
 import type { CodeBlockProps } from "../primitives/code-block";
 import { type ComponentProps, componentProps } from "../runtime";
 import { HeaderFacts } from "./header-facts";
+import { WorkbenchIcon } from "./icons";
+import { positioned } from "./keys";
+import { sqlTokens } from "./query-editor/sql-tokens";
 
-export function CodeBlock({ node, context }: ComponentProps) {
+export function CodeBlock({
+  client,
+  node,
+  context,
+  renderNode,
+}: ComponentProps) {
   const props = componentProps<CodeBlockProps>(node);
   const [copied, setCopied] = useState(false);
   if (!props) return null;
@@ -52,17 +60,18 @@ export function CodeBlock({ node, context }: ComponentProps) {
         </div>
       </div>
     );
+  // Prose such as an error message has no lines worth counting.
+  const numbered = language !== "text" && language !== "log";
+  const copyLabel = "Copy";
   return (
-    <div className="dsui-code-block" data-dsui-overlay-target="code.block">
-      <h3>{label}</h3>
-      <div>
-        <pre>
-          <code data-language={language}>{highlightCode(value, language)}</code>
-        </pre>
+    <section className="dsui-code-block" data-dsui-overlay-target="code.block">
+      <header>
+        <h3>{label}</h3>
+        <span className="dsui-toolbar-grow" />
         <Button
           type="button"
           variant="secondary"
-          size="icon"
+          size="small"
           aria-label={`Copy ${label}`}
           onClick={() => {
             void navigator.clipboard
@@ -70,11 +79,66 @@ export function CodeBlock({ node, context }: ComponentProps) {
               .then(() => setCopied(true));
           }}
         >
-          {copied ? "✓" : "⧉"}
+          <WorkbenchIcon name="copy" size={13} />
+          {copied ? "Copied" : copyLabel}
         </Button>
+        {props.actions
+          ? positioned(
+              Array.isArray(props.actions) ? props.actions : [props.actions],
+            ).map(({ item, key }) => (
+              <span key={key}>{renderNode(client, item, dataContext)}</span>
+            ))
+          : null}
+      </header>
+      <div className="dsui-code-body" data-dsui-scroll>
+        {numbered ? (
+          <pre className="dsui-code-numbers" aria-hidden="true">
+            {value
+              .replace(/\n$/, "")
+              .split("\n")
+              .map((_, index) => index + 1)
+              .join("\n")}
+          </pre>
+        ) : null}
+        <pre data-wrap={!numbered}>
+          <code data-language={language}>
+            {highlightCode(value.replace(/\n$/, ""), language)}
+          </code>
+        </pre>
       </div>
-    </div>
+    </section>
   );
+}
+
+const TROUBLE = /\b(ERROR|FAIL|FATAL)\b|Error\b|Failure/;
+
+function highlightLog(value: string): ReactNode {
+  const lines = value.split("\n");
+  return lines.map((line, at) => (
+    <span
+      // biome-ignore lint/suspicious/noArrayIndexKey: a log only grows
+      key={at}
+      className={TROUBLE.test(line) ? "dsui-code-error" : undefined}
+    >
+      {line}
+      {at < lines.length - 1 ? "\n" : ""}
+    </span>
+  ));
+}
+
+function highlightSql(value: string): ReactNode {
+  let at = 0;
+  return sqlTokens(value).map((token) => {
+    const key = at;
+    at += token.text.length;
+    return token.kind === "plain" ? (
+      token.text
+    ) : (
+      <span className={`dsui-sql-token-${token.kind}`} key={key}>
+        {token.text}
+      </span>
+    );
+  });
 }
 
 /** A key, a quoted string or a comment; plain values keep the text colour. */
@@ -101,6 +165,8 @@ function highlightYaml(value: string): ReactNode {
 
 export function highlightCode(value: string, language: string): ReactNode {
   if (language === "yaml") return highlightYaml(value);
+  if (language === "sql") return highlightSql(value);
+  if (language === "log") return highlightLog(value);
   if (language !== "python") return value;
   const pattern =
     /(#.*$|'''[\s\S]*?'''|"""[\s\S]*?"""|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|@[A-Za-z_][\w.]*|\b(?:and|as|assert|async|await|break|case|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|match|nonlocal|not|or|pass|raise|return|try|while|with|yield)\b|\b(?:True|False|None)\b|\b\d+(?:\.\d+)?\b)/gm;

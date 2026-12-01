@@ -30,6 +30,40 @@ export const databaseSize = defineResource({
     (await ctx.client.databaseSize(database)).rows[0] ?? {},
 });
 
+export const databaseStorage = defineResource({
+  id: "database-storage",
+  query: async (_input: undefined, ctx: DuckDbContext) => {
+    const current = await ctx.client.execute(
+      "SELECT current_database() AS name",
+    );
+    const currentName = String(current.rows[0]?.name ?? "");
+    const databases = (await ctx.client.listDatabases()).filter(
+      (database) => database.name !== "system" && database.name !== "temp",
+    );
+    return Promise.all(
+      databases.map(async (database) => {
+        const summary = await ctx.client.storageSummary(database.name);
+        return {
+          name: database.name,
+          path: database.path ?? "In memory",
+          size: summary.size,
+          free: summary.free,
+          wal: summary.wal,
+          walBytes: summary.walBytes,
+          readOnly: database.readonly,
+          tags: database.readonly ? ["Read-only"] : [],
+          canDetach: database.name !== currentName,
+          canCheckpoint: !database.readonly && Boolean(database.path),
+          access: database.readonly ? "Read only" : "Read and write",
+          accessTone: database.readonly ? "info" : "healthy",
+          storagePath: summary.path,
+        };
+      }),
+    );
+  },
+  refresh: poll("30s"),
+});
+
 export const overview = defineResource({
   id: "overview",
   query: (_input: undefined, ctx: DuckDbContext) => ctx.client.getOverview(),
@@ -99,8 +133,7 @@ export const recentTables = defineResource({
                 database: database.name,
                 schema: schema.name,
                 name: table.name,
-                relationType: "tables",
-                relation: table.name,
+                kind: "table",
                 rows: await ctx.client.countRows(
                   database.name,
                   schema.name,
@@ -171,7 +204,7 @@ export const databaseCards = defineResource({
           `${counts?.tables ?? 0} tables`,
           `${counts?.views ?? 0} views`,
         ],
-        link: { path: "/data/:database", params: { database: "name" } },
+        link: { path: "/catalog", params: {} },
       };
     });
   },
@@ -303,6 +336,78 @@ export const tableColumns = defineResource({
   }),
   query: ({ database, schema, table }, ctx: DuckDbContext) =>
     ctx.client.getColumns(database, schema, table),
+});
+
+export const tableColumnList = defineResource({
+  id: "table-column-list",
+  input: z.object({
+    database: z.string(),
+    schema: z.string(),
+    table: z.string(),
+    kind: z.enum(["table", "view"]).default("table"),
+  }),
+  query: async ({ database, schema, table, kind }, ctx: DuckDbContext) => {
+    const qualified = [database, schema, table]
+      .map((name) => `"${name.replaceAll('"', '""')}"`)
+      .join(".");
+    const [columns, preview, storage] = await Promise.all([
+      ctx.client.getColumns(database, schema, table),
+      ctx.client.previewTable(database, schema, table, 3),
+      kind === "table"
+        ? ctx.client.execute(
+            `SELECT column_name, compression FROM pragma_storage_info('${qualified.replaceAll("'", "''")}')`,
+          )
+        : Promise.resolve({ rows: [] }),
+    ]);
+    return columns.map((column) => ({
+      ...column,
+      badges: [
+        column.primary ? "Primary key" : "",
+        !column.nullable && !column.primary ? "Not null" : "",
+      ].filter(Boolean),
+      compression: [
+        ...new Set(
+          storage.rows
+            .filter((row) => row.column_name === column.name)
+            .map((row) => String(row.compression)),
+        ),
+      ].join(", "),
+      examples: [
+        ...new Set(
+          preview.rows
+            .map((row) => row[column.name])
+            .filter((value) => value !== null && value !== undefined)
+            .map(String),
+        ),
+      ]
+        .slice(0, 3)
+        .join(" · "),
+    }));
+  },
+});
+
+export const tableIndexes = defineResource({
+  id: "table-indexes",
+  input: z.object({
+    database: z.string(),
+    schema: z.string(),
+    table: z.string(),
+  }),
+  query: async ({ database, schema, table }, ctx: DuckDbContext) => {
+    const [indexes, constraints] = await Promise.all([
+      ctx.client.listIndexes(database, schema),
+      ctx.client.execute(
+        `SELECT constraint_name, constraint_text FROM duckdb_constraints() WHERE database_name = '${database.replaceAll("'", "''")}' AND schema_name = '${schema.replaceAll("'", "''")}' AND table_name = '${table.replaceAll("'", "''")}' AND constraint_type IN ('PRIMARY KEY', 'UNIQUE')`,
+      ),
+    ]);
+    return [
+      ...indexes.filter((item) => item.table === table),
+      ...constraints.rows.map((row) => ({
+        name: String(row.constraint_name),
+        sql: String(row.constraint_text),
+      })),
+    ];
+  },
 });
 
 export const tablePreview = defineResource({

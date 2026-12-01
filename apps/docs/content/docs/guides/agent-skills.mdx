@@ -1,0 +1,33 @@
+---
+title: Agent Skills
+description: Install DSUI workflows and SDK guardrails directly into your AI coding agent with npx skills add.
+---
+
+DSUI publishes [Agent Skills](https://skills.sh) so AI coding assistants (Claude Code, Cursor, Codex, and compatible tools) know how to configure `dsui.yaml`, build adapters and plugins with DSUI's UI primitives, and troubleshoot runtime issues.
+
+## Install
+
+```bash
+npx skills add northgraindata/dsui
+```
+
+To install a single skill or install globally:
+
+```bash
+npx skills add northgraindata/dsui --skill dsui-adapter-dev
+npx skills add northgraindata/dsui -g
+```
+
+## Available skills
+
+| Skill | When to use |
+| --- | --- |
+| `dsui-setup` | Installing DSUI (`npx` or Docker Compose), configuring `dsui.yaml`, and connecting official integrations |
+| `dsui-adapter-dev` | Building external adapters with `@northgraindata/dsui-adapter-sdk` and DSUI's primitive-first UI contract |
+| `dsui-plugin-dev` | Extending DSUI with `@northgraindata/dsui-plugin-sdk` (pages, navigation, slots, procedures, stores, jobs) |
+| `dsui-troubleshoot` | Diagnosing `dsui.yaml`, `DSUI_MASTER_KEY`, `adapter-host` / `plugin-host` builds, and Docker networking |
+
+## Agent Skills vs `llms.txt`
+
+- **Agent Skills** provide step-by-step workflows, layout guardrails, and diagnostic checklists inside your coding agent.
+- **[`llms.txt`](/docs/llms.txt)** and per-page `.md` endpoints provide the full passive API and integration reference that skills link to when detailed schemas are needed.

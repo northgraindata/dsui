@@ -37,7 +37,7 @@ export {
 type TableNodeProps = TableProps & { component?: string };
 
 /** Browser implementation of the reusable SDK table component. */
-export function Table({ client, node, renderNode }: ComponentProps) {
+export function Table({ client, node, renderNode, context }: ComponentProps) {
   const props = readProps(node);
   const [data, setData] = usePropState<unknown>(props?.data);
   const [error, setError] = useState<string>();
@@ -53,7 +53,7 @@ export function Table({ client, node, renderNode }: ComponentProps) {
   useEffect(() => {
     void refresh;
     if (!props?.source || props.paged) return;
-    if (props.source.refresh?.kind === "poll" && client.watchResource) {
+    if (client.watchResource) {
       return client.watchResource(props.source, (result) => setData(result));
     }
     let active = true;
@@ -80,7 +80,8 @@ export function Table({ client, node, renderNode }: ComponentProps) {
 
   const rows = props.paged ? (paged.page?.items ?? []) : normalizeRows(data);
   // A narrowed page may be empty and must keep its filters on screen.
-  if (!rows.length && !paged.narrowed) return <p>No records.</p>;
+  if (!rows.length && !paged.narrowed && props.variant !== "records")
+    return <p>No records.</p>;
   const columns: readonly TableColumn[] =
     props.columns ??
     Object.keys(rows[0] ?? {}).map((id) => ({ id, label: id }));
@@ -136,15 +137,17 @@ export function Table({ client, node, renderNode }: ComponentProps) {
       renderRowActions={
         rowActions?.length
           ? (row) =>
-              rowActions.map((spec) => (
-                <RowAction
-                  key={`${spec.label}:${spec.action ?? spec.link?.path ?? ""}`}
-                  client={client}
-                  row={row}
-                  spec={spec}
-                  onDone={reload}
-                />
-              ))
+              rowActions
+                .filter((spec) => matchesWhen(row, spec.when))
+                .map((spec) => (
+                  <RowAction
+                    key={`${spec.label}:${spec.action ?? spec.link?.path ?? ""}`}
+                    client={client}
+                    row={row}
+                    spec={spec}
+                    onDone={reload}
+                  />
+                ))
           : undefined
       }
       renderRowMenu={
@@ -163,6 +166,32 @@ export function Table({ client, node, renderNode }: ComponentProps) {
     />
   );
 
+  // A short list read whole has the same rows, without a toolbar or pager.
+  if (props.variant === "records" && !props.paged)
+    return (
+      <div className="dsui-paged" data-variant="records">
+        <div className="dsui-records">
+          {props.title ? (
+            <header className="dsui-records-title">
+              <h2>{props.title}</h2>
+              {props.titleAction
+                ? renderNode(client, props.titleAction, context)
+                : null}
+            </header>
+          ) : null}
+          <RecordTable
+            client={client}
+            renderNode={renderNode}
+            props={props}
+            columns={columns}
+            rows={rows}
+            sort=""
+            onDone={reload}
+          />
+        </div>
+      </div>
+    );
+
   if (props.variant === "records" && props.paged)
     return (
       <div
@@ -176,7 +205,12 @@ export function Table({ client, node, renderNode }: ComponentProps) {
         ) : null}
         <div className="dsui-records">
           {props.title ? (
-            <h2 className="dsui-records-title">{props.title}</h2>
+            <header className="dsui-records-title">
+              <h2>{props.title}</h2>
+              {props.titleAction
+                ? renderNode(client, props.titleAction, context)
+                : null}
+            </header>
           ) : null}
           {paged.page?.trail?.length ? (
             <RecordTrail
@@ -203,11 +237,16 @@ export function Table({ client, node, renderNode }: ComponentProps) {
           ) : (
             <div className="dsui-list-empty">
               <p>
-                {paged.page?.notice ?? `No ${props.noun ?? "record"}s match.`}
+                {paged.page?.notice ??
+                  (paged.narrowed
+                    ? `No ${pluralNoun(props.noun ?? "record")} match.`
+                    : `No ${pluralNoun(props.noun ?? "record")} yet.`)}
               </p>
-              <button type="button" onClick={paged.clear}>
-                Clear filters
-              </button>
+              {paged.narrowed ? (
+                <button type="button" onClick={paged.clear}>
+                  Clear filters
+                </button>
+              ) : null}
             </div>
           )}
           {paged.error ? <p role="alert">{paged.error}</p> : null}
@@ -342,4 +381,8 @@ function RowMenuAction({
 function formatCell(value: unknown): string {
   if (value === null || value === undefined) return "—";
   return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
+function pluralNoun(noun: string): string {
+  return /[^aeiou]y$/i.test(noun) ? `${noun.slice(0, -1)}ies` : `${noun}s`;
 }

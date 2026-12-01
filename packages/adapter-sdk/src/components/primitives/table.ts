@@ -24,12 +24,19 @@ export interface TableColumn {
     | "history"
     | "status"
     | "bar"
+    /**
+     * One bar divided into parts, with words under it, from
+     * `{ label, segments: [{ label, tone, value }] }`.
+     */
+    | "split"
     /** The hour and minute, for rows grouped by day. */
     | "time"
     /** A value read only when asked for; see `reveal`. */
     | "reveal";
   renderCell?: PageNode | readonly PageNode[];
   /** The rest apply to a `records` table. */
+  /** Shows a `datetime` to the second. */
+  seconds?: boolean;
   /** A field holding the tone of a `status` or `bar` cell. */
   tone?: string;
   /** Marks the column that names the record, when it is not the first. */
@@ -44,6 +51,8 @@ export interface TableColumn {
     /** A field naming each row's own fallback icon. */
     fallbackField?: string;
   };
+  /** Field holding a small icon name and its accessible description. */
+  icon?: { field: string; label: string };
   /** A field shown where the value is missing, such as "No events yet". */
   empty?: string;
   /** A field with a person's name, shown by its first letters when set. */
@@ -60,7 +69,7 @@ export interface TableColumn {
    */
   reveal?: { resourceId: string; input: Record<string, string> };
   /** A field shown under the value. */
-  detail?: { field: string; format?: "milliseconds" };
+  detail?: { field: string; format?: "milliseconds"; tone?: string };
   /**
    * A field holding the record's tags. With `filter`, pressing a tag sets
    * that filter of the paged source.
@@ -89,10 +98,14 @@ export interface TableRowAction {
   dialog?: DialogSpec;
   icon?: string;
   variant?: "primary" | "secondary" | "danger";
+  /** Copies `row[field]` to the clipboard instead of running a server action. */
+  copy?: { field: string; label?: string };
   action?: AnyActionDefinition | string;
   link?: TableRowLink;
   input?: Record<string, string>;
   successLink?: TableRowLink;
+  /** The action answers `{ filename, base64 }`, which the browser saves. */
+  download?: boolean;
   confirmation?: {
     title: string;
     description: string;
@@ -112,6 +125,8 @@ export interface TableRowAction {
 
 export interface TableRowMenuAction {
   label: string;
+  /** Copies `row[field]` to the clipboard instead of running a server action. */
+  copy?: { field: string; label?: string };
   action?: AnyActionDefinition | string;
   input?: Record<string, string>;
   link?: TableRowLink;
@@ -188,6 +203,8 @@ export interface TableProps {
   rowActions?: readonly TableRowAction[];
   /** A heading inside a `records` table's frame, such as "Events". */
   title?: string;
+  /** Optional action beside the heading. */
+  titleAction?: PageNode;
   /** Keeps a `records` row's actions in one menu, not as icons. */
   rowMenu?: boolean;
   /** The column whose day heads each group of a `records` table's rows. */

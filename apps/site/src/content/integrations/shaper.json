@@ -1,0 +1,19 @@
+{
+  "name": "Shaper",
+  "category": "analytics",
+  "tier": "partner",
+  "order": 9,
+  "tagline": "Edit SQL dashboards and watch the tasks that feed them.",
+  "features": [
+    "Edit dashboard SQL beside a live preview",
+    "Export to PDF, PNG, CSV and XLSX",
+    "Failing and upcoming tasks"
+  ],
+  "logo": "/assets/logos/shaper.svg",
+  "docs": "/integrations/shaper",
+  "source": "https://github.com/northgraindata/dsui/tree/main/packages/adapter-shaper",
+  "partner": {
+    "name": "Taleshape",
+    "url": "https://github.com/taleshape-com/shaper"
+  }
+}

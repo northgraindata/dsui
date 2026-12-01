@@ -3,6 +3,7 @@
  * tags, values with a second line, recent runs and icon actions, in rows of
  * one height.
  */
+
 import { Tooltip } from "@northgraindata/dsui-ui";
 import {
   Fragment,
@@ -17,13 +18,15 @@ import type {
   TableRowAction,
 } from "../primitives/table";
 import type { ComponentProps } from "../runtime";
+import { copyText } from "./clipboard";
 import { WorkbenchIcon } from "./icons";
 import { ActionMenu } from "./list-menus";
+import { LiveDuration } from "./live-duration";
 import { Mark } from "./mark";
 import { useDisplayPreferences } from "./preferences";
 import {
-  clockDuration,
   dayLabel,
+  exactDuration,
   roughDuration,
   shortStamp,
   timeOfDay,
@@ -31,6 +34,7 @@ import {
 import { keysOf } from "./record-identity";
 import { RevealCell, type Revealed, RevealedValue } from "./record-reveal";
 import {
+  isRowActionDisabled,
   matchesWhen,
   performRowAction,
   resolveLink,
@@ -38,6 +42,8 @@ import {
 } from "./row-action";
 import { History } from "./run-history";
 import { SpecDialog } from "./spec-dialog";
+import { SplitBar } from "./split-bar";
+import { StatusPill } from "./status-pill";
 import { useAction } from "./use-action";
 
 type Row = Record<string, unknown>;
@@ -57,44 +63,70 @@ interface Pick {
   value: string;
 }
 
+type TagItem =
+  | string
+  | { label: string; value?: string; icon?: string; color?: string };
+
+function normalizeTag(item: TagItem) {
+  return typeof item === "string"
+    ? { label: item, value: item }
+    : { ...item, value: item.value ?? item.label };
+}
+
 function Tags({
   tags,
   filter,
   onPick,
 }: {
-  tags: readonly string[];
+  tags: readonly TagItem[];
   filter?: string;
   onPick?: (pick: Pick) => void;
 }) {
-  const rest = tags.slice(TAGS_SHOWN);
-  const chip = (tag: string) =>
-    filter && onPick ? (
+  const normalized = tags.map(normalizeTag);
+  const rest = normalized.slice(TAGS_SHOWN);
+  const chip = (tag: ReturnType<typeof normalizeTag>) => {
+    const style = tag.color
+      ? ({ "--dsui-tag": tag.color } as React.CSSProperties)
+      : undefined;
+    const body = (
+      <>
+        {tag.icon ? <img src={tag.icon} width={13} height={13} alt="" /> : null}
+        <span>{tag.label}</span>
+      </>
+    );
+    return filter && onPick ? (
       <button
         type="button"
-        key={tag}
+        key={`${tag.value}:${tag.label}`}
         className="dsui-record-tag"
-        title={`Show only ${tag}`}
+        style={style}
+        title={`Show only ${tag.label}`}
         onClick={(event) => {
           event.stopPropagation();
-          onPick({ filter, value: tag });
+          onPick({ filter, value: tag.value });
         }}
       >
-        {tag}
+        {body}
       </button>
     ) : (
-      <span key={tag} className="dsui-record-tag">
-        {tag}
+      <span
+        key={`${tag.value}:${tag.label}`}
+        className="dsui-record-tag"
+        style={style}
+      >
+        {body}
       </span>
     );
+  };
   return (
     <span className="dsui-record-tags">
-      {tags.slice(0, TAGS_SHOWN).map(chip)}
+      {normalized.slice(0, TAGS_SHOWN).map(chip)}
       {rest.length ? (
-        <Tooltip label={rest.join(", ")}>
+        <Tooltip label={rest.map((t) => t.label).join(", ")}>
           <button
             type="button"
             className="dsui-record-tag"
-            aria-label={`${rest.length} more tags: ${rest.join(", ")}`}
+            aria-label={`${rest.length} more tags: ${rest.map((t) => t.label).join(", ")}`}
             onClick={(event) => event.stopPropagation()}
           >
             +{rest.length}
@@ -109,6 +141,8 @@ interface BarValue {
   ms: number | null;
   since?: string;
   note?: string;
+  /** Writes the exact time, `00:05:26`, ahead of the bar. */
+  clock?: boolean;
 }
 
 /** How long a bar's run has taken: so far, while it is still going. */
@@ -136,13 +170,25 @@ function DurationBar({
       : bar.ms === null || bar.ms === undefined
         ? "-"
         : roughDuration(ms);
+  const drawn = (
+    <i
+      data-tone={tone}
+      // The longest takes a little over half the cell; the label follows.
+      style={{
+        width: `${longest ? (ms / longest) * (bar.clock ? 40 : 55) : 0}%`,
+      }}
+    />
+  );
+  if (bar.clock)
+    return (
+      <span className="dsui-record-bar">
+        <code>{ms ? exactDuration(ms) : "-"}</code>
+        {ms ? drawn : null}
+      </span>
+    );
   return (
     <span className="dsui-record-bar">
-      <i
-        data-tone={tone}
-        // The longest takes a little over half the cell; the label follows.
-        style={{ width: `${longest ? (ms / longest) * 55 : 0}%` }}
-      />
+      {drawn}
       <small>{label}</small>
     </span>
   );
@@ -172,6 +218,17 @@ function Dressed({
       : null;
   const content = (
     <>
+      {column.icon && row[column.icon.field] ? (
+        <Tooltip label={String(row[column.icon.label] ?? "")}>
+          <span
+            className="dsui-record-kind"
+            role="img"
+            aria-label={String(row[column.icon.label] ?? "")}
+          >
+            <WorkbenchIcon name={String(row[column.icon.field])} size={13} />
+          </span>
+        </Tooltip>
+      ) : null}
       {column.image ? (
         <Mark
           image={String(row[column.image.field] ?? "")}
@@ -219,7 +276,7 @@ function Dressed({
         {content}
       </button>
     );
-  return column.image || person || dot ? (
+  return column.image || column.icon || person || dot ? (
     <span className="dsui-record-dressed">{content}</span>
   ) : (
     children
@@ -242,15 +299,24 @@ function Cell({
   const value = row[column.id];
   const tone = column.tone ? text(row[column.tone]) : "muted";
   if (column.format === "history") return <History value={value} />;
+  if (column.format === "split") return <SplitBar value={value} />;
   if (column.format === "bar")
     return <DurationBar value={value} tone={tone} longest={longest} />;
   if (column.format === "status")
-    return (
-      <span className="dsui-record-pill" data-tone={tone}>
-        <i aria-hidden="true" />
-        {text(value)}
-      </span>
-    );
+    return <StatusPill tone={tone} label={text(value)} />;
+  if (column.format === "duration") {
+    if (value && typeof value === "object" && "label" in value) {
+      const dur = value as {
+        since?: unknown;
+        active?: boolean;
+        label?: unknown;
+      };
+      if (dur.active !== false && dur.since)
+        return <LiveDuration startedAt={dur.since} active />;
+      return <span>{text(dur.label)}</span>;
+    }
+    return <span>{text(value)}</span>;
+  }
   // An empty stand-in leaves the cell blank, where a dash would say nothing.
   const missing =
     column.empty && !value ? String(row[column.empty] ?? "-") : undefined;
@@ -258,7 +324,7 @@ function Cell({
     missing !== undefined
       ? missing
       : column.format === "datetime"
-        ? shortStamp(String(value ?? ""), settings)
+        ? shortStamp(String(value ?? ""), settings, new Date(), column.seconds)
         : column.format === "time"
           ? timeOfDay(String(value ?? ""), settings)
           : text(value);
@@ -272,18 +338,30 @@ function Cell({
         ? String(detail)
         : "";
   const tags = column.tags ? row[column.tags.field] : undefined;
+  const tagItems = Array.isArray(tags) ? (tags as TagItem[]) : [];
   const main = column.mono ? <code>{shown}</code> : <span>{shown}</span>;
   if (!(second || column.tags)) return main;
+  if (!second && tagItems.length && (value === undefined || value === null)) {
+    return (
+      <Tags tags={tagItems} filter={column.tags?.filter} onPick={onPick} />
+    );
+  }
   return (
     <span className="dsui-record-two">
       {main}
-      {second ? <small>{second}</small> : null}
-      {Array.isArray(tags) && tags.length ? (
-        <Tags
-          tags={tags.map(String)}
-          filter={column.tags?.filter}
-          onPick={onPick}
-        />
+      {second ? (
+        <small
+          data-tone={
+            column.detail?.tone
+              ? String(row[column.detail.tone] ?? "")
+              : undefined
+          }
+        >
+          {second}
+        </small>
+      ) : null}
+      {tagItems.length ? (
+        <Tags tags={tagItems} filter={column.tags?.filter} onPick={onPick} />
       ) : null}
     </span>
   );
@@ -315,19 +393,28 @@ function IconAction({
           aria-label={`${spec.label} ${name}`}
           aria-busy={pending}
           data-state={failed ? "error" : undefined}
-          disabled={pending}
-          onClick={() =>
-            spec.dialog
-              ? onDialog(spec)
-              : run({
-                  id: `action:${spec.label}:${name}`,
-                  label: spec.label,
-                  confirmation: spec.confirmation,
-                  values: row,
-                  destructive: spec.variant === "danger",
-                  perform: () => performRowAction(client, spec, row, onDone),
-                })
-          }
+          disabled={pending || isRowActionDisabled(row, spec.disabledWhen)}
+          onClick={() => {
+            if (spec.copy) {
+              copyText(
+                String(row[spec.copy.field] ?? ""),
+                spec.copy.label ?? spec.label,
+              );
+              return;
+            }
+            if (spec.dialog) {
+              onDialog(spec);
+              return;
+            }
+            run({
+              id: `action:${spec.label}:${name}`,
+              label: spec.label,
+              confirmation: spec.confirmation,
+              values: row,
+              destructive: spec.variant === "danger",
+              perform: () => performRowAction(client, spec, row, onDone),
+            });
+          }}
         >
           <WorkbenchIcon name={spec.icon ?? "play"} size={15} />
         </button>
@@ -361,18 +448,27 @@ function RowMenu({
         row={row}
         actions={actions}
         disabled={pending}
-        onRun={(spec) =>
-          spec.dialog
-            ? onDialog(spec)
-            : run({
-                id: `action:${spec.label}:${name}`,
-                label: spec.label,
-                confirmation: spec.confirmation,
-                values: row,
-                destructive: spec.variant === "danger",
-                perform: () => performRowAction(client, spec, row, onDone),
-              })
-        }
+        onRun={(spec) => {
+          if (spec.copy) {
+            copyText(
+              String(row[spec.copy.field] ?? ""),
+              spec.copy.label ?? spec.label,
+            );
+            return;
+          }
+          if (spec.dialog) {
+            onDialog(spec);
+            return;
+          }
+          run({
+            id: `action:${spec.label}:${name}`,
+            label: spec.label,
+            confirmation: spec.confirmation,
+            values: row,
+            destructive: spec.variant === "danger",
+            perform: () => performRowAction(client, spec, row, onDone),
+          });
+        }}
       />
       {dialog}
     </>
@@ -507,13 +603,20 @@ export function RecordTable({
           ["--dsui-record-columns" as string]: tracks.join(" "),
         }}
       >
-        <div className="dsui-records-head">
-          {rowStatus ? <span /> : null}
-          {columns.map((column) => (
-            <span key={column.id}>{heading(column)}</span>
-          ))}
-          {actionSlots ? <span /> : null}
-        </div>
+        {columns.some((column) => column.label) ? (
+          <div className="dsui-records-head">
+            {rowStatus ? <span /> : null}
+            {columns.map((column) => (
+              <span
+                key={column.id}
+                data-dot={column.dot || column.icon ? "" : undefined}
+              >
+                {heading(column)}
+              </span>
+            ))}
+            {actionSlots ? <span /> : null}
+          </div>
+        ) : null}
         {rows.map((row, index) => {
           const name = text(row[columns[named]?.id ?? ""]);
           const href = rowLink ? rowHref(rowLink, row) : null;

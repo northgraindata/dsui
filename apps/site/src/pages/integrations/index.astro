@@ -1,0 +1,274 @@
+---
+import { getCollection } from "astro:content";
+import Footer from "@/components/footer.astro";
+import StackPicker from "@/components/integrations/stack-picker.astro";
+import SiteNav from "@/components/site-nav.astro";
+import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
+import Base from "@/layouts/Base.astro";
+import { docsBaseUrl } from "@/lib/docs-url";
+import { integrationRequestUrl } from "@/lib/integration-request";
+import { categories } from "@/lib/integration-schema";
+
+const integrations = (await getCollection("integrations")).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const paged = new Set(
+  (await getCollection("integrationPages")).map(({ id }) => id),
+);
+const hrefFor = (id: string, docs: string) =>
+  paged.has(id) ? `/integrations/${id}/` : `${docsBaseUrl}${docs}`;
+const partners = integrations.flatMap(({ id, data }) =>
+  data.tier === "partner" ? [{ id, data }] : [],
+);
+const usedCategories = Object.entries(categories).filter(([key]) =>
+  integrations.some(({ data }) => data.category === key),
+);
+const tierLabel = { partner: "Partner", community: "Community" } as const;
+
+const title = "DSUI Integrations: Airflow, dbt, Snowflake, PostgreSQL and more";
+const description =
+  "Connect Airflow, dbt, Snowflake, PostgreSQL, DuckDB and the rest of your data stack to one open-source workspace.";
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "DSUI integrations",
+  itemListElement: integrations.map(({ id, data }, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name: data.name,
+    url: new URL(
+      paged.has(id) ? `/integrations/${id}/` : `/docs${data.docs}`,
+      Astro.site,
+    ).href,
+  })),
+};
+---
+
+<Base title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  <main class="min-h-screen bg-canvas text-foreground">
+    <SiteNav />
+
+    <section id="stack" class="hero">
+      <div
+        class="pointer-events-none absolute inset-x-0 top-0 h-dvh overflow-hidden"
+        style="-webkit-mask-image: var(--ds-mask-hero); mask-image: var(--ds-mask-hero);"
+      >
+        <ShaderBackground class="pointer-events-none absolute inset-0 size-full" />
+      </div>
+      <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="mx-auto max-w-3xl text-center">
+          <h1 class="text-balance text-4xl font-semibold tracking-tighter sm:text-6xl">
+            One workspace for your whole data stack.
+          </h1>
+          <p class="mx-auto mt-5 max-w-xl text-pretty text-sm leading-6 text-copy sm:text-base sm:leading-7">
+            Pick the tools you run and see them side by side in DSUI.
+          </p>
+        </div>
+
+        <div class="mt-10">
+          <StackPicker integrations={integrations.filter(({ data }) => data.picker)} />
+        </div>
+
+        <div class="mx-auto mt-10 flex max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
+          <a class="hero-action action action-primary" href="https://dsui.northgraindata.com/demo">
+            Explore live demo <span class="hero-action-icon ml-2 text-brand-softest" aria-hidden="true">→</span>
+          </a>
+          <a class="hero-action hero-action--external action action-secondary" href={`${docsBaseUrl}/getting-started/quickstart`}>
+            Get started <span class="hero-action-icon ml-2 text-brand-muted" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section id="directory" class="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28" data-directory>
+      <h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">All integrations</h2>
+
+      <div class="controls">
+        <div class="filters" role="group" aria-label="Filter by category">
+          <button type="button" class="filter" data-filter="all" aria-pressed="true">All</button>
+          {usedCategories.map(([key, label]) => (
+            <button type="button" class="filter" data-filter={key} aria-pressed="false">{label}</button>
+          ))}
+        </div>
+        <input type="search" class="search" placeholder="Search integrations" aria-label="Search integrations" data-search />
+      </div>
+
+      <ul class="grid-cards">
+        {integrations.map(({ id, data }) => (
+          <li class:list={["card", `card-${data.tier}`]} data-card data-category={data.category} data-text={[data.name, data.tagline, ...data.features].join(" ").toLowerCase()}>
+            <a href={hrefFor(id, data.docs)}>
+              <div class="shot">
+                <img src={`/assets/integrations/${id}-card.webp`} alt="" width="960" height="545" loading="lazy" />
+              </div>
+              <div class="body">
+                <div class="logo"><img src={data.logo} alt="" width="28" height="28" /></div>
+                <div class="name">
+                  <h3>{data.name}</h3>
+                  {data.tier !== "official" && <span class:list={["tier", `tier-${data.tier}`]}>{tierLabel[data.tier]}</span>}
+                  <span class="category">{categories[data.category]}</span>
+                </div>
+                <p class="tagline">{data.tagline}</p>
+                <ul class="features">
+                  {data.features.map((feature) => <li>{feature}</li>)}
+                </ul>
+                <span class="more">{paged.has(id) ? "Explore" : "Set up"} {data.name} <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <div class="empty" data-empty hidden>
+        <p>No integration matches that search.</p>
+        <a href={integrationRequestUrl} target="_blank" rel="noreferrer">Request it on GitHub ↗</a>
+      </div>
+      <p class="sr-only" role="status" aria-live="polite" data-result-status></p>
+    </section>
+
+    {partners.length > 0 && (
+      <section id="partners" class="mx-auto max-w-6xl px-4 pb-20 sm:px-6 sm:pb-28">
+        <div class="split">
+          <div>
+            <p class="font-mono text-[11px] tracking-[0.16em] text-brand-muted">PARTNERS</p>
+            <h2 class="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">Built with the teams behind the tools.</h2>
+            <p class="mt-4 max-w-md text-pretty text-sm leading-6 text-copy sm:text-base sm:leading-7">
+              Partner integrations are developed together with the people who make the tool.
+            </p>
+          </div>
+          <ul class="partner-list">
+            {partners.map(({ data }) => (
+              <li>
+                <img src={data.logo} alt="" width="44" height="44" />
+                <div>
+                  <strong>{data.name}</strong>
+                  <span>with {data.partner.name}</span>
+                </div>
+                <a href={data.partner.url}>About {data.name} <span aria-hidden="true">↗</span></a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )}
+
+    <section id="build" class="mx-auto max-w-6xl px-4 pb-24 sm:px-6 sm:pb-32">
+      <div class="build">
+        <h2 class="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">Your tool isn't here yet?</h2>
+        <p class="mx-auto mt-4 max-w-xl text-pretty text-sm leading-6 text-copy sm:text-base sm:leading-7">
+          Build it with the same Adapter SDK that DSUI's own integrations use, or tell us what you run.
+        </p>
+        <div class="mx-auto mt-8 flex max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
+          <a class="hero-action hero-action--external action action-primary" href={`${docsBaseUrl}/adapter-sdk/overview`}>
+            Build an adapter <span class="hero-action-icon ml-2 text-brand-softest" aria-hidden="true">↗</span>
+          </a>
+          <a class="hero-action hero-action--external action action-secondary" href={integrationRequestUrl} target="_blank" rel="noreferrer">
+            Request an integration <span class="hero-action-icon ml-2 text-brand-muted" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <Footer />
+  </main>
+</Base>
+
+<style>
+  .hero { position: relative; overflow: hidden; padding-top: 140px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 4px; }
+  .filter { min-height: 36px; padding: 0 13px; border-radius: 8px; font-size: 13px; color: var(--ds-color-copy-subtle); cursor: pointer; }
+  .filter[aria-pressed="true"] { color: var(--ds-color-foreground); background: color-mix(in srgb, var(--ds-color-brand-strong) 24%, var(--ds-color-surface)); }
+  .search { width: 260px; max-width: 100%; height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); background: color-mix(in srgb, var(--ds-color-surface) 60%, transparent); font-size: 13px; }
+  .filter:focus-visible, .search:focus-visible, .card a:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+
+  .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; margin-top: 28px; }
+  .card { min-width: 0; }
+  .card[hidden] { display: none; }
+  .card a { display: flex; height: 100%; flex-direction: column; overflow: hidden; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 13%, transparent); background: color-mix(in srgb, var(--ds-color-surface) 48%, var(--ds-color-canvas)); transition: border-color 180ms ease, box-shadow 180ms ease; }
+  .card-partner a { border-color: var(--ds-violet-400); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ds-violet-400) 55%, transparent), 0 10px 32px color-mix(in srgb, var(--ds-violet-500) 20%, transparent); }
+  .shot { aspect-ratio: 960 / 346; overflow: hidden; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 11%, transparent); }
+  .shot { position: relative; }
+  .shot::after { content: ""; position: absolute; inset: 68% 0 0; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--ds-color-surface) 48%, var(--ds-color-canvas)) 94%); }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left top; }
+  .body { position: relative; display: flex; flex: 1; flex-direction: column; padding: 38px 22px 20px; }
+  .logo { position: absolute; z-index: 1; top: -28px; left: 22px; display: grid; width: 54px; height: 54px; place-items: center; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 22%, transparent); background: var(--ds-color-surface); box-shadow: var(--ds-shadow-integration); }
+  .logo img { width: 28px; height: 28px; object-fit: contain; }
+  .category { margin-left: auto; flex: none; padding: 3px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 18%, transparent); font-size: 11px; color: var(--ds-color-copy-subtle); }
+  .name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .name h3 { font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
+  .tier { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .tier-partner { color: var(--ds-violet-200); background: color-mix(in srgb, var(--ds-violet-500) 22%, transparent); border: 1px solid color-mix(in srgb, var(--ds-violet-400) 45%, transparent); }
+  .tier-community { color: var(--ds-teal-200); background: color-mix(in srgb, var(--ds-teal-200) 12%, transparent); border: 1px solid color-mix(in srgb, var(--ds-teal-200) 35%, transparent); }
+  .tagline { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--ds-color-copy); }
+  .features { display: grid; gap: 7px; margin-top: 16px; font-size: 12.5px; line-height: 1.5; color: var(--ds-color-copy-subtle); }
+  .features li { position: relative; padding-left: 16px; }
+  .features li::before { content: ""; position: absolute; top: .55em; left: 1px; width: 5px; height: 5px; border-radius: 2px; background: var(--ds-color-brand); }
+  .more { margin-top: auto; padding-top: 20px; font-size: 12.5px; font-weight: 600; color: var(--ds-color-brand-muted); }
+
+  .empty { margin-top: 28px; padding: 40px 20px; border: 1px dashed color-mix(in srgb, var(--ds-color-brand-muted) 24%, transparent); border-radius: 14px; text-align: center; font-size: 14px; color: var(--ds-color-copy); }
+  .empty button { margin-top: 10px; font-weight: 600; color: var(--ds-color-brand-muted); cursor: pointer; }
+
+  .split { display: grid; gap: 32px; align-items: center; padding: 40px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ds-violet-400) 24%, transparent); background: radial-gradient(80% 140% at 100% 0%, color-mix(in srgb, var(--ds-violet-500) 17%, transparent), transparent 70%), color-mix(in srgb, var(--ds-color-surface) 45%, var(--ds-color-canvas)); }
+  .partner-list { display: grid; gap: 12px; min-width: 0; }
+  .partner-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 18px; border-radius: 12px; border: 1px solid var(--ds-violet-400); background: var(--ds-color-canvas); }
+  .partner-list img { width: 44px; height: 44px; object-fit: contain; }
+  .partner-list div { display: grid; margin-right: auto; }
+  .partner-list span { font-size: 12.5px; color: var(--ds-color-copy-subtle); }
+  .partner-list a { font-size: 12.5px; font-weight: 600; color: var(--ds-color-brand-muted); }
+
+  .build { padding: 56px 24px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); background: radial-gradient(70% 120% at 50% 130%, rgb(var(--ds-shader-rgb) / 26%), transparent 70%); text-align: center; }
+
+  @media (min-width: 900px) { .split { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 640px) {
+    .hero { padding-top: 116px; }
+    .search { width: 100%; }
+    .split { padding: 24px; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card a:hover { border-color: color-mix(in srgb, var(--ds-color-brand) 70%, transparent); box-shadow: var(--ds-shadow-integration-featured); }
+    .card-partner a:hover { border-color: var(--ds-violet-200); box-shadow: 0 0 0 1px var(--ds-violet-400), 0 16px 44px color-mix(in srgb, var(--ds-violet-500) 34%, transparent); }
+    .filter:hover { color: var(--ds-color-foreground); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card a { transition: none; }
+  }
+</style>
+
+<script>
+  const directory = document.querySelector<HTMLElement>("[data-directory]");
+  const search = directory?.querySelector<HTMLInputElement>("[data-search]");
+  if (directory && search) {
+    const cards = [...directory.querySelectorAll<HTMLElement>("[data-card]")];
+    const filters = [...directory.querySelectorAll<HTMLButtonElement>("[data-filter]")];
+    const empty = directory.querySelector<HTMLElement>("[data-empty]");
+    const status = directory.querySelector<HTMLElement>("[data-result-status]");
+    let category = "all";
+
+    const apply = () => {
+      const query = search.value.trim().toLowerCase();
+      let shown = 0;
+      for (const card of cards) {
+        const match =
+          (category === "all" || card.dataset.category === category) &&
+          (card.dataset.text ?? "").includes(query);
+        card.hidden = !match;
+        if (match) shown += 1;
+      }
+      if (empty) empty.hidden = shown > 0;
+      if (status) status.textContent = `${shown} shown`;
+    };
+
+    for (const filter of filters) {
+      filter.addEventListener("click", () => {
+        category = filter.dataset.filter ?? "all";
+        for (const other of filters) {
+          other.setAttribute("aria-pressed", String(other === filter));
+        }
+        apply();
+      });
+    }
+    search.addEventListener("input", apply);
+  }
+</script>

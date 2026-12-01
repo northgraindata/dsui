@@ -10,9 +10,10 @@ Package: `@northgraindata/dsui-adapter-dbt`. This is currently a private workspa
 
 ## Capabilities
 
-- Browse models, sources, tests and model lineage.
-- Inspect manifests, catalogs, run results and other artifacts.
-- Execute local commands or trigger and cancel dbt Cloud runs.
+- Browse the catalog, tests and lineage, and select resources as dbt does.
+- Read the project's documentation, share a link to it or export it as one HTML file.
+- Follow runs, see how old each artifact is and download it.
+- Run, retry and repeat local commands, or trigger, rerun and cancel dbt Cloud runs.
 
 ## Configure
 

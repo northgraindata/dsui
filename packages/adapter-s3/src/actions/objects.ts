@@ -5,7 +5,13 @@ import {
 } from "@northgraindata/dsui-adapter-sdk";
 import { activityStore } from "../activity.js";
 import type { S3Context } from "../context.js";
-import { objectDetails, objects } from "../resources/s3.js";
+import {
+  bucketInfo,
+  bucketSettings,
+  bucketUploads,
+  objectDetails,
+  objects,
+} from "../resources/s3.js";
 import { objectsDeleted, objectUploaded } from "../signals.js";
 
 type Ctx = S3Context & ActionRuntimeContext;
@@ -24,7 +30,7 @@ export const deleteObjects = defineAction({
   run: async ({ bucket, keys, prefix }, ctx: Ctx) => {
     await ctx.client.deleteObjects({ bucket, keys }, ctx.signal);
     ctx.emit(objectsDeleted, { bucket, keys, deletedCount: keys.length });
-    record(ctx, "Deleted", bucket, keys.join(", "));
+    record(ctx, "Delete", bucket, keys.join(", "));
     ctx.invalidate(objects, { bucket, prefix: prefix ?? "" });
     ctx.invalidate(objectDetails);
     return { deleted: keys.length };
@@ -64,7 +70,7 @@ export const uploadObject = defineAction({
       contentType: input.contentType,
       sizeBytes: base64Size(input.base64),
     });
-    record(ctx, "Uploaded", input.bucket, input.key);
+    record(ctx, "Upload", input.bucket, input.key);
     ctx.invalidate(objects);
     return { key: input.key };
   },
@@ -86,7 +92,7 @@ export const createFolder = defineAction({
       base64: "",
       contentType: "application/x-directory",
     });
-    record(ctx, "Created folder", input.bucket, key);
+    record(ctx, "Create folder", input.bucket, key);
     ctx.invalidate(objects);
     return { key };
   },
@@ -102,7 +108,7 @@ export const copyObject = defineAction({
     await ctx.client.copy(input);
     record(
       ctx,
-      input.move ? "Moved" : "Copied",
+      input.move ? "Move" : "Copy",
       input.destinationBucket,
       input.destinationKey,
     );
@@ -118,7 +124,7 @@ export const presignGet = defineAction({
   }),
   run: async (input, ctx: Ctx) => {
     const link = await ctx.client.presignGet(input, ctx.signal);
-    record(ctx, "Generated presigned URL", input.bucket, input.key);
+    record(ctx, "Share link", input.bucket, input.key);
     return link;
   },
 });
@@ -130,4 +136,19 @@ export const downloadFolderZip = defineAction({
     prefix: z.string().min(1),
   }),
   run: (input, ctx: Ctx) => ctx.client.downloadFolderZip(input, ctx.signal),
+});
+
+export const abortMultipartUpload = defineAction({
+  id: "s3-abort-upload",
+  input: objectInput.extend({ uploadId: z.string().min(1) }),
+  run: async (input, ctx: Ctx) => {
+    if (!ctx.client.abortMultipartUpload)
+      throw new Error("Multipart abort is not supported by this S3 client");
+    await ctx.client.abortMultipartUpload(input, ctx.signal);
+    record(ctx, "Delete", input.bucket, input.key);
+    ctx.invalidate(bucketInfo, { bucket: input.bucket });
+    ctx.invalidate(bucketSettings, { bucket: input.bucket });
+    ctx.invalidate(bucketUploads, { bucket: input.bucket });
+    return { aborted: input.uploadId };
+  },
 });

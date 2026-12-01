@@ -48,3 +48,48 @@ export function usePageCounts(
   }, [serviceId, navigation]);
   return counts;
 }
+
+/**
+ * The sidebar without the pages this connection does not have. A page that
+ * depends on the connection appears once its resource answers true.
+ */
+export function useShownPages(
+  serviceId: string,
+  navigation: AdapterNavigation | undefined,
+): AdapterNavigation | undefined {
+  const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    setShown(new Set());
+    const asked = (navigation ?? [])
+      .flatMap((group) => group.items)
+      .flatMap((item) => (item.shownWhen ? [item.shownWhen] : []));
+    if (!asked.length) return;
+    let active = true;
+    void Promise.allSettled(
+      asked.map((resource) => executeResource(serviceId, resource, {})),
+    ).then((results) => {
+      if (active)
+        setShown(
+          new Set(
+            asked.filter((_, at) => {
+              const result = results[at];
+              return (
+                result?.status === "fulfilled" && result.value.data === true
+              );
+            }),
+          ),
+        );
+    });
+    return () => {
+      active = false;
+    };
+  }, [serviceId, navigation]);
+  return navigation
+    ?.map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) => !item.shownWhen || shown.has(item.shownWhen),
+      ),
+    }))
+    .filter((group) => group.items.length);
+}

@@ -13,6 +13,7 @@ import {
   elapsedLabel,
   parseQueryResult,
   type QueryResultView,
+  queryCsv,
 } from "./query-editor/query-result";
 import { SqlEditor, type SqlEditorHandle } from "./query-editor/sql-editor";
 import { actionId } from "./row-action";
@@ -268,7 +269,7 @@ const message = (cause: unknown) =>
   cause instanceof Error ? cause.message : "Query failed";
 
 /** The statement a reader left, kept for their return to the page. */
-function useStatement(key: string, start: string) {
+function useStatement(key: string, start: string, preferStart: boolean) {
   const read = () => {
     try {
       return window.sessionStorage.getItem(key) ?? undefined;
@@ -276,7 +277,9 @@ function useStatement(key: string, start: string) {
       return undefined;
     }
   };
-  const [sql, setSql] = useState(() => read() ?? start);
+  const [sql, setSql] = useState(() =>
+    preferStart ? start : (read() ?? start),
+  );
   return [
     sql,
     (next: string) => {
@@ -298,10 +301,15 @@ function Workbench({
   props: SqlWorkbenchProps;
 }) {
   const schema = useData<WorkbenchSchema>(client, props.schema);
+  const analyzeAvailable = useData<{ available: boolean }>(
+    client,
+    props.analyze?.available,
+  );
   const runId = actionId(props.run);
   const [sql, setSql] = useStatement(
     `dsui:sql:${runId}`,
     props.initialSql ?? "",
+    props.preferInitialSql ?? false,
   );
   const [outcome, setOutcome] = useState<Outcome>();
   const [running, setRunning] = useState(false);
@@ -338,6 +346,27 @@ function Workbench({
   const download = async (statement: string, format: string) => {
     if (!props.download) return;
     try {
+      if (!props.download.action) {
+        if (!outcome || !("result" in outcome)) return;
+        const content =
+          format.toUpperCase() === "CSV"
+            ? queryCsv(outcome.result)
+            : JSON.stringify(outcome.result.rows, null, 2);
+        const url = URL.createObjectURL(
+          new Blob([content], {
+            type:
+              format.toUpperCase() === "CSV"
+                ? "text/csv;charset=utf-8"
+                : "application/json",
+          }),
+        );
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `query.${format.toLowerCase()}`;
+        link.click();
+        URL.revokeObjectURL(url);
+        return;
+      }
       const response = await client.executeAction({
         actionId: actionId(props.download.action),
         input: { sql: statement, format },
@@ -382,6 +411,71 @@ function Workbench({
             Run
             <kbd>⌘↵</kbd>
           </Button>
+          {props.explain ? (
+            <Button
+              variant="ghost"
+              size="small"
+              disabled={running || !sql.trim()}
+              onClick={async () => {
+                setRunning(true);
+                setOutcome(undefined);
+                try {
+                  const response = await client.executeAction({
+                    actionId: actionId(props.explain),
+                    input: { sql },
+                  });
+                  if (response.status !== "success")
+                    throw new Error(response.message ?? "Explain failed");
+                  setOutcome({ sql, result: parseQueryResult(response.data) });
+                } catch (cause) {
+                  setOutcome({ error: message(cause) });
+                } finally {
+                  setRunning(false);
+                }
+              }}
+            >
+              <WorkbenchIcon name="bolt" size={13} />
+              Explain
+            </Button>
+          ) : null}
+          {props.analyze &&
+          (!props.analyze.available || analyzeAvailable.data?.available) ? (
+            <Button
+              variant="ghost"
+              size="small"
+              disabled={
+                running ||
+                !/^\s*(select|with|from)\b/i.test(sql) ||
+                /\b(insert|update|delete|create|drop|alter|copy|attach|detach)\b/i.test(
+                  sql,
+                )
+              }
+              title="Runs the statement on the server and measures it"
+              onClick={async () => {
+                if (!props.analyze) return;
+                setRunning(true);
+                setOutcome(undefined);
+                try {
+                  const response = await client.executeAction({
+                    actionId: actionId(props.analyze.action),
+                    input: { sql },
+                  });
+                  if (response.status !== "success")
+                    throw new Error(
+                      response.message ?? "Explain analyze failed",
+                    );
+                  setOutcome({ sql, result: parseQueryResult(response.data) });
+                } catch (cause) {
+                  setOutcome({ error: message(cause) });
+                } finally {
+                  setRunning(false);
+                }
+              }}
+            >
+              <WorkbenchIcon name="clock" size={13} />
+              Explain analyze
+            </Button>
+          ) : null}
           <span className="dsui-toolbar-grow" />
           {props.handOver ? (
             <Button

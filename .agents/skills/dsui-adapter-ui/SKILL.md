@@ -1,6 +1,8 @@
 ---
 name: dsui-adapter-ui
 description: Use when adding or changing the UI of a DSUI adapter page or a shared UI component - composing pages, choosing or creating components, styling, spacing and responsive layout.
+metadata:
+  internal: true
 ---
 
 # Build adapter UI
@@ -14,7 +16,7 @@ Get the maintainer's answer at steps 2 and 4 before you go on.
 2. **Plan pages by question.** For each page, say what a person comes to find out or do. Drop pages that answer nothing. Propose the pages and the sidebar groups (R39).
 3. **Prototype in the gallery.** Use data that looks real and is sized like a large company: hundreds of records, long names, many tags, every state, failures and none (R30 to R36). Mark invented data as invented.
 4. **Show it.** Put the prototype beside the current pages with the Old and New switch (`apps/gallery/src/shell/embedded.tsx`). Report which values the API cannot give and which need extra requests. Change it with the maintainer until they accept the look.
-5. **Build it for real.** Move what is reusable into shared components, make the adapter fetch what the design shows, and page every list that grows.
+5. **Build it for real.** Read [Build an approved prototype for real](porting-a-prototype.md) first and follow it page by page.
 6. **Verify.** Test against the real tool where you can, and say so where you could not.
 
 The look to match is the [reference design](../../../agents/rules/ui-conventions.md#reference-design).
@@ -70,7 +72,8 @@ When you bring an existing page up to them, follow the [page review](../../../ag
 ## Check data states
 
 Fixtures are generated from resource output types, so a new page appears in the gallery without extra work.
-Add `packages/adapter-<id>/fixtures/fixtures.ts` entries only for:
+Generated data is enough for layout checks, but not for comparing a page with its design: see [porting a prototype](porting-a-prototype.md).
+Otherwise add `packages/adapter-<id>/fixtures/fixtures.ts` entries for:
 
 - route params that a resource input schema validates,
 - query strings a page needs,

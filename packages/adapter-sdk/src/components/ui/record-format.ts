@@ -76,6 +76,10 @@ export function timeOfDay(value: string, settings: Settings) {
 
 const two = (value: number) => String(value).padStart(2, "0");
 
+/** `00:05:26`, or `0.4s` where the clock would read as nothing. */
+export const exactDuration = (ms: number) =>
+  ms < 1000 ? `${(ms / 1000).toFixed(1)}s` : clockDuration(ms);
+
 export function clockDuration(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || !Number.isFinite(ms)) return "-";
   const total = Math.round(ms / 1000);

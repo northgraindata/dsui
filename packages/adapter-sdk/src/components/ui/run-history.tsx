@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useDisplayPreferences } from "./preferences";
 import { clockDuration, shortStamp } from "./record-format";
 
-interface HistoryRun {
+export interface HistoryRun {
   label: string;
   tone: string;
   startedAt: string;
@@ -12,7 +12,7 @@ interface HistoryRun {
 const isRun = (value: unknown): value is HistoryRun =>
   typeof value === "object" && value !== null && "tone" in value;
 
-/** Recent runs, oldest first; each mark answers on hover. */
+/** Recent runs or results, oldest first; each mark answers on hover. */
 export function History({ value }: { value: unknown }) {
   const settings = useDisplayPreferences();
   const runs = Array.isArray(value) ? value.filter(isRun) : [];

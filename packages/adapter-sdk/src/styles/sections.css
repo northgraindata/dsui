@@ -241,3 +241,19 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* A link must read as one: without this it looks like a line of text. */
+.dsui-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-link);
+  font-size: 12.5px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.dsui-link:hover {
+  text-decoration: underline;
+}

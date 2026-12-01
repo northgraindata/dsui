@@ -61,7 +61,7 @@ test("long-running queries degrade the service and link to live activity", async
     context({ sessions: sessions({ long_running: 3 }) }),
   );
   const check = byId(report).get("long-running-queries");
-  expect(check).toMatchObject({ ok: false, href: "/activity" });
+  expect(check).toMatchObject({ ok: false, href: "/queries" });
   expect(check?.detail).toContain("3 running");
   expect(report.status).toBe("warning");
   expect(report.score).toBe(85);

@@ -164,15 +164,22 @@ test("table preview supplies the row array consumed by the shared Table", async 
   ).toEqual(rows);
 });
 
-test("navigation only exposes overview, data, query and activity pages", () => {
+test("navigation exposes the 14 prototype pages", () => {
   const adapter = createClickHouseAdapter(() => fakeClient());
   expect(adapter.pages.map((page) => page.path)).toEqual([
     "/",
-    "/data",
-    "/data/:database",
-    "/data/:database/:table",
-    "/query",
-    "/query/:database",
-    "/activity",
+    "/queries",
+    "/queries/patterns/:hash",
+    "/queries/:id",
+    "/catalog",
+    "/catalog/:database/:table",
+    "/operations",
+    "/operations/mutations/:id",
+    "/sql",
+    "/cluster",
+    "/cluster/replicas/:table",
+    "/storage",
+    "/access",
+    "/settings",
   ]);
 });

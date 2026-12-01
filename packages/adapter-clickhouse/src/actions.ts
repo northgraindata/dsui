@@ -115,4 +115,103 @@ export const tableCommand = defineAction({
     return { status: "completed", operation: input.operation };
   },
 });
-export const actions = [runQuery, cancelQuery, createDatabase, tableCommand];
+
+export const explainQuery = defineAction({
+  id: "explain-query",
+  input: z.object({
+    sql: z.string().trim().min(1).max(100_000),
+    database: z.string().min(1).optional(),
+  }),
+  run: async ({ sql, database }, ctx: Context) => {
+    const statement = sql.trim().replace(/;\s*$/, "");
+    return ctx.client.execute(`EXPLAIN ${statement}`, {
+      database,
+      signal: ctx.signal,
+    });
+  },
+});
+
+export const analyzeQuery = defineAction({
+  id: "analyze-query",
+  input: z.object({
+    sql: z.string().trim().min(1).max(100_000),
+    database: z.string().min(1).optional(),
+  }),
+  run: async ({ sql, database }, ctx: Context) => {
+    const statement = sql.trim().replace(/;\s*$/, "");
+    validateSql(statement);
+    return ctx.client.execute(`EXPLAIN PIPELINE ${statement}`, {
+      database,
+      signal: ctx.signal,
+    });
+  },
+});
+
+export const summarizeTable = defineAction({
+  id: "summarize-table",
+  input: tableInput,
+  run: async ({ database, table }, ctx: Context) => {
+    const cols = await ctx.client.execute(
+      `SELECT name FROM system.columns WHERE database = '${database.replaceAll("'", "\\'")}' AND table = '${table.replaceAll("'", "\\'")}' ORDER BY position`,
+      { signal: ctx.signal },
+    );
+    const target = qualified(database, table);
+    const rows = await Promise.all(
+      cols.rows.slice(0, 30).map(async (col) => {
+        const name = String(col.name ?? "");
+        const qCol = quoteIdentifier(name);
+        const res = await ctx.client
+          .execute(
+            `SELECT toString(min(${qCol})) AS min_v, toString(max(${qCol})) AS max_v, toString(uniq(${qCol})) AS uniq_v, toString(countIf(isNull(${qCol}))) AS null_v, toString(count()) AS total_v FROM ${target}`,
+            { database, signal: ctx.signal },
+          )
+          .catch(() => null);
+        const r = res?.rows[0];
+        const total = Number(r?.total_v ?? 0);
+        const nulls = Number(r?.null_v ?? 0);
+        return {
+          column_name: name,
+          min: String(r?.min_v ?? "—"),
+          max: String(r?.max_v ?? "—"),
+          approx_unique: String(r?.uniq_v ?? "0"),
+          null_percentage: total > 0 ? ((nulls / total) * 100).toFixed(2) : "0",
+        };
+      }),
+    );
+    return {
+      columns: [
+        "column_name",
+        "min",
+        "max",
+        "approx_unique",
+        "null_percentage",
+      ],
+      rows,
+    };
+  },
+});
+
+export const killMutation = defineAction({
+  id: "kill-mutation",
+  input: z.object({ id: z.string().min(1) }),
+  run: async ({ id }, ctx: Context) => {
+    if (ctx.config.readOnly)
+      throw new Error("This connection is configured read-only.");
+    await ctx.client.execute(
+      `KILL MUTATION WHERE mutation_id = '${id.replaceAll("'", "\\'")}'`,
+      { signal: ctx.signal },
+    );
+    return { id };
+  },
+});
+
+export const actions = [
+  runQuery,
+  explainQuery,
+  analyzeQuery,
+  cancelQuery,
+  createDatabase,
+  tableCommand,
+  summarizeTable,
+  killMutation,
+];

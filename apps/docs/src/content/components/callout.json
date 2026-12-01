@@ -1,0 +1,20 @@
+{
+  "name": "Callout",
+  "description": "What went wrong, said once and in full above the details, with the way to the record that says more.",
+  "props": {
+    "tone": {
+      "description": "`unavailable` for a failure, `warning` or `info` for less",
+      "default": "\"unavailable\""
+    },
+    "title": {
+      "description": "The short statement of what happened"
+    },
+    "message": {
+      "description": "The tool's own message, kept with its line breaks"
+    },
+    "link": {
+      "description": "A button to the record that says more; hidden while its path is empty"
+    }
+  },
+  "example": "Collection({\n  source: testTrouble(),\n  content: Callout({\n    tone: { field: \"tone\" },\n    title: { field: \"title\" },\n    message: { field: \"message\" },\n    link: { label: \"Open run\", path: { field: \"run\" } },\n  }),\n})"
+}

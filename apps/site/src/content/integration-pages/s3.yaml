@@ -1,0 +1,53 @@
+seoTitle: "S3 and MinIO browser, self-hosted | DSUI"
+description: "Browse AWS S3, MinIO and S3-compatible buckets, preview text and images, upload files and share presigned links from a self-hosted web UI."
+heading: "A web UI for S3 and MinIO."
+intro: "Browse buckets, preview objects and move files around, in the same workspace as the pipelines that produce them."
+shots:
+  - { label: "Preview", alt: "Preview of an image stored in a bucket in DSUI" }
+  - { label: "Buckets", alt: "List of S3 buckets in DSUI" }
+  - { label: "Files", alt: "Files in a bucket folder in DSUI" }
+capabilities:
+  - { title: "Buckets", text: "Versioning, encryption, policy, object count and size for each bucket." }
+  - { title: "Browse and preview", text: "Metadata, tags, storage class and versions, with previews of text and images." }
+  - { title: "Change", text: "Upload, create folders, copy, move and delete objects." }
+  - { title: "Share and download", text: "Presigned links valid from 60 seconds to 7 days, and folders as a ZIP file." }
+  - { title: "Activity", text: "Review the actions DSUI ran against the store." }
+connect:
+  intro: "One connection method. Leave the endpoint out for AWS S3."
+  methods:
+    - { name: "AWS S3", text: "A region, an access key ID and a secret access key." }
+    - { name: "MinIO and compatible stores", text: "Add the endpoint and turn on path-style addressing for MinIO." }
+  config: |
+    adapters:
+      s3:
+        source: git
+        repository: "git+https://github.com/northgraindata/dsui"
+        path: packages/adapter-s3
+
+    services:
+      - id: files
+        adapter: s3
+        name: Data lake
+        connection:
+          region: eu-west-1
+          accessKeyId: ${AWS_ACCESS_KEY_ID}
+          secretAccessKey: ${AWS_SECRET_ACCESS_KEY}
+fit:
+  tool: "the AWS console or your storage admin tool"
+  dsui:
+    - "Finding, previewing and sharing files"
+    - "Using AWS S3 and MinIO the same way"
+    - "Checking pipeline output next to the pipeline"
+  native:
+    - "Managing users, keys and IAM"
+    - "Editing bucket policies and lifecycle rules"
+    - "Running the storage server itself"
+together:
+  - { slug: duckdb, text: "Open a DuckDB database stored in a bucket and browse the files beside it." }
+  - { slug: airflow, text: "Check what a task wrote while you read its log." }
+  - { slug: dbt, text: "Keep exported dbt artifacts and the project they describe close together." }
+faq:
+  - { question: "Does it work with MinIO?", answer: "Yes. Set the MinIO endpoint and turn on path-style addressing." }
+  - { question: "Is DSUI a storage server?", answer: "No. It is a web UI for storage you already run, either AWS S3 or a store that speaks the S3 API." }
+  - { question: "Why do download links fail inside Docker?", answer: "If the endpoint is only reachable from DSUI, set publicEndpoint to the address your browser uses. DSUI signs links against it." }
+  - { question: "Which files can I preview?", answer: "Text and images." }

@@ -1,0 +1,80 @@
+---
+import type { CollectionEntry } from "astro:content";
+import AnimatedBeam from "@/components/ui/animated-beam.astro";
+import type { PluginGroup } from "@/lib/plugin-schema";
+
+interface Props {
+  groups: {
+    id: PluginGroup;
+    name: string;
+    items: CollectionEntry<"plugins">[];
+  }[];
+}
+
+const { groups } = Astro.props;
+---
+
+<nav class="constellation" aria-label="Plugins by job" data-beam-root>
+  <AnimatedBeam />
+  {groups.map((group) => (
+    <div class:list={["cluster", `cluster-${group.id}`]} data-beam-from>
+      <p>{group.name}</p>
+      <ul>
+        {group.items.map(({ id, data }) => (
+          <li>
+            <a href={`/product/${id}/`}>
+              <img src={data.icon} alt="" width="44" height="44" />
+              <span>{data.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+  <div class="hub" aria-hidden="true">
+    <div class="core" data-beam-to>
+      <img src="/branding/logo-icon.svg" alt="" width="56" height="56" />
+      <span>DSUI</span>
+    </div>
+  </div>
+</nav>
+
+<style>
+  .constellation { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 260px minmax(0, 1fr); grid-template-areas: "monitor hub ai" "respond hub platform"; gap: 20px 0; }
+  .cluster { position: relative; z-index: 1; min-width: 0; padding: 14px 14px 12px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); background: color-mix(in srgb, var(--ds-color-canvas) 80%, transparent); backdrop-filter: blur(12px); }
+  .cluster-monitor { grid-area: monitor; }
+  .cluster-respond { grid-area: respond; }
+  .cluster-ai { grid-area: ai; }
+  .cluster-platform { grid-area: platform; }
+  .cluster > p { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ds-color-brand-muted); }
+  .cluster ul { display: grid; height: calc(100% - 16px); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; margin-top: 8px; }
+  .cluster a { display: grid; justify-items: center; gap: 8px; padding: 8px 4px; border-radius: 10px; text-align: center; font-size: 12px; line-height: 1.35; color: var(--ds-color-copy); transition: background-color 160ms ease, color 160ms ease; }
+  .cluster img { width: 44px; height: 44px; object-fit: contain; transition: transform 220ms cubic-bezier(.23,1,.32,1); }
+  .cluster a:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 1px; }
+
+  /* Brighter than elsewhere: these lines sit on the shader. */
+  .constellation :global(.animated-beam-track) { stroke-opacity: .7; stroke-width: 1.25; stroke-dasharray: 2 5; }
+  .constellation :global(.animated-beam-flow) { stroke-width: 2.5; }
+
+  .hub { grid-area: hub; display: grid; place-items: center; }
+  .core { position: relative; z-index: 1; display: grid; width: 132px; height: 132px; place-content: center; justify-items: center; gap: 10px; border-radius: 30px; border: 1px solid color-mix(in srgb, var(--ds-color-brand) 70%, transparent); background: var(--ds-color-canvas); box-shadow: 0 0 0 12px color-mix(in srgb, var(--ds-color-brand) 8%, transparent), 0 0 70px color-mix(in srgb, var(--ds-color-brand) 55%, transparent); font-size: 14px; font-weight: 600; }
+  .core img { width: 56px; height: 56px; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cluster a:hover { color: var(--ds-color-foreground); background: color-mix(in srgb, var(--ds-color-brand) 14%, transparent); }
+    .cluster a:hover img { transform: translateY(-3px); }
+  }
+  /* The beams are drawn from 1024px; below that the clusters simply stack. */
+  @media (max-width: 1023px) {
+    .constellation { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "monitor monitor" "respond respond" "ai ai" "platform platform"; gap: 12px; }
+    .hub { display: none; }
+  }
+  /* On a phone it would only repeat the list that starts right below. */
+  @media (max-width: 640px) {
+    .constellation { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cluster a, .cluster img { transition: none; }
+    .cluster a:hover img { transform: none; }
+  }
+</style>

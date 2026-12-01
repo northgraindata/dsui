@@ -1,0 +1,16 @@
+{
+  "name": "Snowflake",
+  "category": "databases",
+  "tier": "official",
+  "order": 3,
+  "tagline": "Query data, control warehouses and follow what they cost.",
+  "features": [
+    "SQL editor with a catalog explorer",
+    "Suspend, resume and resize warehouses",
+    "Credits, storage and slow queries"
+  ],
+  "logo": "/assets/logos/snowflake.svg",
+  "docs": "/integrations/snowflake",
+  "source": "https://github.com/northgraindata/dsui/tree/main/packages/adapter-snowflake",
+  "picker": true
+}

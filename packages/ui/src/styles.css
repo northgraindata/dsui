@@ -43,6 +43,7 @@
   --color-text-info: #8fd7ff;
   --color-info: #35a8e6;
   --color-queued: #9fb0cc;
+  --color-skipped: #f08ad8;
   --color-state-awaiting-input: #fff06a;
   --color-state-queued: #9fb0cc;
   --color-state-restarting: #8b8cff;
@@ -565,4 +566,13 @@
   padding: 8px;
   color: var(--color-text-subtle);
   font-size: 11px;
+}
+
+/*
+ * Code is read character by character: `!=` must not turn into `≠`. A `font`
+ * shorthand on any class resets ligatures, so this rule has to outrank
+ * classes; the id that never matches gives it that weight.
+ */
+:is(code, pre, kbd, samp):not(#no-ligatures) {
+  font-variant-ligatures: none;
 }

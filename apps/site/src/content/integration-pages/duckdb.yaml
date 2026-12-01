@@ -1,0 +1,53 @@
+seoTitle: "Self-hosted web UI for DuckDB | DSUI"
+description: "Open DuckDB files, cloud-stored databases or a DuckDB server in your browser. Browse the catalog, run SQL and manage extensions, self-hosted."
+heading: "A self-hosted web UI for DuckDB."
+intro: "Run DSUI where your data is and use DuckDB from the browser: a file on the server, a database in cloud storage, or a remote DuckDB server."
+shots:
+  - { label: "SQL", alt: "DuckDB query result with column profiles in DSUI" }
+  - { label: "Catalog", alt: "DuckDB catalog with tables and row counts in DSUI" }
+  - { label: "Extensions", alt: "DuckDB extensions and their state in DSUI" }
+capabilities:
+  - { title: "Catalog", text: "Databases, schemas, tables, views, sequences, indexes, macros, functions and types." }
+  - { title: "SQL editor", text: "Run and cancel queries, and go back to them in the query history." }
+  - { title: "Extensions", text: "Install, load, unload and reload DuckDB extensions." }
+  - { title: "Settings and secrets", text: "Set and reset settings, and create and drop secrets." }
+  - { title: "Changes", text: "Attach databases, create and drop schemas, tables, views and indexes, and import data." }
+connect:
+  intro: "Paths are on the machine that runs DSUI. In Docker, mount the directory into the container first."
+  methods:
+    - { name: "Memory or file", text: "An empty in-memory database or a .duckdb file on the server." }
+    - { name: "Cloud storage", text: "S3 and compatible stores, Google Cloud Storage, Cloudflare R2 or Azure Blob Storage." }
+    - { name: "DuckDB server", text: "A remote instance over Quack. This connection has no read-only option." }
+  config: |
+    adapters:
+      duckdb:
+        source: git
+        repository: "git+https://github.com/northgraindata/dsui"
+        path: packages/adapter-duckdb
+
+    services:
+      - id: warehouse
+        adapter: duckdb
+        name: Analytics warehouse
+        connection:
+          method: file
+          path: /data/warehouse.duckdb
+fit:
+  tool: "the DuckDB CLI or local UI"
+  dsui:
+    - "Reaching a database that lives on a server from a browser"
+    - "Keeping DuckDB beside your pipelines and dashboards"
+    - "Connecting to databases in cloud storage"
+  native:
+    - "Working alone on a file on your own laptop"
+    - "Scripting and automation in the shell"
+    - "A file that another process keeps open"
+together:
+  - { slug: s3, text: "Browse the bucket while DuckDB opens a database stored in it." }
+  - { slug: shaper, text: "Shaper builds SQL dashboards on DuckDB. Keep them beside the database you explore." }
+  - { slug: dbt, text: "Read the models and tests of a project while you query its output." }
+faq:
+  - { question: "How is this different from DuckDB's own UI?", answer: "DSUI is a workspace that runs as a server and holds your other data tools too. It can open files on that server, databases in cloud storage and a DuckDB server." }
+  - { question: "Can two processes use the same database file?", answer: "No. DuckDB lets one process hold a file at a time. If another process has it open, DSUI reports that the file is locked." }
+  - { question: "Can I open a database read-only?", answer: "Yes, for every method except a DuckDB server over Quack. With its default authorization, anyone with the token can change data." }
+  - { question: "Can it run in Docker?", answer: "Yes. Mount the directory with your database into the container and point the service at the path inside it." }

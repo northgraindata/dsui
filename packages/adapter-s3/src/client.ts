@@ -1,5 +1,6 @@
 import {
   type _Object,
+  AbortMultipartUploadCommand,
   S3Client as AwsS3Client,
   CopyObjectCommand,
   DeleteObjectCommand,
@@ -300,7 +301,25 @@ export function createS3Client(config: S3Config): S3Client {
           typeof uploads === "string" ? -1 : (uploads.Uploads?.length ?? 0),
         multipartPartial:
           typeof uploads !== "string" && Boolean(uploads.IsTruncated),
+        uploads:
+          typeof uploads === "string"
+            ? []
+            : (uploads.Uploads ?? []).map((u) => ({
+                id: u.UploadId ?? "",
+                key: u.Key ?? "",
+                started: iso(u.Initiated),
+              })),
       };
+    },
+    abortMultipartUpload: async ({ bucket, key, uploadId }, signal) => {
+      await client.send(
+        new AbortMultipartUploadCommand({
+          Bucket: bucket,
+          Key: key,
+          UploadId: uploadId,
+        }),
+        { abortSignal: signal },
+      );
     },
     preview: async ({ bucket, key }) => {
       const head = await client.send(

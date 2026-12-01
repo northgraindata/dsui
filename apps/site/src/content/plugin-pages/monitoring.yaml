@@ -1,0 +1,42 @@
+seoTitle: "Host monitoring for your DSUI server | DSUI"
+description: "CPU load, memory, disk space and DSUI's own process on one page. An open-source plugin that watches the environment DSUI runs in."
+heading: "See what the DSUI server is doing."
+intro: "Host monitoring watches the environment DSUI runs in, so you can tell a slow tool from a struggling server."
+preview:
+  kind: meters
+  title: "Host resources"
+  rows:
+    - { label: "CPU load", value: "1.4", percent: 35 }
+    - { label: "System memory", value: "9.8 of 16 GiB", percent: 61 }
+    - { label: "DSUI memory", value: "620 MiB", percent: 12 }
+    - { label: "Disk /data", value: "71%", percent: 71 }
+flow:
+  inputs: ["CPU, memory and disk of the host", "The DSUI process", "Operations run by integrations"]
+  action: "Samples in the background and keeps seven days of history"
+  outputs: ["Live metric cards", "History charts and volume capacity", "A timeline of samples and operations"]
+capabilities:
+  - { title: "Metric cards", text: "CPU load, system memory, the busiest disk path and DSUI memory." }
+  - { title: "History", text: "Charts keep filling while the page is closed." }
+  - { title: "Disk capacity", text: "Watch the paths you care about, such as the DSUI data directory." }
+  - { title: "Incident history", text: "Recent samples and integration operations on one timeline." }
+notes:
+  - { title: "It watches DSUI's host only", text: "It does not collect metrics from your remote services." }
+  - { title: "Containers can differ", text: "Numbers describe what the DSUI process can observe, which may not match the machine underneath." }
+  - { title: "Load is not utilization", text: "CPU load counts work that is running or waiting. It is not a percentage." }
+setup:
+  intro: "It ships with the official Docker image and the npm package. List the paths to watch."
+  config: |
+    plugins:
+      monitoring:
+        package: "@northgraindata/dsui-plugin-monitoring"
+        config:
+          paths:
+            - path: /data
+              mount: /data
+worksWith:
+  - { slug: health, text: "Health covers your connected services; this covers the server DSUI runs on." }
+  - { slug: ai-agent, text: "Ask about your connected services while you check the server." }
+faq:
+  - { question: "Can it monitor my database server?", answer: "No. It observes the environment that runs DSUI." }
+  - { question: "How long is history kept?", answer: "Resource samples expire after seven days." }
+  - { question: "Are queries or credentials recorded?", answer: "No. Diagnostics leave out SQL, connection settings, inputs, results, error messages and credentials." }

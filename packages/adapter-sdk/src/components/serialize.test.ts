@@ -2,9 +2,11 @@ import { expect, test } from "bun:test";
 import { z } from "zod";
 import { defineAction } from "../action";
 import { defineResource } from "../resource";
+import { Button } from "./primitives/button";
 import { Form } from "./primitives/form";
 import { PageHeader } from "./primitives/page-header";
 import { Stack } from "./primitives/stack";
+import { Table } from "./primitives/table";
 import { serializeNodes, UnserializablePageError } from "./serialize";
 
 const archive = defineAction({ id: "archive", run: () => ({}) });
@@ -75,4 +77,23 @@ test("native buttons turn an action id into a reference", () => {
     props: { label: "Run", action: "archive" },
   });
   expect(node?.props.action).toEqual({ actionId: "archive" });
+});
+
+test("nested component dialogs keep their serialized form action", () => {
+  const table = Table({
+    title: "Items",
+    titleAction: Button({
+      label: "Add",
+      dialog: {
+        title: "Add",
+        content: Form({ schema: z.object({}), onSubmit: archive }),
+      },
+    }),
+  });
+  const action = table.props.props?.titleAction as {
+    props: { props: { dialog: { content: { props: { action: unknown } }[] } } };
+  };
+  expect(action.props.props.dialog.content[0]?.props.action).toEqual({
+    actionId: "archive",
+  });
 });

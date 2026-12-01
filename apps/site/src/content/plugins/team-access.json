@@ -1,0 +1,16 @@
+{
+  "name": "Team access",
+  "group": "platform",
+  "plan": "cloud",
+  "order": 11,
+  "tagline": "Give each team the services it works with.",
+  "features": [
+    "Roles from owner to viewer",
+    "Access by team",
+    "Email and password sign-in"
+  ],
+  "icon": "/assets/team-access-icon.webp",
+  "link": {
+    "kind": "pricing"
+  }
+}

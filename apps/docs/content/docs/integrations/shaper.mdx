@@ -4,8 +4,7 @@ description: Connect DSUI to a Shaper server to view and edit dashboards, watch 
 contentType: reference
 ---
 
-The Shaper adapter talks to a Shaper server with an API key.
-It has a single connection method, `api`.
+The Shaper adapter talks to a Shaper server with an API key. It has a single connection method, `api`.
 
 ## Add a Shaper service
 
@@ -30,27 +29,21 @@ services:
       publicUrl: https://shaper.example.com
 ```
 
-Use the Compose service name when DSUI and Shaper run in the same Compose project.
-`localhost` points back to the DSUI container, not Shaper.
+Use the Compose service name when DSUI and Shaper run in the same Compose project. `localhost` points back to the DSUI container, not Shaper.
 
 ## How dashboards are drawn
 
-DSUI draws dashboards with Shaper's own embed script, so every chart and filter Shaper has works as it does in Shaper.
-The reader's browser therefore has to reach Shaper:
+DSUI draws dashboards with Shaper's own embed script, so every chart and filter Shaper has works as it does in Shaper. The reader's browser therefore has to reach Shaper:
 
 - If only DSUI's server can reach `baseUrl`, set `publicUrl` to the address the browser uses.
 - When DSUI is served over HTTPS, that address must use HTTPS too.
-- If you limit Shaper's `--cors-domains`, add `null` to the list.
-  The embed runs in an isolated frame, which browsers identify by that origin.
+- If you limit Shaper's `--cors-domains`, add `null` to the list. The embed runs in an isolated frame, which browsers identify by that origin.
 
-The frame has no access to the DSUI page or to your DSUI session.
-It receives only a short-lived token that reads the one dashboard it shows.
-The API key stays on the DSUI server.
+The frame has no access to the DSUI page or to your DSUI session. It receives only a short-lived token that reads the one dashboard it shows. The API key stays on the DSUI server.
 
 ## API key permissions
 
-Create the key in Shaper under API keys.
-The adapter works with a partial key and reports the missing permission when a feature needs it.
+Create the key in Shaper under API keys. The adapter works with a partial key and reports the missing permission when a feature needs it.
 
 | Permission | Used for |
 | --- | --- |
@@ -72,8 +65,7 @@ The adapter works with a partial key and reports the missing permission when a f
 - Run single SQL statements beside the schema, download the result, and save it as a dashboard
 - AI agents can read a dashboard's values with `dashboard-summary` and run read-only queries with `sql-preview`, which only accepts allowlisted statements
 
-The adapter polls tasks every minute and emits `shaper.task-failed` and `shaper.task-succeeded` signals when a task's last run changes.
-The first poll only records history, so existing runs are not announced.
+The adapter polls tasks every minute and emits `shaper.task-failed` and `shaper.task-succeeded` signals when a task's last run changes. The first poll only records history, so existing runs are not announced.
 
 ## Done in Shaper
 
@@ -81,13 +73,11 @@ Shaper does not let an API key do the following, so DSUI links to Shaper or leav
 
 - Changing a dashboard between private, public, and password-protected
 - Running a task on demand
-- Renaming, deleting, or moving a folder, and creating an empty one.
-  A folder stays after its last dashboard moves out.
+- Renaming, deleting, or moving a folder, and creating an empty one. A folder stays after its last dashboard moves out.
 - Users, invitations, and API keys
 
 ## Limits
 
-- SQL results arrive as text from `/api/sql`, without column types, and the page shows at most 5000 rows.
-  Shaper refuses statements that change data there.
+- SQL results arrive as text from `/api/sql`, without column types, and the page shows at most 5000 rows. Shaper refuses statements that change data there.
 - A downloaded SQL result can be at most 16 MB.
 - Shaper keeps only the latest run of each task, without its error, so there is no run history.

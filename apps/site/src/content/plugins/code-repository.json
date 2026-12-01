@@ -1,0 +1,17 @@
+{
+  "name": "Code repositories",
+  "group": "platform",
+  "plan": "open-source",
+  "order": 13,
+  "tagline": "See the code behind a service next to the service.",
+  "features": [
+    "GitHub, GitLab or a local folder",
+    "Branch and folder for each connection",
+    "Read only"
+  ],
+  "icon": "/assets/code-repositories-icon.webp",
+  "link": {
+    "kind": "docs",
+    "href": "/guides/plugins"
+  }
+}

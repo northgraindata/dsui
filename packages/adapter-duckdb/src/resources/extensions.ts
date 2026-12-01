@@ -9,6 +9,7 @@ import { descriptions, provenance } from "./extension-model.js";
 export {
   extensionCatalog,
   extensionDetails,
+  extensionPageItems,
   extensions,
 } from "./extension-state.js";
 

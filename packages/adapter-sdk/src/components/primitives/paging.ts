@@ -7,7 +7,14 @@ export interface ServerFilter {
    * Leave empty when the source returns this filter's choices in the page's
    * `choices`.
    */
-  options: readonly { label: string; value: string; tone?: string }[];
+  options: readonly {
+    label: string;
+    value: string;
+    tone?: string;
+    icon?: string;
+  }[];
+  /** The mark for choices supplied by the source, such as databases. */
+  fallbackIcon?: string;
   /**
    * Shows the options as segments, with the page's `counts` beside them. The
    * `label` is the first segment, which chooses nothing.
@@ -23,6 +30,8 @@ export interface ServerPagination {
   /** Adds a search box whose text is sent as `search`. */
   search?: string;
   filters?: readonly ServerFilter[];
+  /** Puts the segments on their own line, above the search and the menus. */
+  stacked?: boolean;
   /**
    * Filters chosen when the list opens, by `param`, such as from the page's
    * query when a link asks for the failed runs.

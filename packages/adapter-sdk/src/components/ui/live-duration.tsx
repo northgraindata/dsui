@@ -1,7 +1,7 @@
 import NumberFlow from "@number-flow/react";
 import { useEffect, useState } from "react";
 
-const TICK_MS = 50;
+const TICK_MS = 1_000;
 
 export function LiveDuration({
   startedAt,
@@ -20,10 +20,12 @@ export function LiveDuration({
     return () => window.clearInterval(timer);
   }, [canTick]);
 
-  const elapsedSeconds = canTick ? Math.max(0, (now - start) / 1000) : 0;
+  const elapsedSeconds = canTick
+    ? Math.max(0, Math.floor((now - start) / 1000))
+    : 0;
   const minutes = Math.floor(elapsedSeconds / 60);
   const seconds = elapsedSeconds % 60;
-  const label = `${minutes} minutes ${seconds.toFixed(2)} seconds`;
+  const label = `${minutes} minutes ${seconds} seconds`;
 
   return (
     <span
@@ -31,14 +33,15 @@ export function LiveDuration({
       role="timer"
       aria-label={label}
       title={label}
+      style={{ fontVariantNumeric: "tabular-nums" }}
     >
       <NumberFlow
         value={minutes}
         format={{ minimumIntegerDigits: 2, useGrouping: false }}
         animated={canTick}
-        transformTiming={{ duration: 80, easing: "linear" }}
-        spinTiming={{ duration: 80, easing: "linear" }}
-        opacityTiming={{ duration: 60, easing: "linear" }}
+        transformTiming={{ duration: 150, easing: "ease-out" }}
+        spinTiming={{ duration: 150, easing: "ease-out" }}
+        opacityTiming={{ duration: 100, easing: "ease-out" }}
         willChange
       />
       <span aria-hidden="true">:</span>
@@ -46,14 +49,13 @@ export function LiveDuration({
         value={seconds}
         format={{
           minimumIntegerDigits: 2,
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
+          maximumFractionDigits: 0,
           useGrouping: false,
         }}
         animated={canTick}
-        transformTiming={{ duration: 80, easing: "linear" }}
-        spinTiming={{ duration: 80, easing: "linear" }}
-        opacityTiming={{ duration: 60, easing: "linear" }}
+        transformTiming={{ duration: 150, easing: "ease-out" }}
+        spinTiming={{ duration: 150, easing: "ease-out" }}
+        opacityTiming={{ duration: 100, easing: "ease-out" }}
         willChange
       />
     </span>

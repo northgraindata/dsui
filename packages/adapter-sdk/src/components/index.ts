@@ -8,6 +8,8 @@ export type { BadgeNode, BadgeProps, BadgeTone } from "./primitives/badge";
 export { Badge } from "./primitives/badge";
 export type { ButtonNode, ButtonProps } from "./primitives/button";
 export { Button } from "./primitives/button";
+export type { CalloutNode, CalloutProps } from "./primitives/callout";
+export { Callout } from "./primitives/callout";
 export type {
   CapacityCard,
   CapacityCardsData,
@@ -53,12 +55,24 @@ export type {
   ColumnsProps,
 } from "./primitives/columns";
 export { Columns } from "./primitives/columns";
+export {
+  ColumnsPanel,
+  type ColumnsPanelProps,
+} from "./primitives/columns-panel";
+export type { CommandBarNode, CommandBarProps } from "./primitives/command-bar";
+export { CommandBar } from "./primitives/command-bar";
+export { DataPreview, type DataPreviewProps } from "./primitives/data-preview";
+export {
+  ExpandableList,
+  type ExpandableListProps,
+} from "./primitives/expandable-list";
 export type {
   FailureCard,
   FailureCardsData,
   FailureCardsProps,
 } from "./primitives/failure-cards";
 export { FailureCards } from "./primitives/failure-cards";
+export { FileImport, type FileImportProps } from "./primitives/file-import";
 export type {
   FlexAlign,
   FlexDirection,
@@ -165,6 +179,11 @@ export type {
 export { SqlWorkbench } from "./primitives/sql-workbench";
 export type { LayoutGap, StackNode, StackProps } from "./primitives/stack";
 export { Stack } from "./primitives/stack";
+export {
+  type StatTile,
+  StatTiles,
+  type StatTilesProps,
+} from "./primitives/stat-tiles";
 export type {
   SummaryData,
   SummaryItem,
@@ -188,6 +207,11 @@ export { Tabs } from "./primitives/tabs";
 export { Target, type TargetProps } from "./primitives/target";
 export type { TextInputNode, TextInputProps } from "./primitives/text-input";
 export { TextInput } from "./primitives/text-input";
+export {
+  UsageBreakdown,
+  type UsageBreakdownData,
+  type UsageBreakdownProps,
+} from "./primitives/usage-breakdown";
 export type { ValueFormat, ValueNode, ValueProps } from "./primitives/value";
 export { Value } from "./primitives/value";
 export {

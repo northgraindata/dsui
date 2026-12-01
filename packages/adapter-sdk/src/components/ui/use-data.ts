@@ -23,7 +23,7 @@ export function useData<T>(
       if (active)
         setError(cause instanceof Error ? cause.message : "Could not load");
     };
-    if (source.refresh?.kind === "poll" && client.watchResource) {
+    if (client.watchResource) {
       const stop = client.watchResource(source, receive, fail);
       return () => {
         active = false;

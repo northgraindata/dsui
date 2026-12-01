@@ -5,8 +5,10 @@ import type {
 } from "../primitives/summary-list";
 import { type ComponentProps, componentProps } from "../runtime";
 import { WorkbenchIcon } from "./icons";
+import { LiveDuration } from "./live-duration";
 import { useDisplayPreferences } from "./preferences";
 import { shortStamp, timeOfDay } from "./record-format";
+import { StatusPill } from "./status-pill";
 import { useData } from "./use-data";
 
 function Meter({ item }: { item: SummaryItem }) {
@@ -50,19 +52,48 @@ function Row({
       onClick={() => item.path && client.navigate(item.path)}
     >
       {item.pill ? (
-        <span className="dsui-record-pill" data-tone={item.pill.tone}>
-          <i aria-hidden="true" />
-          {item.pill.label}
-        </span>
+        <StatusPill tone={item.pill.tone} label={item.pill.label} />
       ) : null}
       {item.initials ? (
         <span className="dsui-record-avatar" title={item.initials}>
           {item.initials.slice(0, 2)}
         </span>
       ) : null}
-      {item.mono ? <code>{item.title}</code> : <strong>{item.title}</strong>}
-      <small>{detail}</small>
-      {item.endAt ? (
+      {item.figure ? (
+        <span className="dsui-summary-identity">
+          {item.mono ? (
+            <code>{item.title}</code>
+          ) : (
+            <strong>{item.title}</strong>
+          )}
+          <small>{detail}</small>
+        </span>
+      ) : (
+        <>
+          {item.mono ? (
+            <code>{item.title}</code>
+          ) : (
+            <strong>{item.title}</strong>
+          )}
+          <small>{detail}</small>
+        </>
+      )}
+      {item.figure ? (
+        <span className="dsui-summary-figure">
+          <strong>{item.figure.text}</strong>
+          <i>
+            <b
+              style={{
+                width: `${Math.min(100, Math.max(0, item.figure.share * 100))}%`,
+              }}
+            />
+          </i>
+        </span>
+      ) : item.since ? (
+        <time dateTime={item.since}>
+          <LiveDuration startedAt={item.since} active />
+        </time>
+      ) : item.endAt ? (
         <time dateTime={item.endAt}>{timeOfDay(item.endAt, settings)}</time>
       ) : (
         <WorkbenchIcon name="chevron-right" size={14} />

@@ -1,0 +1,37 @@
+seoTitle: "Airflow and dbt alerts in Slack and Discord | DSUI"
+description: "Route signals from Airflow, dbt and your other data services to Slack and Discord, with rules per service, cooldowns and delivery history."
+heading: "Send each failure to the people who own it."
+intro: "Notifications routes signals from your connected services to Slack and Discord. Rules decide which service and which signal reaches which channel."
+preview:
+  kind: message
+  channel: "data-alerts"
+  title: "Error from Airflow"
+  fields:
+    - { label: "Service", value: "airflow" }
+    - { label: "Severity", value: "error" }
+    - { label: "Signal", value: "airflow.dag-failed" }
+    - { label: "Occurred", value: "09:41" }
+  action: "Open in DSUI"
+flow:
+  inputs: ["Signals from integrations and plugins", "Rules for services, signals and severity", "Your Slack and Discord webhooks"]
+  action: "Matches each signal against your rules and delivers it once per channel"
+  outputs: ["Messages with a link to DSUI", "Delivery history", "Retries when a channel is busy"]
+capabilities:
+  - { title: "Rules", text: "Pick services, signals and severities, and the channels they go to." }
+  - { title: "Less noise", text: "A cooldown holds back repeats of the same signal to the same channel." }
+  - { title: "Preview", text: "See what a rule would match before it sends anything." }
+  - { title: "History", text: "Follow every delivery and its attempts, filtered by status, service or channel." }
+  - { title: "Pause and mute", text: "Pause all rules or mute a service without deleting anything." }
+notes:
+  - { title: "Messages stay short", text: "They carry the service, severity, signal, time and a link. Signal payloads are never included." }
+  - { title: "No flood on day one", text: "After installation it starts from new events and skips old ones." }
+  - { title: "Uncertain sends are not repeated", text: "If delivery cannot be confirmed, a person decides whether to retry." }
+worksWith:
+  - { slug: health, text: "Outage and recovery signals can have their own channel." }
+  - { slug: incidents, text: "Incident signals reach the channels your rules pick." }
+  - { slug: data-monitors, text: "Hear about stale data where your team talks." }
+faq:
+  - { question: "Which destinations are supported?", answer: "Slack and Discord incoming webhooks." }
+  - { question: "Does a message include error details or query text?", answer: "No. It names the service, signal, severity and time, with a link back to DSUI." }
+  - { question: "Can different services go to different channels?", answer: "Yes. Rules select services and signals and name the channels for them." }
+  - { question: "Who can manage rules?", answer: "Owners and administrators." }

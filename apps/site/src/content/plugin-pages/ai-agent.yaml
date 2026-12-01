@@ -1,0 +1,47 @@
+seoTitle: "AI assistant for your data stack | DSUI"
+description: "Chat with your connected data services: explore schemas, check health and run actions your role allows, with your own model provider. Open source."
+heading: "Ask your stack a question."
+intro: "The AI assistant is a chat drawer in your workspace. It reads your connected services and, when you ask and your role allows it, runs their actions."
+preview:
+  kind: chat
+  title: "AI assistant"
+  messages:
+    - { from: you, text: "@warehouse which tables have an order_id column?" }
+    - { from: assistant, text: "I checked the catalog of the warehouse service. Three tables have that column: orders, order_lines and invoices." }
+    - { from: you, text: "Is the service healthy right now?" }
+    - { from: assistant, text: "Yes. The latest health check passed." }
+flow:
+  inputs: ["Your question, with mentions and files", "Resources and actions of your services", "Your model provider and key"]
+  action: "Calls DSUI's tools with your permissions"
+  outputs: ["Answers with links to tables and services", "Health checks and recorded events", "Actions you asked for"]
+capabilities:
+  - { title: "Explore", text: "List services, read their resources, check health and read recorded events." }
+  - { title: "Act", text: "Run declared actions when you ask and your role allows it." }
+  - { title: "Mentions and files", text: "Point it at a service with @, and attach screenshots, PDFs or text files." }
+  - { title: "Several chats", text: "Keep chats in tabs, reply to a part of an answer and rename them." }
+  - { title: "Your models", text: "OpenAI, Anthropic, AI Gateway or OpenRouter, with a model picker." }
+notes:
+  - { title: "Data goes to your provider", text: "Messages, tool results and attachments are sent to the model you configure. Redaction of sensitive fields cannot catch everything." }
+  - { title: "It does not watch in the background", text: "It answers when you ask. For investigations of incidents, see AI diagnostics." }
+  - { title: "You can make it read-only", text: "Turn off action execution so it can read but never run actions." }
+setup:
+  intro: "It is built from the repository when DSUI starts, and needs a key from your model provider."
+  config: |
+    plugins:
+      ai-agent:
+        source: git
+        repository: "git+https://github.com/northgraindata/dsui"
+        path: packages/plugin-ai-agent
+        config:
+          model:
+            provider: openai
+            id: gpt-6-sol
+            apiKey: "${DSUI_AGENT_API_KEY}"
+worksWith:
+  - { slug: ai-diagnostics, text: "Diagnostics investigates incidents; the assistant answers your questions." }
+  - { slug: mcp, text: "Use your stack from your own AI client instead." }
+  - { slug: team-access, text: "The assistant has the permissions of the person chatting." }
+faq:
+  - { question: "Which model providers can I use?", answer: "OpenAI, Anthropic, AI Gateway and OpenRouter." }
+  - { question: "Can it change anything without asking?", answer: "It runs actions when you ask for them and your role allows it. You can turn action execution off completely." }
+  - { question: "Does the browser receive my API key?", answer: "No. The browser only learns whether a key is configured." }

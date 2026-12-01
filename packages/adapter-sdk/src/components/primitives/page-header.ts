@@ -33,8 +33,11 @@ export interface HeaderFact {
   label: string;
   /** A time shown after the label, in the reader's own settings. */
   at?: string;
+  seconds?: boolean;
   tone?: string;
   icon?: string;
+  /** A path inside the adapter, which makes the fact a link. */
+  path?: string;
 }
 
 export interface PageHeaderNode {

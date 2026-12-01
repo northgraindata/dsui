@@ -1,0 +1,56 @@
+seoTitle: "Open-source web UI for Snowflake | DSUI"
+description: "Browse Snowflake, run SQL, suspend and resize warehouses, and follow credits and storage in an open-source, self-hosted web UI. Preview."
+heading: "An open-source web UI for Snowflake."
+intro: "Query data, control warehouses and follow what they cost, in the same workspace as your pipelines. The adapter is in preview."
+preview: true
+shots:
+  - { label: "Cost and usage", alt: "Snowflake compute credits in DSUI" }
+  - { label: "SQL", alt: "Snowflake query editor with a catalog explorer in DSUI" }
+  - { label: "Warehouses", alt: "Snowflake warehouses and their state in DSUI" }
+capabilities:
+  - { title: "Data explorer", text: "Databases, schemas and relations with preview, columns, details and DDL." }
+  - { title: "Query editor", text: "Write SQL beside a catalog explorer and pick the warehouse that runs it." }
+  - { title: "Activity", text: "Recent queries with a detail page, and cancel for statements that are running." }
+  - { title: "Warehouses", text: "Suspend and resume, resize, set auto suspend and read 24-hour load charts." }
+  - { title: "Cost and usage", text: "Credits per day and per warehouse, storage per database and the slowest queries of the week." }
+connect:
+  intro: "You need the account identifier, a database and a login name. Schema, warehouse and role are optional."
+  methods:
+    - { name: "Key pair (JWT)", text: "A private key file on the DSUI server." }
+    - { name: "Password", text: "A Snowflake password. Authenticator app MFA is not supported." }
+  config: |
+    adapters:
+      snowflake:
+        source: git
+        repository: "git+https://github.com/northgraindata/dsui"
+        path: packages/adapter-snowflake
+
+    services:
+      - id: snowflake
+        adapter: snowflake
+        name: Snowflake
+        connection:
+          method: password
+          account: your_account
+          database: ANALYTICS
+          username: your_username
+          password: ${SNOWFLAKE_PASSWORD}
+fit:
+  tool: "Snowsight"
+  dsui:
+    - "Running queries next to your pipelines and models"
+    - "Suspending, resuming and resizing warehouses"
+    - "Following credits and storage"
+  native:
+    - "Managing users, roles and grants"
+    - "Creating and configuring Snowflake objects through forms"
+    - "Anything this preview does not cover yet"
+together:
+  - { slug: dbt, text: "Read the models and tests that build your tables while you query them." }
+  - { slug: airflow, text: "See the DAG runs that load your warehouse next to its activity." }
+  - { slug: dagster, text: "Follow asset lineage into the tables you are querying." }
+faq:
+  - { question: "Is this a replacement for Snowsight?", answer: "No. It covers browsing, querying, warehouses, activity and cost. The adapter is in preview." }
+  - { question: "Can I make the connection read-only?", answer: "readOnly limits the editor to reading statements and disables query cancel and warehouse changes. It does not replace a restricted Snowflake role." }
+  - { question: "Which privileges does the cost page need?", answer: "It reads SNOWFLAKE.ACCOUNT_USAGE, which needs imported privileges on the SNOWFLAKE database. That data can lag by about three hours." }
+  - { question: "Which privileges do warehouse changes need?", answer: "OPERATE to suspend or resume a warehouse, and MODIFY to resize it or change auto suspend." }

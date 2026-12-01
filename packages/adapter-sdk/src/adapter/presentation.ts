@@ -40,12 +40,24 @@ const art = z.string().startsWith("data:image/");
 export const adapterNavigationSchema = z.array(
   z.object({
     group: z.string().trim().min(1).optional(),
+    switcher: z
+      .object({
+        resource: z.string().min(1),
+        pathPrefix: z.string().startsWith("/"),
+      })
+      .optional(),
     items: z
       .array(
         z.object({
           path: z.string().startsWith("/"),
           label: z.string().trim().min(1),
           art: art.optional(),
+          /**
+           * A resource without input that returns whether this connection has
+           * the page, such as one only a hosted service offers. The page is
+           * listed once it answers true.
+           */
+          shownWhen: z.string().min(1).optional(),
           /**
            * A resource without input that returns a number, shown beside the
            * page while it is not zero. `alert` colors it as a problem.

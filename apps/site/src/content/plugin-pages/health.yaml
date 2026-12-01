@@ -1,0 +1,40 @@
+seoTitle: "Service health and uptime for your data stack | DSUI"
+description: "Scheduled health checks, uptime, outages and availability targets for the services in your data stack. An open-source DSUI plugin."
+heading: "Know when a service stops being healthy."
+intro: "Service health checks your connected services on a schedule, keeps the history and tells other plugins when something changes."
+preview:
+  kind: strips
+  title: "Service health"
+  rows:
+    - { label: "Warehouse", value: "99.98%" }
+    - { label: "Airflow", value: "99.41%", down: [23, 24] }
+    - { label: "Object storage", value: "100%" }
+    - { label: "dbt", value: "99.90%", down: [8] }
+flow:
+  inputs: ["Health checks from each integration", "Maintenance windows and silences", "Availability targets"]
+  action: "Checks services on a schedule and decides when an outage starts and ends"
+  outputs: ["Uptime and response times", "Outage history and error budgets", "Signals for other plugins"]
+capabilities:
+  - { title: "Overview", text: "The current state of every service, with response time and an hourly history strip." }
+  - { title: "Outages", text: "They start when a service stays unhealthy and end when it recovers." }
+  - { title: "Targets", text: "Set an availability target per service and see the error budget that is left." }
+  - { title: "Planned work", text: "Maintenance windows and silences keep planned work from raising signals." }
+  - { title: "Reliability report", text: "Compare the last 7 or 30 days with the period before, including mean time to recover." }
+notes:
+  - { title: "One bad check is not an outage", text: "A service changes state only after several results in a row agree." }
+  - { title: "Pages never probe your services", text: "A background scheduler is the only thing that runs checks." }
+  - { title: "It checks services, not data", text: "Each integration decides what healthy means. For stale or missing data, see Data monitors." }
+setup:
+  intro: "It ships with the official Docker image and the npm package."
+  config: |
+    plugins:
+      health:
+        package: "@northgraindata/dsui-plugin-health"
+worksWith:
+  - { slug: status-pages, text: "Status pages show uptime history from the recorded checks." }
+  - { slug: incidents, text: "Signals of one outage join one incident." }
+  - { slug: notifications, text: "Route outage signals to the channel that owns the service." }
+faq:
+  - { question: "Does opening the dashboard run a check?", answer: "No. Checks run only on the schedule, so many open tabs add no load to your services." }
+  - { question: "Does maintenance count as downtime?", answer: "No. Maintenance is left out of uptime. A silence stops signals, but that time still counts as downtime." }
+  - { question: "Does a slow check mark a service unhealthy?", answer: "No. Response time is recorded and never changes the reported status." }

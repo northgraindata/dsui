@@ -1,0 +1,53 @@
+seoTitle: "Dagster assets and runs in one workspace | DSUI"
+description: "Explore Dagster asset lineage, checks, jobs, runs, schedules and sensors in DSUI, next to dbt, your warehouse and the rest of your data stack."
+heading: "Dagster, next to the rest of your data stack."
+intro: "DSUI talks to your Dagster webserver or Dagster+ deployment. Follow assets and runs, then switch to the tools around them in the same workspace."
+shots:
+  - { label: "Lineage", alt: "Dagster asset lineage graph in DSUI" }
+  - { label: "Runs", alt: "List of Dagster runs in DSUI" }
+  - { label: "Assets", alt: "Dagster assets with their kinds and checks in DSUI" }
+capabilities:
+  - { title: "Asset lineage", text: "An interactive graph framed by asset group. Hover an asset to trace everything upstream and downstream." }
+  - { title: "Assets", text: "Status, checks, owners, materialization history and the jobs that build each asset." }
+  - { title: "Jobs", text: "Launch jobs and terminate active runs. Op jobs show their op graph." }
+  - { title: "Runs", text: "A step graph coloured by outcome, the assets a run materialized, and execution events." }
+  - { title: "Automation", text: "Start and stop schedules and sensors." }
+connect:
+  intro: "Give DSUI the address of the webserver. Authenticated connections need HTTPS, except on a loopback address."
+  methods:
+    - { name: "Open source", text: "A webserver without API authentication." }
+    - { name: "Behind Basic auth", text: "A self-hosted webserver behind a proxy that asks for a username and password." }
+    - { name: "Dagster+", text: "The deployment URL and a Dagster+ user token." }
+  config: |
+    adapters:
+      dagster:
+        source: git
+        repository: "git+https://github.com/northgraindata/dsui"
+        path: packages/adapter-dagster
+
+    services:
+      - id: dagster
+        adapter: dagster
+        name: Dagster
+        connection:
+          method: dagster
+          baseUrl: http://127.0.0.1:3006
+fit:
+  tool: "the Dagster UI"
+  dsui:
+    - "Checking assets and runs next to your other data tools"
+    - "Launching jobs and materializing assets with default settings"
+    - "Starting and stopping schedules and sensors"
+  native:
+    - "Runs that need run configuration"
+    - "Runs that need partitions"
+    - "Anything that is not listed on this page"
+together:
+  - { slug: dbt, text: "Assets from dagster-dbt are tagged in lineage, and the dbt project with its tests is one tab away." }
+  - { slug: snowflake, text: "Check the warehouse and query the tables behind your Snowflake assets." }
+  - { slug: postgresql, text: "Inspect the source tables your assets are built from." }
+faq:
+  - { question: "Does DSUI replace the Dagster UI?", answer: "No. DSUI connects to your Dagster webserver. Use the Dagster UI for runs that need configuration or partitions." }
+  - { question: "Does it work with Dagster+?", answer: "Yes. Use the deployment root URL and a Dagster+ user token." }
+  - { question: "Where do asset kinds and groups come from?", answer: "From your Dagster definitions. DSUI shows the kinds and groups you set there." }
+  - { question: "Can I launch a job with run configuration?", answer: "Not yet. Jobs and materializations launch with an empty run configuration." }

@@ -2,7 +2,11 @@ import { Buffer } from "node:buffer";
 import { z } from "@northgraindata/dsui-adapter-sdk";
 import type {
   DagsterAsset,
+  DagsterBackfill,
+  DagsterCodeLocation,
+  DagsterConcurrencyLimit,
   DagsterConfig,
+  DagsterDaemon,
   DagsterEvent,
   DagsterJob,
   DagsterMaterialization,
@@ -390,6 +394,14 @@ export interface DagsterClient {
     running: boolean,
     signal?: AbortSignal,
   ): Promise<void>;
+  listCodeLocations?(signal?: AbortSignal): Promise<DagsterCodeLocation[]>;
+  listDaemons?(signal?: AbortSignal): Promise<DagsterDaemon[]>;
+  listBackfills?(signal?: AbortSignal): Promise<DagsterBackfill[]>;
+  listConcurrencyLimits?(
+    signal?: AbortSignal,
+  ): Promise<DagsterConcurrencyLimit[]>;
+  reloadLocation?(name: string, signal?: AbortSignal): Promise<void>;
+  cancelBackfill?(id: string, signal?: AbortSignal): Promise<void>;
 }
 
 function createQuery(endpoint: URL, authHeaders: Record<string, string>) {
@@ -797,6 +809,231 @@ export function createDagsterClient(config: DagsterConfig): DagsterClient {
       }
       const data = await query(stopSensorQuery, { id: sensor.stateId }, signal);
       requireMutation(data.stopSensor, "StopSensorMutationResult");
+    },
+    listCodeLocations: async (signal) => {
+      const q = `{
+        workspaceOrError {
+          __typename
+          ... on Workspace {
+            locationEntries {
+              name
+              loadStatus
+              updatedTimestamp
+              locationOrLoadError {
+                __typename
+                ... on RepositoryLocation {
+                  repositories {
+                    jobs { name }
+                    schedules { name }
+                    sensors { name }
+                    assetGroups { assetKeys { path } }
+                  }
+                }
+                ... on PythonError { message }
+              }
+            }
+          }
+        }
+      }`;
+      const data = await query(q, undefined, signal);
+      const ws = z
+        .object({
+          locationEntries: z
+            .array(
+              z.object({
+                name: z.string(),
+                loadStatus: z.string(),
+                updatedTimestamp: z.number().nullable().optional(),
+                locationOrLoadError: z.object({
+                  __typename: z.string(),
+                  message: z.string().optional(),
+                  repositories: z
+                    .array(
+                      z.object({
+                        jobs: z.array(z.unknown()).optional(),
+                        schedules: z.array(z.unknown()).optional(),
+                        sensors: z.array(z.unknown()).optional(),
+                        assetGroups: z
+                          .array(
+                            z.object({
+                              assetKeys: z.array(z.unknown()).optional(),
+                            }),
+                          )
+                          .optional(),
+                      }),
+                    )
+                    .optional(),
+                }),
+              }),
+            )
+            .optional(),
+        })
+        .parse(data.workspaceOrError);
+      return (ws.locationEntries ?? []).map((entry) => {
+        const repos = entry.locationOrLoadError.repositories ?? [];
+        const assetCount = repos.reduce(
+          (sum, r) =>
+            sum +
+            (r.assetGroups ?? []).reduce(
+              (s, g) => s + (g.assetKeys?.length ?? 0),
+              0,
+            ),
+          0,
+        );
+        return {
+          name: entry.name,
+          loadStatus: entry.loadStatus,
+          updatedTimestamp: entry.updatedTimestamp ?? null,
+          error:
+            entry.locationOrLoadError.__typename === "PythonError"
+              ? (entry.locationOrLoadError.message ?? "Load error")
+              : null,
+          repositoryCount: repos.length,
+          assetCount,
+          jobCount: repos.reduce((s, r) => s + (r.jobs?.length ?? 0), 0),
+          scheduleCount: repos.reduce(
+            (s, r) => s + (r.schedules?.length ?? 0),
+            0,
+          ),
+          sensorCount: repos.reduce((s, r) => s + (r.sensors?.length ?? 0), 0),
+        };
+      });
+    },
+    listDaemons: async (signal) => {
+      const q = `{
+        instance {
+          daemonHealth {
+            allDaemonStatuses {
+              daemonType
+              healthy
+              lastHeartbeatTime
+            }
+          }
+        }
+      }`;
+      const data = await query(q, undefined, signal);
+      const parsed = z
+        .object({
+          daemonHealth: z
+            .object({
+              allDaemonStatuses: z.array(
+                z.object({
+                  daemonType: z.string(),
+                  healthy: z.boolean(),
+                  lastHeartbeatTime: z.number().nullable().optional(),
+                }),
+              ),
+            })
+            .optional(),
+        })
+        .parse(data.instance);
+      return (parsed.daemonHealth?.allDaemonStatuses ?? []).map((d) => ({
+        daemonType: d.daemonType,
+        healthy: d.healthy,
+        lastHeartbeatTime: d.lastHeartbeatTime ?? null,
+      }));
+    },
+    listBackfills: async (signal) => {
+      const q = `{
+        partitionBackfillsOrError(limit: 50) {
+          __typename
+          ... on PartitionBackfills {
+            results {
+              id
+              status
+              timestamp
+              numPartitions
+              numCancelable
+              assetSelection { path }
+            }
+          }
+        }
+      }`;
+      const data = await query(q, undefined, signal);
+      const parsed = z
+        .object({
+          results: z
+            .array(
+              z.object({
+                id: z.string(),
+                status: z.string(),
+                timestamp: z.number(),
+                numPartitions: z.number().nullable().optional(),
+                numCancelable: z.number().optional(),
+                assetSelection: z
+                  .array(z.object({ path: z.array(z.string()) }))
+                  .nullable()
+                  .optional(),
+              }),
+            )
+            .optional(),
+        })
+        .parse(data.partitionBackfillsOrError);
+      return (parsed.results ?? []).map((b) => ({
+        id: b.id,
+        status: b.status,
+        timestamp: b.timestamp,
+        numPartitions: b.numPartitions ?? null,
+        numCancelable: b.numCancelable ?? 0,
+        assetSelection: (b.assetSelection ?? []).map((a) => a.path.join("/")),
+      }));
+    },
+    listConcurrencyLimits: async (signal) => {
+      try {
+        const q = `{
+          instance {
+            concurrencyLimits {
+              concurrencyKey
+              slotCount
+              claimedSlots { runId }
+              pendingSteps { runId }
+            }
+          }
+        }`;
+        const data = await query(q, undefined, signal);
+        const parsed = z
+          .object({
+            concurrencyLimits: z
+              .array(
+                z.object({
+                  concurrencyKey: z.string(),
+                  slotCount: z.number(),
+                  claimedSlots: z.array(z.unknown()).optional(),
+                  pendingSteps: z.array(z.unknown()).optional(),
+                }),
+              )
+              .optional(),
+          })
+          .parse(data.instance);
+        return (parsed.concurrencyLimits ?? []).map((c) => ({
+          concurrencyKey: c.concurrencyKey,
+          slotCount: c.slotCount,
+          activeSlotCount: c.claimedSlots?.length ?? 0,
+          pendingStepCount: c.pendingSteps?.length ?? 0,
+        }));
+      } catch {
+        return [];
+      }
+    },
+    reloadLocation: async (name, signal) => {
+      const q = `mutation($name: String!) {
+        reloadRepositoryLocation(repositoryLocationName: $name) {
+          __typename
+          ... on PythonError { message }
+        }
+      }`;
+      const data = await query(q, { name }, signal);
+      requireMutation(data.reloadRepositoryLocation, "WorkspaceLocationEntry");
+    },
+    cancelBackfill: async (id, signal) => {
+      const q = `mutation($id: String!) {
+        cancelPartitionBackfill(backfillId: $id) {
+          __typename
+          ... on PythonError { message }
+        }
+      }`;
+      const data = await query(q, { id }, signal);
+      requireMutation(data.cancelPartitionBackfill, "CancelBackfillSuccess");
     },
   };
 }

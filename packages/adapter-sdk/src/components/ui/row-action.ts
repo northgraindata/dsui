@@ -1,5 +1,6 @@
 import type { TableRowAction, TableRowMenuAction } from "../primitives/table";
 import type { ComponentProps } from "../runtime";
+import { saveFile } from "./files";
 
 type Client = ComponentProps["client"];
 type Row = Record<string, unknown>;
@@ -85,6 +86,7 @@ export async function performRowAction(
       input,
     });
     if (result.status !== "success") return result.message ?? "Action failed";
+    if ("download" in spec && spec.download) saveFile(result.data);
     onSuccess?.();
     if (!spec.successLink) return undefined;
     const resultData =

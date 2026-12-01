@@ -1,0 +1,56 @@
+seoTitle: "Airflow UI for your whole data stack | DSUI"
+description: "Browse Airflow DAGs, runs and task logs, trigger and retry work, and keep Airflow next to dbt and your warehouse in one open-source workspace."
+heading: "Run Airflow next to the rest of your data stack."
+intro: "DSUI connects to Airflow 3 and 2.10 over the REST API. See DAGs and runs, act on them, and switch to dbt or your warehouse without leaving the workspace."
+shots:
+  - { label: "DAG history", alt: "Run history of an Airflow DAG in DSUI" }
+  - { label: "Overview", alt: "Airflow overview in DSUI with runs per hour and pools" }
+  - { label: "DAGs", alt: "List of Airflow DAGs with their recent runs in DSUI" }
+capabilities:
+  - { title: "DAGs and their structure", text: "List DAGs and open one to see its tasks, structure and source." }
+  - { title: "Runs and task logs", text: "Inspect DAG runs, task instances, task logs and the task graph of a run." }
+  - { title: "Operate", text: "Trigger a DAG, pause and unpause it, terminate a run, and retry or clear a task." }
+  - { title: "Assets", text: "Browse assets and their events." }
+  - { title: "Administration", text: "List, create, edit and delete connections, variables and pools, and read event logs." }
+  - { title: "Signals", text: "A finished DAG run emits a success or failure signal that plugins can react to." }
+connect:
+  intro: "Point DSUI at your deployment and sign in with an Airflow user."
+  methods:
+    - { name: "Airflow 3", text: "Username and password. DSUI handles the JWT token for you." }
+    - { name: "Airflow 2.10", text: "Basic authentication against the stable REST API." }
+  config: |
+    adapters:
+      airflow:
+        source: git
+        repository: "git+https://github.com/northgraindata/dsui"
+        path: packages/adapter-airflow
+
+    services:
+      - id: airflow
+        adapter: airflow
+        name: Production Airflow
+        connection:
+          method: airflow
+          baseUrl: http://airflow:8080
+          username: ${AIRFLOW_USERNAME}
+          password: ${AIRFLOW_PASSWORD}
+fit:
+  tool: "the Airflow UI"
+  dsui:
+    - "Checking runs and logs next to your other data tools"
+    - "Triggering, pausing, retrying and clearing work"
+    - "Managing connections, variables and pools"
+  native:
+    - "Installing and configuring Airflow itself"
+    - "Managing Airflow users and roles"
+    - "Anything that is not listed on this page"
+together:
+  - { slug: dbt, text: "Open the dbt run, its models and tests beside the DAG that started it. With Timeline in Cloud, runs of both appear in one view." }
+  - { slug: snowflake, text: "Query the tables your DAGs load and check the warehouse they run on." }
+  - { slug: s3, text: "Look at the files a task reads or writes without opening another console." }
+faq:
+  - { question: "Does DSUI replace the Airflow UI?", answer: "No. DSUI works with your deployment through the Airflow REST API, and Airflow keeps running as before. Use the Airflow UI for anything DSUI does not cover." }
+  - { question: "Which Airflow versions are supported?", answer: "Airflow 3 and Airflow 2.10, each with its own connection method." }
+  - { question: "Can I connect more than one Airflow deployment?", answer: "Yes. Each deployment is its own service with its own URL, connection method and credentials." }
+  - { question: "What can people change in Airflow from DSUI?", answer: "Only what the Airflow user you connect with is allowed to do. Use an account with the permissions you want people to have." }
+  - { question: "Does it work with Airflow in a private network?", answer: "The DSUI server has to reach your Airflow URL. Routing this adapter through a DSUI Agent has not been verified." }

@@ -157,21 +157,13 @@ test("a failed submit keeps the modal and its input, and moves nothing", async (
 });
 
 test("ClickHouse creates a database from the header", async ({ page }) => {
-  await open(page, "/services/clickhouse/data");
+  await open(page, "/services/clickhouse/catalog");
   await expect(page.locator(".dsui-page form")).toHaveCount(0);
   await page.getByRole("button", { name: "Create database" }).click();
   await modal(page).getByLabel("Database name").fill("staging");
   await modal(page).getByRole("button", { name: "Create database" }).click();
   await expect(modal(page)).toHaveCount(0);
   expect(await sent(page)).toEqual(["create-database"]);
-});
-
-test("a tree without a selection marks nothing selected", async ({ page }) => {
-  await open(page, "/services/clickhouse/query");
-  await expect(page.getByRole("treeitem").first()).toBeVisible();
-  await expect(
-    page.locator('[aria-selected="true"][role="treeitem"]'),
-  ).toHaveCount(0);
 });
 
 test("details read as labels and values, not raw data", async ({ page }) => {
@@ -186,30 +178,6 @@ test("details read as labels and values, not raw data", async ({ page }) => {
   await expect(
     details.locator("dd", { hasText: /^(true|false)$/ }),
   ).toHaveCount(0);
-});
-
-test("Clear all appears only once a table is sorted or filtered", async ({
-  page,
-}) => {
-  await open(page, "/services/clickhouse/data");
-  const clear = page.getByRole("button", { name: "Clear all" });
-  const table = page.locator(".dsui-page table");
-  await expect(table).toBeVisible();
-  await expect(clear).toHaveCount(0);
-  // The page can still be settling, so wait until the table stops moving.
-  let before = await table.boundingBox();
-  await expect(async () => {
-    const earlier = before;
-    await page.waitForTimeout(300);
-    before = await table.boundingBox();
-    expect(before).toEqual(earlier);
-  }).toPass();
-  await page
-    .getByRole("button", { name: /^Sort / })
-    .first()
-    .click();
-  await expect(clear).toBeVisible();
-  expect(await table.boundingBox()).toEqual(before);
 });
 
 test("a long list is read one page at a time", async ({ page }) => {

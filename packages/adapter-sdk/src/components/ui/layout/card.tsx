@@ -21,25 +21,41 @@ export function Card({ client, node, renderNode, context }: RegistryViewProps) {
       : null;
   const content = node.props.content ? nodes(node.props.content) : [];
   if (node.props.variant === "metric") {
-    return (
-      <section
+    const share = node.props.share
+      ? Number(context?.[node.props.share.field])
+      : undefined;
+    const body = (
+      <>
+        {title ? <small className="dsui-card-label">{title}</small> : null}
+        <strong className="dsui-card-value">
+          {positioned(content).map(({ item: child, key }) => (
+            <span key={key}>{renderNode(client, child, context)}</span>
+          ))}
+        </strong>
+        {description ? (
+          <small className="dsui-card-gauge-note">{description}</small>
+        ) : null}
+        {share !== undefined && Number.isFinite(share) ? (
+          <div className="dsui-card-gauge-track" aria-hidden="true">
+            <i
+              style={{ width: `${Math.min(100, Math.max(0, share * 100))}%` }}
+            />
+          </div>
+        ) : null}
+      </>
+    );
+    return href ? (
+      <button
+        type="button"
         className="dsui-card"
         data-variant="metric"
-        data-icon={icon ?? undefined}
+        onClick={() => client.navigate(href)}
       >
-        {icon ? (
-          <span className="dsui-card-icon">
-            <WorkbenchIcon name={icon} size={20} />
-          </span>
-        ) : null}
-        <div className="dsui-card-metric">
-          <strong className="dsui-card-value">
-            {positioned(content).map(({ item: child, key }) => (
-              <span key={key}>{renderNode(client, child, context)}</span>
-            ))}
-          </strong>
-          {title ? <small className="dsui-card-label">{title}</small> : null}
-        </div>
+        {body}
+      </button>
+    ) : (
+      <section className="dsui-card" data-variant="metric">
+        {body}
       </section>
     );
   }

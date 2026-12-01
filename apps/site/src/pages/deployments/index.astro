@@ -1,0 +1,430 @@
+---
+import { Code } from "astro:components";
+import Topology from "@/components/deployments/topology.astro";
+import Faq from "@/components/faq.astro";
+import Footer from "@/components/footer.astro";
+import SiteNav from "@/components/site-nav.astro";
+import TalkAvatar from "@/components/talk-avatar.astro";
+import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
+import Base from "@/layouts/Base.astro";
+import { cloudUrl } from "@/lib/cloud-url";
+import { docsBaseUrl } from "@/lib/docs-url";
+import { cloudPrice, contactUrl, pricingGroups, tiers } from "@/lib/pricing";
+
+const title = "Deploy DSUI: managed cloud or self-hosted | DSUI";
+const description =
+  "Use DSUI Cloud, or self-host the open-source data workspace with npx or Docker. See where each part runs and what you operate yourself.";
+
+const quickstart = `${docsBaseUrl}/getting-started/quickstart`;
+const production = `${docsBaseUrl}/guides/production`;
+
+const options = [
+  {
+    id: "cloud",
+    name: "DSUI Cloud",
+    fit: "You want the workspace without operating it.",
+    price: `${cloudPrice.amount}${cloudPrice.period}`,
+    points: [
+      "We host, upgrade and back up DSUI",
+      "Email and password sign-in with roles by team",
+      "Cloud plugins and AI usage included",
+    ],
+    primary: { label: "Open DSUI Cloud", href: cloudUrl("section") },
+    secondary: { label: "Talk to us", href: contactUrl },
+    featured: true,
+  },
+  {
+    id: "self-hosted",
+    name: "Self-hosted",
+    fit: "You want to run it yourself, close to your data.",
+    points: [
+      "Open source under Apache 2.0",
+      "One command with npx, or the official Docker image",
+      "Your infrastructure, your upgrades, your backups",
+    ],
+    primary: { label: "Get started", href: quickstart },
+    secondary: { label: "Production guide", href: production },
+    featured: false,
+  },
+  {
+    id: "enterprise",
+    name: "Enterprise",
+    fit: "DSUI has to run inside your own cloud account.",
+    points: [
+      "Deployed into your AWS, Azure or GCP account",
+      "Single sign-on and audit log",
+      "Dedicated support and onboarding",
+    ],
+    primary: { label: "Talk to us", href: contactUrl },
+    secondary: undefined,
+    featured: false,
+  },
+];
+
+const duties = [
+  {
+    task: "Hosting",
+    cloud: "We host it",
+    self: "Your server or container platform",
+  },
+  {
+    task: "Upgrades",
+    cloud: "We upgrade it",
+    self: "You choose and pin the versions",
+  },
+  {
+    task: "Backups",
+    cloud: "We back it up",
+    self: "You back up the data directory and the master key",
+  },
+  {
+    task: "Sign-in and teams",
+    cloud: "Set up for you",
+    self: "Not built in. Use a reverse proxy that signs people in",
+  },
+  {
+    task: "AI usage",
+    cloud: "Included in the plan",
+    self: "Your own model provider and key",
+  },
+  {
+    task: "Cloud plugins",
+    cloud: "Included",
+    self: "Not part of the open-source edition",
+  },
+];
+
+const npx = `mkdir dsui && cd dsui
+# add a dsui.yaml with your adapters and services
+npx @northgraindata/dsui`;
+
+const compose = `services:
+  dsui:
+    image: ghcr.io/northgraindata/dsui:latest
+    ports:
+      - "4192:4192"
+    volumes:
+      - ./dsui.yaml:/etc/dsui/dsui.yaml:ro
+      - dsui-data:/data
+
+volumes:
+  dsui-data:`;
+
+const installs = [
+  {
+    id: "docker",
+    label: "Docker Compose",
+    code: compose,
+    lang: "yaml" as const,
+    guide: `${docsBaseUrl}/getting-started/docker`,
+  },
+  {
+    id: "npx",
+    label: "npx",
+    code: npx,
+    lang: "bash" as const,
+    guide: quickstart,
+  },
+];
+
+const checklist = [
+  {
+    title: "Pin the versions",
+    text: "DSUI, adapters and plugins, so a restart does not change what runs.",
+  },
+  {
+    title: "Keep the data directory",
+    text: "Mount /data in Docker and back all of it up, including the master key.",
+  },
+  {
+    title: "Set the master key",
+    text: "It encrypts the connections people save. Keep it in your secret manager.",
+  },
+  {
+    title: "Add sign-in and HTTPS",
+    text: "DSUI provides neither. Without sign-in, whoever reaches it is the owner.",
+  },
+  {
+    title: "Decide on telemetry",
+    text: "Anonymous usage counts are sent by default. You can turn them off.",
+  },
+];
+
+const compared = (await pricingGroups()).filter(({ title: group }) =>
+  ["Deployment", "Security and access", "Support"].includes(group),
+);
+
+const faq = [
+  {
+    question: "Is DSUI open source?",
+    answer:
+      "Yes. The platform and its SDKs are open source under Apache 2.0, and you can run them yourself with npx or Docker.",
+  },
+  {
+    question: "Does self-hosted DSUI need internet access?",
+    answer:
+      "It needs to reach GitHub when it first builds adapters that are loaded from the repository. In Docker the package cache is kept on the data volume for later restarts.",
+  },
+  {
+    question: "How does a hosted DSUI reach a private database?",
+    answer:
+      "Run the DSUI Agent next to it. The agent makes one outbound connection and reaches only the hosts you allow, with no inbound ports. The PostgreSQL and ClickHouse adapters are known to work through it.",
+  },
+  {
+    question: "Can a hosted DSUI use dbt Core?",
+    answer:
+      "Yes. Your CI sends the dbt artifacts to DSUI, which reads them and runs nothing.",
+  },
+  {
+    question: "What about files on my own machine?",
+    answer:
+      "A local dbt project, a DuckDB file or a local code folder must be on the machine that runs DSUI.",
+  },
+  {
+    question: "Is it ready for production?",
+    answer:
+      "DSUI is a developer preview, so expect breaking changes between releases. Pin versions and read the release notes before you upgrade.",
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faq.map(({ question, answer }) => ({
+    "@type": "Question",
+    name: question,
+    acceptedAnswer: { "@type": "Answer", text: answer },
+  })),
+};
+---
+
+<Base title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  <main class="min-h-screen bg-canvas text-foreground">
+    <SiteNav />
+
+    <section id="overview" class="hero">
+      <div class="pointer-events-none absolute inset-0 overflow-hidden" style="-webkit-mask-image: var(--ds-mask-hero); mask-image: var(--ds-mask-hero);">
+        <ShaderBackground class="pointer-events-none absolute inset-0 size-full" />
+      </div>
+      <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="mx-auto max-w-3xl text-center">
+          <h1 class="text-balance text-4xl font-semibold tracking-tighter sm:text-6xl">We run it,<br /> or you do.</h1>
+          <p class="mx-auto mt-5 max-w-xl text-pretty text-sm leading-6 text-copy sm:text-base sm:leading-7">
+            Use DSUI Cloud, or self-host the open-source workspace with npx or Docker.
+          </p>
+        </div>
+        <div class="mx-auto mt-10 max-w-5xl">
+          <Topology />
+        </div>
+      </div>
+    </section>
+
+    <section id="options" class="band">
+      <h2>Choose how you run DSUI</h2>
+      <ul class="options">
+        {options.map((option) => (
+          <li id={option.id} class:list={["option", option.featured && "featured"]}>
+            <h3>{option.name}</h3>
+            <p>{option.fit}</p>
+            {option.price && <strong class="price">{option.price}</strong>}
+            <ul>{option.points.map((point) => <li>{point}</li>)}</ul>
+            <div class="option-actions">
+              <a class:list={["hero-action action", option.featured ? "action-primary" : "action-secondary"]} href={option.primary.href}>{option.primary.href === contactUrl && <TalkAvatar />}{option.primary.label}</a>
+              {option.secondary && <a class="quiet" href={option.secondary.href}>{option.secondary.href === contactUrl && <TalkAvatar />}{option.secondary.label} <span aria-hidden="true">→</span></a>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="who-does-what" class="band">
+      <h2>Who does what</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="What we do in Cloud and what you do when you host DSUI">
+        <table class="duties">
+          <thead><tr><td></td><th scope="col">DSUI Cloud</th><th scope="col">Self-hosted</th></tr></thead>
+          <tbody>
+            {duties.map((duty) => (
+              <tr><th scope="row">{duty.task}</th><td data-label="DSUI Cloud">{duty.cloud}</td><td data-label="Self-hosted">{duty.self}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="self-host" class="band">
+      <div class="split">
+        <div class="min">
+          <h2>Self-host it</h2>
+          <p class="lead">Describe your adapters and services in <code>dsui.yaml</code>, then start DSUI.</p>
+          <div class="installs" data-installs>
+            <div class="tabs" role="group" aria-label="Ways to install">
+              {installs.map((install, index) => (
+                <button type="button" data-install={install.id} aria-pressed={index === 0 ? "true" : "false"}>{install.label}</button>
+              ))}
+            </div>
+            {installs.map((install, index) => (
+              <div data-panel={install.id} hidden={index !== 0}>
+                <Code code={install.code} lang={install.lang} theme="github-dark" />
+                <a href={install.guide}>Follow the {install.label} guide <span aria-hidden="true">→</span></a>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div class="min">
+          <h3 class="checklist-title">Before others rely on it</h3>
+          <ol class="checklist">
+            {checklist.map((item, index) => (
+              <li>
+                <span aria-hidden="true">{index + 1}</span>
+                <div><strong>{item.title}</strong><p>{item.text}</p></div>
+              </li>
+            ))}
+          </ol>
+          <a class="quiet" href={production}>Read the production guide <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare" class="band">
+      <h2>Compare the options</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Compare deployment, security and support by plan">
+        <table class="compare">
+          <thead><tr><td></td>{tiers.map((tier) => <th scope="col">{tier.name === "Community" ? "Self-hosted" : tier.name}</th>)}</tr></thead>
+          {compared.map((group) => (
+            <tbody>
+              <tr class="group"><th scope="colgroup" colspan="4">{group.title}</th></tr>
+              {group.rows.map((row) => (
+                <tr>
+                  <th scope="row">{row.label}</th>
+                  {row.values.map((value) => (
+                    <td>
+                      {value === true && <><span class="yes" aria-hidden="true">✓</span><span class="sr-only">Included</span></>}
+                      {value === false && <><span class="no" aria-hidden="true">–</span><span class="sr-only">Not included</span></>}
+                      {typeof value === "string" && value}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+      <p class="more"><a class="quiet" href="/#pricing">See everything in each plan <span aria-hidden="true">→</span></a></p>
+    </section>
+
+    <section id="faq" class="band">
+      <Faq items={faq} />
+    </section>
+
+    <section id="start" class="band">
+      <div class="start">
+        <h2>Start where it suits you.</h2>
+        <p class="lead">Try the demo first, then decide where DSUI should run.</p>
+        <div class="mx-auto mt-8 flex max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
+          <a class="hero-action action action-primary" href="https://dsui.northgraindata.com/demo">Explore live demo</a>
+          <a class="hero-action action action-secondary talk" href={contactUrl}><TalkAvatar />Talk to us</a>
+        </div>
+      </div>
+    </section>
+
+    <Footer />
+  </main>
+</Base>
+
+<script>
+  const installs = document.querySelector<HTMLElement>("[data-installs]");
+  if (installs) {
+    const buttons = [...installs.querySelectorAll<HTMLButtonElement>("[data-install]")];
+    const panels = [...installs.querySelectorAll<HTMLElement>("[data-panel]")];
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        for (const other of buttons) {
+          other.setAttribute("aria-pressed", String(other === button));
+        }
+        for (const panel of panels) {
+          panel.hidden = panel.dataset.panel !== button.dataset.install;
+        }
+      });
+    }
+  }
+</script>
+
+<style>
+  .hero { position: relative; overflow: hidden; padding-top: 140px; padding-bottom: 72px; }
+  .band { max-width: 1152px; margin-inline: auto; padding: 72px 24px 0; scroll-margin-top: 96px; }
+  .band h2 { font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -.03em; text-wrap: balance; }
+  .lead { margin-top: 12px; font-size: 14.5px; line-height: 1.7; color: var(--ds-color-copy); }
+  .quiet { font-size: 13px; font-weight: 600; color: var(--ds-color-brand-muted); }
+
+  .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+  .option { display: flex; min-width: 0; flex-direction: column; padding: 26px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); background: color-mix(in srgb, var(--ds-color-surface) 48%, var(--ds-color-canvas)); scroll-margin-top: 110px; }
+  .option.featured, .option:target { border-color: var(--ds-color-brand); }
+  .option.featured { background: radial-gradient(110% 80% at 50% 0%, rgb(var(--ds-shader-rgb) / 26%), transparent 70%), color-mix(in srgb, var(--ds-color-surface) 48%, var(--ds-color-canvas)); }
+  .option:target { box-shadow: var(--ds-shadow-integration-featured); }
+  .option h3 { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+  .price { margin-top: 18px; font-size: 24px; font-weight: 600; letter-spacing: -.03em; }
+  .option > p { margin-top: 8px; font-size: 13.5px; line-height: 1.6; color: var(--ds-color-copy); }
+  .option > ul { display: grid; gap: 10px; margin-top: 20px; font-size: 13px; line-height: 1.55; color: var(--ds-color-copy-subtle); }
+  .option > ul li { position: relative; padding-left: 22px; }
+  .option > ul li::before { content: "✓"; position: absolute; left: 0; color: var(--ds-color-brand-muted); }
+  .option-actions { display: grid; justify-items: center; gap: 14px; margin-top: auto; padding-top: 28px; }
+  .option-actions .action { width: 100%; gap: 10px; }
+  .option-actions .quiet { display: inline-flex; min-height: 24px; align-items: center; gap: 8px; }
+  .talk { gap: 10px; }
+  /* Keeps the three buttons level where a card has no second link. */
+  .option-actions:not(:has(.quiet)) { padding-bottom: 38px; }
+
+  /* Positioned, so the screen-reader text inside cells scrolls with the table. */
+  .scroll { position: relative; overflow-x: auto; margin-top: 24px; }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px; }
+  th, td { padding: 15px 16px; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 13%, transparent); vertical-align: top; }
+  thead th { font-size: 14px; font-weight: 600; }
+  tbody th { font-weight: 600; }
+  .duties th:first-child, .duties thead td { width: 22%; }
+  .duties td { width: 39%; line-height: 1.6; color: var(--ds-color-copy); }
+  .compare { min-width: 640px; }
+  .compare thead th, .compare tbody td { width: 17%; text-align: center; }
+  .compare tbody th { font-weight: 400; color: var(--ds-color-copy); }
+  .compare .group th { padding-top: 26px; font: 500 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ds-color-brand-muted); }
+  .compare td { color: var(--ds-color-copy-subtle); }
+  .yes { color: var(--ds-color-brand-muted); font-weight: 700; }
+  .no { color: var(--ds-color-copy-muted); }
+  .more { margin-top: 18px; }
+
+  .split { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 48px; align-items: start; }
+  .min { min-width: 0; }
+  .lead code { font-size: .92em; color: var(--ds-color-brand-soft); }
+  .installs { margin-top: 22px; overflow: hidden; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 18%, transparent); background: #050b17; }
+  .tabs { display: flex; gap: 4px; padding: 8px 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 12%, transparent); }
+  .tabs button { min-height: 36px; padding: 0 14px; border-radius: 8px 8px 0 0; font-size: 13px; color: var(--ds-color-copy-subtle); cursor: pointer; }
+  .tabs button[aria-pressed="true"] { color: var(--ds-color-foreground); background: var(--ds-color-surface); }
+  .installs :global(pre) { min-height: 250px; margin: 0; overflow-x: auto; padding: 20px; background: transparent !important; font-size: 12.5px; line-height: 1.75; }
+  .installs a { display: block; padding: 14px 20px; border-top: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 12%, transparent); font-size: 13px; font-weight: 600; color: var(--ds-color-brand-muted); }
+  .checklist-title { font-size: 18px; font-weight: 600; }
+  .checklist { margin-block: 14px 20px; }
+  .checklist li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); }
+  .checklist li > span { display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 40%, transparent); font-size: 12px; color: var(--ds-color-brand-muted); }
+  .checklist strong { font-size: 14px; font-weight: 600; }
+  .checklist p { margin-top: 4px; font-size: 13px; line-height: 1.65; color: var(--ds-color-copy-subtle); }
+
+  .start { margin-bottom: 96px; padding: 56px 24px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); background: radial-gradient(70% 120% at 50% 130%, rgb(var(--ds-shader-rgb) / 26%), transparent 70%); text-align: center; }
+
+  .quiet:focus-visible, .tabs button:focus-visible, .installs a:focus-visible, .scroll:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+  @media (max-width: 960px) {
+    .options, .split { grid-template-columns: minmax(0, 1fr); }
+    .option-actions:not(:has(.quiet)) { padding-bottom: 0; }
+  }
+  @media (max-width: 640px) {
+    .hero { padding-top: 116px; padding-bottom: 40px; }
+    .band { padding: 56px 16px 0; }
+    .band h2 { font-size: 26px; }
+    /* Two short columns of prose do not fit; each row becomes a small card. */
+    .duties thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .duties, .duties tbody, .duties tr, .duties th, .duties td { display: block; width: auto !important; }
+    .duties tr { padding: 14px 0; border-top: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); }
+    .duties th, .duties td { padding: 4px 0; border: 0; }
+    .duties td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--ds-color-brand-muted); }
+    .start { margin-bottom: 64px; }
+  }
+</style>

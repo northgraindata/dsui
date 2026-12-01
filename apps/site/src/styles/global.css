@@ -307,3 +307,55 @@
     animation: none;
   }
 }
+
+/* Call-to-action buttons on the marketing pages. */
+.action {
+  display: inline-flex;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.action:focus-visible {
+  outline: 2px solid var(--ds-color-brand-muted);
+  outline-offset: 2px;
+}
+.action-primary {
+  background: var(--ds-primary-bg);
+  box-shadow: var(--ds-shadow-primary);
+}
+.action-secondary {
+  background: var(--ds-secondary-gradient);
+  box-shadow: var(--ds-shadow-secondary);
+  border: 1px solid
+    color-mix(in srgb, var(--ds-color-brand-muted) 18%, transparent);
+  color: var(--ds-color-copy);
+}
+
+/* The navbar's GitHub star counter. Its reels are built by a script. */
+.star-count {
+  display: inline-block;
+  min-width: 2ch;
+  text-align: right;
+}
+.star-digits {
+  display: inline-flex;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+}
+.star-reel {
+  display: inline-block;
+  height: 1em;
+}
+.star-reel > span {
+  display: flex;
+  flex-direction: column;
+}
+.star-reel > span > span {
+  height: 1em;
+}

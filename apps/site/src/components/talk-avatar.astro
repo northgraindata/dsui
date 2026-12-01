@@ -1,0 +1,20 @@
+---
+/** The faces beside "Talk to us": who answers. Decorative, the label says it. */
+interface Props {
+  size?: number;
+}
+
+const { size = 24 } = Astro.props;
+const people = ["/assets/joachim-hodana.jpg", "/assets/bartek.webp"];
+---
+
+<span class="talk-avatars" aria-hidden="true" style={`--face: ${size}px`}>
+  {people.map((src) => <img src={src} alt="" width={size} height={size} loading="lazy" />)}
+</span>
+
+<style>
+  .talk-avatars { display: inline-flex; flex: none; align-items: center; }
+  img { width: var(--face); height: var(--face); flex: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--ds-color-canvas); }
+  /* The second face overlaps the first, side by side. */
+  img + img { margin-left: calc(var(--face) * -0.3); }
+</style>

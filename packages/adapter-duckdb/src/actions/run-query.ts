@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import {
   type ActionRuntimeContext,
   defineAction,
@@ -13,7 +14,9 @@ import {
   tables,
   views,
 } from "../resources/catalog.js";
-import { queryHistory } from "../resources/history.js";
+import { catalogItem, catalogPageItems } from "../resources/catalog-page.js";
+import { quackLogPrompt, queryHistory } from "../resources/history.js";
+import { workbenchSchema } from "../resources/workbench.js";
 import { queryFailed, querySucceeded } from "../signals.js";
 import { queryHistoryStore } from "../stores/index.js";
 
@@ -51,6 +54,9 @@ export const runQuery = defineAction({
       ctx.invalidate(relations);
       ctx.invalidate(tables);
       ctx.invalidate(views);
+      ctx.invalidate(catalogPageItems);
+      ctx.invalidate(catalogItem);
+      ctx.invalidate(workbenchSchema);
       ctx.invalidate(databaseSize);
       ctx.invalidate(overview);
       return { ...result, elapsedMs: durationMs };
@@ -74,6 +80,79 @@ export const runQuery = defineAction({
     }
   },
 });
+
+export const explainQuery = defineAction({
+  id: "explain-query",
+  input: runQueryInput,
+  run: async ({ sql }, ctx: Ctx) =>
+    ctx.client.execute(`EXPLAIN ${sql}`, { signal: ctx.signal }),
+});
+
+export const analyzeQuery = defineAction({
+  id: "analyze-query",
+  input: runQueryInput,
+  run: async ({ sql }, ctx: Ctx) => {
+    if (ctx.config.method !== "quack")
+      throw new Error("Explain analyze is available for Quack connections.");
+    const statement = sql.trim().replace(/;\s*$/, "");
+    if (
+      !/^\s*(select|with|from)\b/i.test(statement) ||
+      /\b(insert|update|delete|create|drop|alter|copy|attach|detach)\b/i.test(
+        statement,
+      ) ||
+      statement.includes(";")
+    )
+      throw new Error("Explain analyze accepts one query.");
+    return ctx.client.execute(`EXPLAIN ANALYZE ${statement}`, {
+      signal: ctx.signal,
+    });
+  },
+});
+
+export const enableQuackLog = defineAction({
+  id: "enable-quack-log",
+  run: async (_input: undefined, ctx: Ctx) => {
+    if (ctx.config.method !== "quack")
+      throw new Error("Quack logging requires a server connection.");
+    await ctx.client.execute("CALL enable_logging('Quack')", {
+      signal: ctx.signal,
+    });
+    ctx.invalidate(quackLogPrompt);
+    ctx.invalidate(queryHistory);
+    return { enabled: true };
+  },
+});
+
+export const exportQueryInput = z.object({
+  sql: z.string().min(1),
+  format: z.enum(["CSV", "JSON"]),
+});
+
+export const exportQuery = defineAction({
+  id: "export-query",
+  input: exportQueryInput,
+  run: async ({ sql, format }, ctx: Ctx) => {
+    const result = await ctx.client.execute(sql, { signal: ctx.signal });
+    const data =
+      format === "JSON"
+        ? JSON.stringify(result.rows, null, 2)
+        : [
+            result.columns.map(csvCell).join(","),
+            ...result.rows.map((row) =>
+              result.columns.map((column) => csvCell(row[column])).join(","),
+            ),
+          ].join("\r\n");
+    return {
+      filename: `duckdb-query.${format.toLocaleLowerCase()}`,
+      base64: Buffer.from(data, "utf8").toString("base64"),
+    };
+  },
+});
+
+function csvCell(value: unknown): string {
+  const text = value === null || value === undefined ? "" : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
 
 function sqlOperation(sql: string): string {
   return (

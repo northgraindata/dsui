@@ -2,11 +2,17 @@ import type { ComponentType } from "react";
 import type { ComponentProps } from "../runtime";
 import BadgeView from "./badge";
 import ButtonView from "./button";
+import CalloutView from "./callout";
 import CapacityCardsView from "./capacity-cards";
 import CodeBlockView from "./code-block";
 import CodeExplorerView from "./code-explorer";
 import CollectionView from "./collection";
+import ColumnsPanelView from "./columns-panel";
+import CommandBarView from "./command-bar";
+import DataPreviewView from "./data-preview";
+import ExpandableListView from "./expandable-list";
 import FailureCardsView from "./failure-cards";
+import FileImportView from "./file-import";
 import FormView from "./form";
 import HourlyBarsView from "./hourly-bars";
 import IconView from "./icon";
@@ -30,11 +36,13 @@ import RunGridView from "./run-grid/run-grid";
 import SelectView from "./select";
 import SplitPaneView from "./split-pane";
 import SqlWorkbenchView from "./sql-workbench";
+import StatTilesView from "./stat-tiles";
 import SummaryListView from "./summary-list";
 import TableView from "./table";
 import TabsView from "./tabs";
 import TargetView from "./target";
 import TextInputView from "./text-input";
+import UsageBreakdownView from "./usage-breakdown";
 import ValueView from "./value";
 
 /**
@@ -45,10 +53,12 @@ import ValueView from "./value";
 export const BUILTIN_COMPONENT_IDS = [
   "badge",
   "button",
+  "callout",
   "card",
   "code-block",
   "code-explorer",
   "collection",
+  "command-bar",
   "columns",
   "flex",
   "form",
@@ -68,6 +78,11 @@ export const BUILTIN_COMPONENT_IDS = [
   "sql-workbench",
   "hourly-bars",
   "failure-cards",
+  "file-import",
+  "data-preview",
+  "expandable-list",
+  "columns-panel",
+  "stat-tiles",
   "lineage",
   "capacity-cards",
   "section",
@@ -79,6 +94,7 @@ export const BUILTIN_COMPONENT_IDS = [
   "target",
   "text-input",
   "value",
+  "usage-breakdown",
 ] as const;
 
 export type BuiltinComponentId = (typeof BUILTIN_COMPONENT_IDS)[number];
@@ -90,10 +106,12 @@ export const builtinComponents: Record<
 > = {
   badge: BadgeView,
   button: ButtonView,
+  callout: CalloutView,
   card: CardView,
   "code-block": CodeBlockView,
   "code-explorer": CodeExplorerView,
   collection: CollectionView,
+  "command-bar": CommandBarView,
   columns: ColumnsView,
   flex: FlexView,
   form: FormView,
@@ -113,6 +131,11 @@ export const builtinComponents: Record<
   "sql-workbench": SqlWorkbenchView,
   "hourly-bars": HourlyBarsView,
   "failure-cards": FailureCardsView,
+  "file-import": FileImportView,
+  "data-preview": DataPreviewView,
+  "expandable-list": ExpandableListView,
+  "columns-panel": ColumnsPanelView,
+  "stat-tiles": StatTilesView,
   lineage: LineageView,
   "capacity-cards": CapacityCardsView,
   section: SectionView,
@@ -124,4 +147,5 @@ export const builtinComponents: Record<
   target: TargetView,
   "text-input": TextInputView,
   value: ValueView,
+  "usage-breakdown": UsageBreakdownView,
 };

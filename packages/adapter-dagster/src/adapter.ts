@@ -1,7 +1,9 @@
 import { defineAdapter } from "@northgraindata/dsui-adapter-sdk";
 import {
+  cancelBackfill,
   launchJob,
   materializeAsset,
+  reloadLocation,
   startSchedule,
   startSensor,
   stopSchedule,
@@ -17,10 +19,12 @@ import {
 } from "./context.js";
 import { dagsterHealth } from "./health.js";
 import { dagsterIconUrl } from "./logo.js";
+import { navigation } from "./navigation.js";
 import {
   assetPage,
   assetsPage,
   automationPage,
+  deploymentPage,
   jobPage,
   jobsPage,
   lineagePage,
@@ -28,6 +32,28 @@ import {
   runPage,
   runsPage,
 } from "./pages.js";
+import {
+  brokenLocationsCount,
+  failingAutomationCount,
+  failingRunsCount,
+  homeAssets,
+  homeFailures,
+  homeHealth,
+  homeHours,
+  homePools,
+  homeRunning,
+  homeTimeline,
+} from "./resources/home.js";
+import {
+  assetsPage as assetsListPage,
+  automationPage as automationListPage,
+  backfillsPage,
+  codeLocationsList,
+  concurrencyList,
+  daemonsList,
+  jobsPage as jobsListPage,
+  runsPage as runsListPage,
+} from "./resources/lists.js";
 import {
   assetChecks,
   assetDetails,
@@ -63,6 +89,7 @@ export const dagsterAdapter = defineAdapter({
     presentation: { category: "Orchestration" },
     description:
       "Browse Dagster asset lineage, checks, jobs, automation, and runs.",
+    navigation,
   },
   connectionMethods: {
     dagster: {
@@ -113,6 +140,24 @@ export const dagsterAdapter = defineAdapter({
     runLogs,
     schedules,
     sensors,
+    failingRunsCount,
+    failingAutomationCount,
+    brokenLocationsCount,
+    homeHealth,
+    homeFailures,
+    homeHours,
+    homeTimeline,
+    homeRunning,
+    homeAssets,
+    homePools,
+    runsListPage,
+    backfillsPage,
+    assetsListPage,
+    jobsListPage,
+    automationListPage,
+    codeLocationsList,
+    daemonsList,
+    concurrencyList,
   ],
   actions: [
     launchJob,
@@ -122,17 +167,20 @@ export const dagsterAdapter = defineAdapter({
     stopSchedule,
     startSensor,
     stopSensor,
+    reloadLocation,
+    cancelBackfill,
   ],
   pages: [
     overviewPage,
+    runsPage,
+    runPage,
     lineagePage,
     assetsPage,
     assetPage,
     jobsPage,
     jobPage,
     automationPage,
-    runsPage,
-    runPage,
+    deploymentPage,
   ],
 });
 

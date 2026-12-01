@@ -1,0 +1,109 @@
+---
+import { docsBaseUrl } from "@/lib/docs-url";
+
+const command = "npx skills add northgraindata/dsui";
+const skills = [
+  {
+    name: "dsui-setup",
+    summary:
+      "Install DSUI locally or with Docker Compose, write dsui.yaml, and connect your data stack.",
+  },
+  {
+    name: "dsui-adapter-dev",
+    summary:
+      "Build typed adapters with @northgraindata/dsui-adapter-sdk and primitive-first UI rules.",
+  },
+  {
+    name: "dsui-plugin-dev",
+    summary:
+      "Extend DSUI with pages, slots, procedures, stores, and jobs via @northgraindata/dsui-plugin-sdk.",
+  },
+  {
+    name: "dsui-troubleshoot",
+    summary:
+      "Diagnose dsui.yaml, DSUI_MASTER_KEY, adapter-host builds, and Docker Compose networking.",
+  },
+];
+---
+
+<section
+  id="agent-skills"
+  class="border-t border-brand-muted/10 bg-canvas px-6 py-24 text-foreground sm:py-32"
+  aria-labelledby="agent-skills-title"
+>
+  <div class="mx-auto max-w-6xl">
+    <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+      <div class="max-w-2xl">
+        <p class="font-mono text-[11px] tracking-[0.16em] text-brand-muted">
+          AGENT SKILLS
+        </p>
+        <h2
+          id="agent-skills-title"
+          class="mt-5 text-balance text-4xl font-semibold tracking-tight sm:text-5xl"
+        >
+          Teach your coding agent DSUI.
+        </h2>
+        <p class="mt-6 text-pretty text-base leading-7 text-copy sm:text-lg">
+          Install DSUI’s Agent Skills into Claude Code, Cursor, Codex, and other
+          compatible assistants so they configure stacks, compose adapter UIs,
+          and debug setups accurately.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div
+          class="inline-flex items-center gap-3 rounded-xl border border-brand-muted/20 bg-action-secondary px-4 py-3 font-mono text-xs text-foreground sm:text-sm"
+        >
+          <span class="select-none text-brand-muted" aria-hidden="true">$</span>
+          <code id="skills-install-cmd">{command}</code>
+          <button
+            type="button"
+            data-copy-skills
+            class="ml-1 rounded-lg border border-brand-muted/20 px-2.5 py-1 text-xs font-medium text-copy transition hover:border-brand-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-muted"
+            aria-label="Copy npx skills add command"
+          >
+            Copy
+          </button>
+        </div>
+        <a
+          class="hero-action inline-flex h-12 items-center justify-center rounded-xl border border-brand-muted/15 bg-action-secondary px-5 text-sm font-semibold text-copy shadow-action-secondary hover:border-brand-muted/35 hover:shadow-action-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-muted focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+          href={`${docsBaseUrl}/guides/agent-skills`}
+          >Read guide <span class="hero-action-icon ml-2 text-brand-muted" aria-hidden="true">↗</span></a
+        >
+      </div>
+    </div>
+
+    <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        skills.map((skill) => (
+          <div class="rounded-2xl border border-brand-muted/15 bg-action-secondary/60 p-5">
+            <p class="font-mono text-sm font-semibold text-foreground">
+              {skill.name}
+            </p>
+            <p class="mt-2 text-sm leading-6 text-copy">{skill.summary}</p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script is:inline>
+  (() => {
+    const btn = document.querySelector("[data-copy-skills]");
+    const code = document.getElementById("skills-install-cmd");
+    if (!btn || !code) return;
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? "");
+        const prev = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => {
+          btn.textContent = prev;
+        }, 1600);
+      } catch {
+        // Clipboard API unavailable in restricted contexts
+      }
+    });
+  })();
+</script>

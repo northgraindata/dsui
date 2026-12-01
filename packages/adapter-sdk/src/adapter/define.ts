@@ -90,6 +90,14 @@ export function defineAdapter<TContext, TConfig = Record<string, never>>(
       `Adapter "${metadata.id}" must declare a health function so it can state what healthy means for the system it integrates with`,
     );
 
+  const unshown = navigation.data
+    ?.flatMap((group) => group.items)
+    .find((item) => item.shownWhen && !counted.has(item.shownWhen));
+  if (unshown)
+    throw new InvalidDefinitionError(
+      `Adapter navigation asks a resource that does not exist: ${unshown.shownWhen}`,
+    );
+
   const stores = options.stores ? [...options.stores] : [];
   const resources = options.resources ? [...options.resources] : [];
   const actions = options.actions ? [...options.actions] : [];

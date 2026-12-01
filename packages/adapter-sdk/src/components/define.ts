@@ -30,6 +30,8 @@ function browserProps(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(browserProps);
   if (!value || typeof value !== "object") return value;
   const record = value as Record<string, unknown>;
+  // Nested browser components have already converted their own props.
+  if (record.kind === "custom" && record.props) return record;
   if (record.kind === "action-binding" && typeof record.actionId === "string")
     return {
       actionId: record.actionId,

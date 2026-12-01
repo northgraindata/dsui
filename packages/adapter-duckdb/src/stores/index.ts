@@ -2,7 +2,6 @@ import { defineStore } from "@northgraindata/dsui-adapter-sdk";
 import type { QueryHistoryEntry } from "../context.js";
 
 export { activityFiltersStore } from "./activity-filters.js";
-export { dataExplorerStore } from "./data-explorer.js";
 export { fileBrowserStore } from "./file-browser.js";
 export { queryEditorStore } from "./query-editor.js";
 export { sessionStore } from "./session.js";

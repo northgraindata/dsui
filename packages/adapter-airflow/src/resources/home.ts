@@ -280,7 +280,7 @@ export const homePools = defineResource({
         })),
     };
   },
-  refresh: poll("15s"),
+  refresh: poll("2s"),
 });
 
 const median = (values: number[]) =>
@@ -332,7 +332,7 @@ export const homeRunning = defineResource({
       }),
     };
   },
-  refresh: poll("10s"),
+  refresh: poll("2s"),
 });
 
 export const homeChanges = defineResource({

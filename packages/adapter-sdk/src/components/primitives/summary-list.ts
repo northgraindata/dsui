@@ -14,8 +14,12 @@ export interface SummaryItem {
   atLabel?: string;
   /** A time at the end of the row. */
   endAt?: string;
+  /** A live-ticking duration at the end of the row. */
+  since?: string;
   /** Draws the item as a bar of how much is taken. */
   meter?: { value: number; max: number };
+  /** A value and relative bar at the end of a navigable row. */
+  figure?: { text: string; share: number };
   path?: string;
 }
 

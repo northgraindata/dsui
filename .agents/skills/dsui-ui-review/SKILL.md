@@ -1,6 +1,8 @@
 ---
 name: dsui-ui-review
 description: Use to verify DSUI UI changes in a real browser - fixture gallery, layout checks, screenshot comparison and lint diagnostics. Use before reporting any UI change as done.
+metadata:
+  internal: true
 ---
 
 # Review rendered UI

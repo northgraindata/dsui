@@ -1,0 +1,16 @@
+{
+  "name": "Data monitors",
+  "group": "monitor",
+  "plan": "cloud",
+  "order": 2,
+  "tagline": "Catch stale data and surprises in your datasets.",
+  "features": [
+    "Freshness and volume with learned baselines",
+    "Schema change detection",
+    "PostgreSQL first"
+  ],
+  "icon": "/assets/data-monitors-icon.webp",
+  "link": {
+    "kind": "pricing"
+  }
+}

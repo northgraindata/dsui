@@ -1,0 +1,16 @@
+{
+  "name": "PostgreSQL",
+  "category": "databases",
+  "tier": "official",
+  "order": 4,
+  "tagline": "Explore your schemas, run SQL and stop the query that hurts.",
+  "features": [
+    "Schemas, relations, indexes and constraints",
+    "SQL editor with row limits",
+    "Watch and cancel running queries"
+  ],
+  "logo": "/assets/logos/postgresql.svg",
+  "docs": "/integrations/postgresql",
+  "source": "https://github.com/northgraindata/dsui/tree/main/packages/adapter-postgresql",
+  "picker": true
+}

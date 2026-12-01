@@ -1,0 +1,16 @@
+{
+  "name": "ColumnsPanel",
+  "description": "Columns with sample values, optional storage details and an on-demand summary.",
+  "props": {
+    "source": {
+      "description": "Resource returning columns, their types, badges, examples and optional compression"
+    },
+    "indexes": {
+      "description": "Optional resource returning the relation’s indexes"
+    },
+    "summarize": { "description": "Action returning column summary rows" },
+    "input": { "description": "Input passed to the summary action" },
+    "storage": { "description": "Whether to offer the storage view" }
+  },
+  "example": "ColumnsPanel({ source: columns(), summarize: summarizeTable, input: { table: 'orders' }, storage: true })"
+}

@@ -1,0 +1,19 @@
+{
+  "name": "ExpandableList",
+  "description": "A paged list whose rows expand to show facts and secondary actions.",
+  "props": {
+    "source": { "description": "Resource returning a page of records" },
+    "paged": { "description": "Search and filters supported by the resource" },
+    "titleField": { "description": "Field containing the row name" },
+    "descriptionField": {
+      "description": "Field containing the row description"
+    },
+    "statusField": { "description": "Field containing the status label" },
+    "toneField": { "description": "Field containing the status tone" },
+    "facts": { "description": "Fields displayed when the row is open" },
+    "actions": {
+      "description": "Primary actions appear on the row; others appear in the expanded details"
+    }
+  },
+  "example": "ExpandableList({ source: extensions(), paged: { search: 'Search extensions' }, titleField: 'name', descriptionField: 'description', statusField: 'status', toneField: 'tone', facts: [], actions: [] })"
+}

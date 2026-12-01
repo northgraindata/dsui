@@ -128,7 +128,7 @@ export default function FailureCardsView({ client, node }: ComponentProps) {
                 </span>
                 <code>{card.cause}</code>
                 <small>
-                  {[card.detail, card.at ? shortStamp(card.at, settings) : ""]
+                  {[card.at ? shortStamp(card.at, settings) : "", card.detail]
                     .filter(Boolean)
                     .join(" · ")}
                 </small>
@@ -143,7 +143,7 @@ export default function FailureCardsView({ client, node }: ComponentProps) {
                 title="Open"
                 onClick={() => client.navigate(card.path)}
               >
-                <WorkbenchIcon name="expand" size={15} />
+                <WorkbenchIcon name="external" size={15} />
               </button>
               {props.action ? (
                 <CardAction

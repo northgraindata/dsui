@@ -1,0 +1,10 @@
+{
+  "name": "DataPreview",
+  "description": "A panel containing sample rows and a link to the SQL editor.",
+  "props": {
+    "rows": { "description": "Resource returning rows" },
+    "columns": { "description": "Resource returning column names and types" },
+    "sqlPath": { "description": "Adapter path that opens the SQL statement" }
+  },
+  "example": "DataPreview({ rows: sampleRows(), columns: columns(), sqlPath: '/query' })"
+}

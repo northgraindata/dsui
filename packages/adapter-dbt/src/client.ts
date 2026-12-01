@@ -118,6 +118,14 @@ export interface DbtCloudClient {
     signal?: AbortSignal,
   ): Promise<DbtCloudArtifact[]>;
   cancelRun(runId: string, signal?: AbortSignal): Promise<DbtCloudRun>;
+  /** Reruns a job's latest run from where it failed. */
+  retryJob(jobId: string, signal?: AbortSignal): Promise<DbtCloudRun>;
+  /** One JSON artifact a run kept, or undefined when it kept none. */
+  getArtifact(
+    runId: string,
+    path: string,
+    signal?: AbortSignal,
+  ): Promise<Record<string, unknown> | undefined>;
 }
 
 export class DbtCloudRequestError extends Error {
@@ -252,6 +260,15 @@ export function createDbtCloudClient(config: DbtCloudConfig): DbtCloudClient {
       );
       return summary(response.data);
     },
+    async retryJob(jobId, signal) {
+      const response = await request(
+        `/api/v2/accounts/${encodeURIComponent(config.accountId)}/jobs/${encodeURIComponent(jobId)}/rerun/`,
+        runResponseSchema,
+        signal,
+        { method: "POST" },
+      );
+      return summary(response.data);
+    },
     async listRuns(signal, limit) {
       // The API lists the oldest first unless asked otherwise.
       const runs = await listPages(
@@ -290,6 +307,23 @@ export function createDbtCloudClient(config: DbtCloudConfig): DbtCloudClient {
           signal,
         )
       ).data;
+    },
+    async getArtifact(runId, path, signal) {
+      try {
+        return await request(
+          `${runsPath}${encodeURIComponent(runId)}/artifacts/${path
+            .split("/")
+            .map(encodeURIComponent)
+            .join("/")}`,
+          z.record(z.unknown()),
+          signal,
+        );
+      } catch (error) {
+        // A run that stopped early, or never wrote the file, has none.
+        if (error instanceof DbtCloudRequestError && error.status === 404)
+          return undefined;
+        throw error;
+      }
     },
     async cancelRun(runId, signal) {
       const response = await request(

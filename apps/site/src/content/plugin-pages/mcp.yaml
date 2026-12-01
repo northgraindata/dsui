@@ -1,0 +1,36 @@
+seoTitle: "MCP server for your data stack | DSUI"
+description: "Connect Claude Code, Claude Desktop and other MCP clients to your data services through DSUI, with read-only access, per-service limits and an audit log."
+heading: "Give your AI client your data stack, on your terms."
+intro: "The MCP plugin lets AI clients work with the services you can use in DSUI. One connection, and you decide what it may reach."
+preview:
+  kind: rows
+  title: "Connect an AI client"
+  rows:
+    - { label: "Access", detail: "Look at services, resources and events", value: "Read only", tone: ok }
+    - { label: "PostgreSQL", value: "Allowed", tone: ok }
+    - { label: "Airflow", value: "Allowed", tone: ok }
+    - { label: "S3", value: "Not allowed", tone: muted }
+  note: { tag: "Always", title: "The connection acts as you", text: "It can never do more than your own account." }
+flow:
+  inputs: ["An MCP client such as Claude Code", "Your DSUI permissions", "The services and actions you allow"]
+  action: "Checks every call against what its owner may do right now"
+  outputs: ["Services, health, resources and events", "Allowed actions, if you chose that", "A log of every call"]
+capabilities:
+  - { title: "Connect by link", text: "Give the client an address, then confirm in the browser and choose its access." }
+  - { title: "Tokens for scripts", text: "Where no browser is available, create a token that is shown once and expires." }
+  - { title: "Read-only by choice", text: "A read-only connection does not even see the tool that runs actions." }
+  - { title: "Per-service limits", text: "Restrict a connection to chosen services, and actions to an allowlist." }
+  - { title: "Revoke any time", text: "Revoke a connection from the list. Administrators can see and revoke all of them." }
+notes:
+  - { title: "Integrations only", text: "Resources and actions of other plugins are not exposed." }
+  - { title: "Secrets and large output", text: "Values under credential-like keys are redacted, and large output is cut off." }
+  - { title: "Unknown is not failed", text: "An action that does not report back in time may still have been applied." }
+worksWith:
+  - { slug: team-access, text: "Access changes in your teams apply on the next call." }
+  - { slug: ai-agent, text: "Prefer a chat inside DSUI? Use the AI assistant." }
+  - { slug: timeline, text: "See the actions that were run from DSUI over time." }
+faq:
+  - { question: "Which AI clients work with it?", answer: "MCP clients, such as Claude Code and Claude Desktop." }
+  - { question: "Can the AI change my services?", answer: "Only if you choose read and run actions, and only for actions that are allowed and that you could run yourself." }
+  - { question: "What happens when someone loses access?", answer: "Their connections stop working for that service on the next call." }
+  - { question: "Are my calls logged?", answer: "Yes, with a short redacted summary of each call and never the raw input." }

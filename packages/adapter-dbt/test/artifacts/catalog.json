@@ -1,0 +1,378 @@
+{
+  "errors": null,
+  "metadata": {
+    "dbt_schema_version": "https://schemas.getdbt.com/dbt/catalog/v1.json",
+    "dbt_version": "1.12.7",
+    "generated_at": "2026-11-29T22:56:36.136147Z",
+    "invocation_id": "39f35ba2-6142-4e86-8572-ec60e3e0a7b1",
+    "invocation_started_at": "2026-11-29T22:56:35.626673Z"
+  },
+  "nodes": {
+    "model.shop.fct_orders": {
+      "columns": {
+        "amount": {
+          "comment": null,
+          "index": 3,
+          "name": "amount",
+          "type": "DOUBLE"
+        },
+        "customer_id": {
+          "comment": null,
+          "index": 2,
+          "name": "customer_id",
+          "type": "INTEGER"
+        },
+        "email": {
+          "comment": null,
+          "index": 5,
+          "name": "email",
+          "type": "VARCHAR"
+        },
+        "order_id": {
+          "comment": null,
+          "index": 1,
+          "name": "order_id",
+          "type": "INTEGER"
+        },
+        "ordered_at": {
+          "comment": null,
+          "index": 4,
+          "name": "ordered_at",
+          "type": "TIMESTAMP"
+        }
+      },
+      "metadata": {
+        "comment": null,
+        "database": "shop",
+        "name": "fct_orders",
+        "owner": null,
+        "schema": "main",
+        "type": "BASE TABLE"
+      },
+      "stats": {
+        "has_stats": {
+          "description": "Indicates whether there are statistics for this table",
+          "id": "has_stats",
+          "include": false,
+          "label": "Has Stats?",
+          "value": false
+        }
+      },
+      "unique_id": "model.shop.fct_orders"
+    },
+    "model.shop.stg_customers": {
+      "columns": {
+        "created_at": {
+          "comment": null,
+          "index": 3,
+          "name": "created_at",
+          "type": "DATE"
+        },
+        "customer_id": {
+          "comment": null,
+          "index": 1,
+          "name": "customer_id",
+          "type": "INTEGER"
+        },
+        "email": {
+          "comment": null,
+          "index": 2,
+          "name": "email",
+          "type": "VARCHAR"
+        }
+      },
+      "metadata": {
+        "comment": null,
+        "database": "shop",
+        "name": "stg_customers",
+        "owner": null,
+        "schema": "main",
+        "type": "VIEW"
+      },
+      "stats": {
+        "has_stats": {
+          "description": "Indicates whether there are statistics for this table",
+          "id": "has_stats",
+          "include": false,
+          "label": "Has Stats?",
+          "value": false
+        }
+      },
+      "unique_id": "model.shop.stg_customers"
+    },
+    "model.shop.stg_orders": {
+      "columns": {
+        "amount": {
+          "comment": null,
+          "index": 4,
+          "name": "amount",
+          "type": "DOUBLE"
+        },
+        "customer_id": {
+          "comment": null,
+          "index": 2,
+          "name": "customer_id",
+          "type": "INTEGER"
+        },
+        "order_id": {
+          "comment": null,
+          "index": 1,
+          "name": "order_id",
+          "type": "INTEGER"
+        },
+        "ordered_at": {
+          "comment": null,
+          "index": 5,
+          "name": "ordered_at",
+          "type": "TIMESTAMP"
+        },
+        "status": {
+          "comment": null,
+          "index": 3,
+          "name": "status",
+          "type": "VARCHAR"
+        }
+      },
+      "metadata": {
+        "comment": null,
+        "database": "shop",
+        "name": "stg_orders",
+        "owner": null,
+        "schema": "main",
+        "type": "VIEW"
+      },
+      "stats": {
+        "has_stats": {
+          "description": "Indicates whether there are statistics for this table",
+          "id": "has_stats",
+          "include": false,
+          "label": "Has Stats?",
+          "value": false
+        }
+      },
+      "unique_id": "model.shop.stg_orders"
+    },
+    "seed.shop.raw_customers": {
+      "columns": {
+        "created_at": {
+          "comment": null,
+          "index": 3,
+          "name": "created_at",
+          "type": "DATE"
+        },
+        "email": {
+          "comment": null,
+          "index": 2,
+          "name": "email",
+          "type": "VARCHAR"
+        },
+        "id": {
+          "comment": null,
+          "index": 1,
+          "name": "id",
+          "type": "INTEGER"
+        }
+      },
+      "metadata": {
+        "comment": null,
+        "database": "shop",
+        "name": "raw_customers",
+        "owner": null,
+        "schema": "main",
+        "type": "BASE TABLE"
+      },
+      "stats": {
+        "has_stats": {
+          "description": "Indicates whether there are statistics for this table",
+          "id": "has_stats",
+          "include": false,
+          "label": "Has Stats?",
+          "value": false
+        }
+      },
+      "unique_id": "seed.shop.raw_customers"
+    },
+    "seed.shop.raw_orders": {
+      "columns": {
+        "amount": {
+          "comment": null,
+          "index": 4,
+          "name": "amount",
+          "type": "DOUBLE"
+        },
+        "customer_id": {
+          "comment": null,
+          "index": 2,
+          "name": "customer_id",
+          "type": "INTEGER"
+        },
+        "id": {
+          "comment": null,
+          "index": 1,
+          "name": "id",
+          "type": "INTEGER"
+        },
+        "ordered_at": {
+          "comment": null,
+          "index": 5,
+          "name": "ordered_at",
+          "type": "TIMESTAMP"
+        },
+        "status": {
+          "comment": null,
+          "index": 3,
+          "name": "status",
+          "type": "VARCHAR"
+        }
+      },
+      "metadata": {
+        "comment": null,
+        "database": "shop",
+        "name": "raw_orders",
+        "owner": null,
+        "schema": "main",
+        "type": "BASE TABLE"
+      },
+      "stats": {
+        "has_stats": {
+          "description": "Indicates whether there are statistics for this table",
+          "id": "has_stats",
+          "include": false,
+          "label": "Has Stats?",
+          "value": false
+        }
+      },
+      "unique_id": "seed.shop.raw_orders"
+    },
+    "snapshot.shop.orders_snapshot": {
+      "columns": {
+        "amount": {
+          "comment": null,
+          "index": 4,
+          "name": "amount",
+          "type": "DOUBLE"
+        },
+        "customer_id": {
+          "comment": null,
+          "index": 2,
+          "name": "customer_id",
+          "type": "INTEGER"
+        },
+        "dbt_scd_id": {
+          "comment": null,
+          "index": 6,
+          "name": "dbt_scd_id",
+          "type": "VARCHAR"
+        },
+        "dbt_updated_at": {
+          "comment": null,
+          "index": 7,
+          "name": "dbt_updated_at",
+          "type": "TIMESTAMP"
+        },
+        "dbt_valid_from": {
+          "comment": null,
+          "index": 8,
+          "name": "dbt_valid_from",
+          "type": "TIMESTAMP"
+        },
+        "dbt_valid_to": {
+          "comment": null,
+          "index": 9,
+          "name": "dbt_valid_to",
+          "type": "TIMESTAMP"
+        },
+        "order_id": {
+          "comment": null,
+          "index": 1,
+          "name": "order_id",
+          "type": "INTEGER"
+        },
+        "ordered_at": {
+          "comment": null,
+          "index": 5,
+          "name": "ordered_at",
+          "type": "TIMESTAMP"
+        },
+        "status": {
+          "comment": null,
+          "index": 3,
+          "name": "status",
+          "type": "VARCHAR"
+        }
+      },
+      "metadata": {
+        "comment": null,
+        "database": "shop",
+        "name": "orders_snapshot",
+        "owner": null,
+        "schema": "main_snapshots",
+        "type": "BASE TABLE"
+      },
+      "stats": {
+        "has_stats": {
+          "description": "Indicates whether there are statistics for this table",
+          "id": "has_stats",
+          "include": false,
+          "label": "Has Stats?",
+          "value": false
+        }
+      },
+      "unique_id": "snapshot.shop.orders_snapshot"
+    }
+  },
+  "sources": {
+    "source.shop.app.raw_orders": {
+      "columns": {
+        "amount": {
+          "comment": null,
+          "index": 4,
+          "name": "amount",
+          "type": "DOUBLE"
+        },
+        "customer_id": {
+          "comment": null,
+          "index": 2,
+          "name": "customer_id",
+          "type": "INTEGER"
+        },
+        "id": {
+          "comment": null,
+          "index": 1,
+          "name": "id",
+          "type": "INTEGER"
+        },
+        "ordered_at": {
+          "comment": null,
+          "index": 5,
+          "name": "ordered_at",
+          "type": "TIMESTAMP"
+        },
+        "status": {
+          "comment": null,
+          "index": 3,
+          "name": "status",
+          "type": "VARCHAR"
+        }
+      },
+      "metadata": {
+        "comment": null,
+        "database": "shop",
+        "name": "raw_orders",
+        "owner": null,
+        "schema": "main",
+        "type": "BASE TABLE"
+      },
+      "stats": {
+        "has_stats": {
+          "description": "Indicates whether there are statistics for this table",
+          "id": "has_stats",
+          "include": false,
+          "label": "Has Stats?",
+          "value": false
+        }
+      },
+      "unique_id": "source.shop.app.raw_orders"
+    }
+  }
+}

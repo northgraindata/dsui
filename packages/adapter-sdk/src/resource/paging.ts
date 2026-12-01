@@ -15,7 +15,7 @@ export type PageQuery = z.output<typeof pageInput>;
 /** A value, or a value with its name and the mark of what it stands for. */
 export type PageChoice =
   | string
-  | { value: string; label: string; image?: string };
+  | { value: string; label: string; image?: string; tone?: string };
 
 /** What such a resource returns: one page, and how many records match. */
 export interface Page<T> {

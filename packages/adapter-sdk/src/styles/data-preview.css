@@ -1,0 +1,24 @@
+.dsui-preview-panel {
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--color-surface-raised);
+}
+.dsui-preview-panel > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+.dsui-preview-panel h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.dsui-preview-panel > p {
+  padding: 16px;
+  color: var(--color-secondary);
+}
+.dsui-preview-grid {
+  max-height: 560px;
+}

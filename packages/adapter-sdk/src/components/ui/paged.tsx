@@ -13,9 +13,19 @@ import {
   pageSummary,
   readPage,
 } from "./page-state";
+import { Segments } from "./segments";
 
 /** How long typing must pause before a search is sent. */
 const SEARCH_DELAY_MS = 300;
+const rememberedPages = new WeakMap<
+  object,
+  Map<string, { asked: string; state: PageState }>
+>();
+
+function pageStateKey(source: DataSource | undefined): string | undefined {
+  if (!source) return undefined;
+  return `${source.resourceId}:${JSON.stringify(source.input)}`;
+}
 
 /**
  * One page of a server-paged source. The previous page stays on screen while
@@ -29,20 +39,34 @@ export function usePagedSource(
   // Another source, such as another DAG's runs, starts from its first page,
   // and so does a link that asks for other filters.
   const asked = JSON.stringify(paging?.initial ?? {});
+  const key = pageStateKey(source);
   const [owned, setOwned] = useState(() => ({
-    source,
+    key,
     asked,
-    state: initialPageState(paging?.pageSize, paging?.initial),
+    state:
+      (key && rememberedPages.get(client)?.get(key)?.asked === asked
+        ? rememberedPages.get(client)?.get(key)?.state
+        : undefined) ?? initialPageState(paging?.pageSize, paging?.initial),
   }));
-  const same = owned.source === source && owned.asked === asked;
+  const same = owned.key === key && owned.asked === asked;
   const state = same
     ? owned.state
-    : initialPageState(paging?.pageSize, paging?.initial);
-  if (!same) setOwned({ source, asked, state });
+    : ((key && rememberedPages.get(client)?.get(key)?.asked === asked
+        ? rememberedPages.get(client)?.get(key)?.state
+        : undefined) ?? initialPageState(paging?.pageSize, paging?.initial));
+  if (!same) setOwned({ key, asked, state });
   const setState = useCallback(
     (change: (now: PageState) => PageState) =>
-      setOwned((now) => ({ ...now, state: change(now.state) })),
-    [],
+      setOwned((now) => {
+        const next = { ...now, state: change(now.state) };
+        if (key) {
+          const pages = rememberedPages.get(client) ?? new Map();
+          pages.set(key, { asked, state: next.state });
+          rememberedPages.set(client, pages);
+        }
+        return next;
+      }),
+    [asked, client, key],
   );
   const [typed, setTyped] = useState(state.search);
   const [page, setPage] = useState<ReturnType<typeof readPage>>();
@@ -96,7 +120,7 @@ export function usePagedSource(
       );
     };
     setLoading(true);
-    if (request.refresh?.kind === "poll" && client.watchResource) {
+    if (client.watchResource) {
       const stop = client.watchResource(request, accept, fail);
       return () => {
         active = false;
@@ -171,8 +195,15 @@ export function PagedToolbar({
   const segments = offered.filter((filter) => filter.style === "segments");
   const selects = offered.filter((filter) => filter.style !== "segments");
   return (
-    <div className="dsui-paged-toolbar">
-      {filtersFirst && segments.length ? (
+    <div className="dsui-paged-toolbar" data-stacked={paging.stacked}>
+      {paging.stacked ? (
+        <>
+          {segments.length ? (
+            <div className="dsui-paged-row">{filtersOf(segments)}</div>
+          ) : null}
+          {search}
+        </>
+      ) : filtersFirst && segments.length ? (
         <>
           {filtersOf(segments)}
           <span className="dsui-toolbar-grow" />
@@ -205,13 +236,20 @@ function PagedFilter({
     : (paged.page?.choices?.[filter.param] ?? []).map((choice) =>
         typeof choice === "string" ? { label: choice, value: choice } : choice,
       );
-  const marked = options.some((option) => option.image);
+  const marked =
+    options.some((option) => option.image || option.icon) ||
+    Boolean(filter.fallbackIcon);
   return filter.style === "segments" ? (
     <Segments
-      filter={{ ...filter, options }}
-      counts={paged.page?.counts?.[filter.param]}
+      label={filter.label}
       value={chosen}
       onChange={choose}
+      options={[{ label: filter.label, value: "" }, ...options].map(
+        (option: ServerFilter["options"][number]) => ({
+          ...option,
+          count: paged.page?.counts?.[filter.param]?.[option.value],
+        }),
+      )}
     />
   ) : (
     <Select
@@ -220,47 +258,24 @@ function PagedFilter({
       value={chosen || "*"}
       onValueChange={(next) => choose(next === "*" ? "" : next)}
       options={[{ label: filter.label, value: "*" }, ...options].map(
-        ({ label, value, image }: FilterOption) => ({
+        ({ label, value, image, icon }: FilterOption) => ({
           label,
           value,
-          ...(marked ? { icon: <Mark image={image} fallback="plug" /> } : {}),
+          ...(marked
+            ? {
+                icon: image ? (
+                  <Mark image={image} fallback="plug" />
+                ) : (
+                  <WorkbenchIcon
+                    name={icon ?? filter.fallbackIcon ?? "plug"}
+                    size={14}
+                  />
+                ),
+              }
+            : {}),
         }),
       )}
     />
-  );
-}
-
-function Segments({
-  filter,
-  counts,
-  value,
-  onChange,
-}: {
-  filter: ServerFilter;
-  counts?: Record<string, number>;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <fieldset className="dsui-segments" aria-label={filter.label}>
-      {[{ label: filter.label, value: "" }, ...filter.options].map(
-        (option: ServerFilter["options"][number]) => (
-          <button
-            type="button"
-            key={option.value}
-            aria-pressed={value === option.value}
-            data-tone={option.tone}
-            onClick={() => onChange(option.value)}
-          >
-            {option.tone ? <i aria-hidden="true" /> : null}
-            {option.label}
-            {counts?.[option.value] === undefined ? null : (
-              <b>{counts[option.value]?.toLocaleString("en-US")}</b>
-            )}
-          </button>
-        ),
-      )}
-    </fieldset>
   );
 }
 

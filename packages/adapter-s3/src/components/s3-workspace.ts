@@ -2,7 +2,7 @@ import { defineComponent, z } from "@northgraindata/dsui-adapter-sdk";
 
 export const S3Workspace = defineComponent({
   id: "s3/storage-workspace",
-  path: "./components/storage-workspace.tsx",
+  path: "./components/s3-browser.tsx",
   props: z.object({
     mode: z.enum([
       "overview",
@@ -14,5 +14,6 @@ export const S3Workspace = defineComponent({
     ]),
     bucket: z.string().optional(),
     prefix: z.string().optional(),
+    openKey: z.string().optional(),
   }),
 });

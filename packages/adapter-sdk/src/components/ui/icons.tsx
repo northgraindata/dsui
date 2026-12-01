@@ -41,6 +41,7 @@ export const iconPaths: Record<string, string> = {
   download: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
   expand:
     "M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M3 3l6 6m6 6 6 6M21 3l-6 6M9 15l-6 6",
+  external: "M13 5h6v6M19 5l-9 9M17 13v6H5V7h6",
   check: "m5 12 4 4L19 6",
   format: "M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4M9 8h6m-6 4h4m-4 4h6",
   edit: "M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4",

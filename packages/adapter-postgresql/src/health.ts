@@ -27,7 +27,7 @@ const IDLE_IN_TRANSACTION_MINUTES = 5;
 const MAX_REPLICATION_LAG_SECONDS = 60;
 
 /** Where an operator can inspect live sessions. */
-const ACTIVITY_PATH = "/activity";
+const ACTIVITY_PATH = "/queries";
 
 /**
  * Reports the health of a PostgreSQL service.

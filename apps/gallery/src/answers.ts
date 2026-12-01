@@ -29,18 +29,42 @@ export function answerResource(
 
 /** A paged resource returns the page that was asked for, of its fixture. */
 function onePage(value: unknown, input: unknown): unknown {
-  const { limit, offset } = (input ?? {}) as {
+  const { limit, offset, search, ...filters } = (input ?? {}) as {
     limit?: unknown;
     offset?: unknown;
+    search?: unknown;
+    [key: string]: unknown;
   };
-  const { items } = (value ?? {}) as { items?: unknown };
+  const { items, fixtureSearchFields, fixtureFilters } = (value ?? {}) as {
+    items?: unknown;
+    fixtureSearchFields?: string[];
+    fixtureFilters?: Record<string, string>;
+  };
   if (typeof limit !== "number" || typeof offset !== "number") return value;
   if (!Array.isArray(items)) return value;
   // What the source says about its filters belongs to every page.
+  const matching = items.filter((row) => {
+    if (!row || typeof row !== "object") return false;
+    const record = row as Record<string, unknown>;
+    if (
+      typeof search === "string" &&
+      search &&
+      fixtureSearchFields?.length &&
+      !fixtureSearchFields.some((field) =>
+        String(record[field] ?? "")
+          .toLowerCase()
+          .includes(search.toLowerCase()),
+      )
+    )
+      return false;
+    return Object.entries(fixtureFilters ?? {}).every(
+      ([param, field]) => !filters[param] || record[field] === filters[param],
+    );
+  });
   return {
     ...(value as object),
-    items: items.slice(offset, offset + limit),
-    total: items.length,
+    items: matching.slice(offset, offset + limit),
+    total: matching.length,
   };
 }
 

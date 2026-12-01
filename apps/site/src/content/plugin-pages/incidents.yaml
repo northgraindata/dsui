@@ -1,0 +1,35 @@
+seoTitle: "Incident management for data teams | DSUI"
+description: "Open incidents from service signals, assign severity and a commander, keep a timeline and publish notices to status pages, inside DSUI."
+heading: "Know what is broken and who has it."
+intro: "An incident opens when a service emits a signal you chose, or when someone declares one. Everything that happens to it stays on its timeline."
+preview:
+  kind: events
+  title: "Daily revenue is delayed"
+  badge: "SEV2"
+  events:
+    - { time: "09:41", title: "Opened by a signal", detail: "Airflow DAG failed", tone: bad }
+    - { time: "09:44", title: "Commander assigned", detail: "Status: investigating", tone: info }
+    - { time: "09:52", title: "Note added", detail: "A source column was renamed", tone: muted }
+    - { time: "09:58", title: "Published to a status page", detail: "Status: identified", tone: warn }
+flow:
+  inputs: ["Signals you choose per service", "Incidents declared by hand", "Findings from AI diagnostics"]
+  action: "Groups repeats and keeps the history of each incident"
+  outputs: ["Severity, commander and status", "A timeline with who did what", "Status page notices and signals"]
+capabilities:
+  - { title: "Workflows", text: "Choose which signals of which service open an incident, and what happens next." }
+  - { title: "Severity and ownership", text: "SEV1 to SEV4, a commander and a status from open to resolved." }
+  - { title: "Timeline", text: "Signals, changes, notes, investigations and status page updates, with their author." }
+  - { title: "Grouping", text: "A repeat of the same signal joins the open incident instead of opening another." }
+  - { title: "Status pages", text: "Publish an incident, and its notice follows status changes until it resolves." }
+notes:
+  - { title: "People resolve what they take on", text: "An untouched incident can close after a quiet period. Once someone takes it, only a person resolves it." }
+  - { title: "Names need sign-in", text: "Without a sign-in plugin DSUI acts as one operator and shows no names." }
+  - { title: "AI is an add-on", text: "Workflow investigation steps need AI diagnostics." }
+worksWith:
+  - { slug: ai-diagnostics, text: "Investigates an incident and attaches what it found." }
+  - { slug: status-pages, text: "Shows the incident to the people who wait for the data." }
+  - { slug: notifications, text: "Routes incident signals to Slack or Discord." }
+faq:
+  - { question: "What can open an incident?", answer: "A signal named in a workflow, or a person declaring one." }
+  - { question: "Will a flapping service create many incidents?", answer: "Repeats of the same signal join the open incident within the grouping window." }
+  - { question: "Do I need Status pages or Service health?", answer: "No. Both are optional. Incidents works without them." }
