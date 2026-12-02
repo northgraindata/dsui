@@ -115,10 +115,16 @@ for (const [width, height] of [
       width: 0,
       height: 0,
     };
+    // Fixed-position content is centred in the layout viewport, whose width
+    // excludes a classic scrollbar on Linux but not overlay scrollbars on macOS.
+    const viewport = await page.evaluate(() => ({
+      width: document.documentElement.clientWidth,
+      height: document.documentElement.clientHeight,
+    }));
     const left = box.x;
-    const right = width - box.x - box.width;
+    const right = viewport.width - box.x - box.width;
     const top = box.y;
-    const bottom = height - box.y - box.height;
+    const bottom = viewport.height - box.y - box.height;
     expect(Math.min(left, right, top, bottom)).toBeGreaterThanOrEqual(0);
     expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
     expect(Math.abs(top - bottom)).toBeLessThanOrEqual(1);
