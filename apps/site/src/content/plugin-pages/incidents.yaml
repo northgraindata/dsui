@@ -16,15 +16,14 @@ flow:
   action: "Groups repeats and keeps the history of each incident"
   outputs: ["Severity, commander and status", "A timeline with who did what", "Status page notices and signals"]
 capabilities:
-  - { title: "Workflows", text: "Choose which signals of which service open an incident, and what happens next." }
-  - { title: "Severity and ownership", text: "SEV1 to SEV4, a commander and a status from open to resolved." }
-  - { title: "Timeline", text: "Signals, changes, notes, investigations and status page updates, with their author." }
-  - { title: "Grouping", text: "A repeat of the same signal joins the open incident instead of opening another." }
-  - { title: "Status pages", text: "Publish an incident, and its notice follows status changes until it resolves." }
+  - { icon: shield, title: "Workflows", text: "Choose which signals of which service open an incident, and what happens next." }
+  - { icon: grid, title: "Severity and ownership", text: "SEV1 to SEV4, a commander and a status from open to resolved." }
+  - { icon: shield, title: "Timeline", text: "Signals, changes, notes, investigations and status page updates, with their author." }
+  - { icon: shield, title: "Grouping", text: "A repeat of the same signal joins the open incident instead of opening another. Publish an incident, and its notice follows status changes until it resolves." }
 notes:
-  - { title: "People resolve what they take on", text: "An untouched incident can close after a quiet period. Once someone takes it, only a person resolves it." }
-  - { title: "Names need sign-in", text: "Without a sign-in plugin DSUI acts as one operator and shows no names." }
-  - { title: "AI is an add-on", text: "Workflow investigation steps need AI diagnostics." }
+  - { icon: file, title: "People resolve what they take on", text: "An untouched incident can close after a quiet period. Once someone takes it, only a person resolves it." }
+  - { icon: shield, title: "Names need sign-in", text: "Without a sign-in plugin DSUI acts as one operator and shows no names." }
+  - { icon: file, title: "AI is an add-on", text: "Workflow investigation steps need AI diagnostics." }
 worksWith:
   - { slug: ai-diagnostics, text: "Investigates an incident and attaches what it found." }
   - { slug: status-pages, text: "Shows the incident to the people who wait for the data." }

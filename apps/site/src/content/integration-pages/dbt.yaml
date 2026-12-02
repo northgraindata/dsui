@@ -8,12 +8,12 @@ shots:
   - { label: "Catalog", alt: "dbt sources and models in the DSUI catalog" }
   - { label: "Tests", alt: "dbt tests and their recent results in DSUI" }
 capabilities:
-  - { title: "Models and lineage", text: "Open a model to see its columns and its lineage." }
-  - { title: "Jobs and runs", text: "List jobs and runs, then open a run to see its details, logs, artifacts and graph." }
-  - { title: "Sources and tests", text: "Browse sources and test results." }
-  - { title: "Artifacts", text: "Open the raw manifest and the other artifacts dbt writes." }
-  - { title: "Operate", text: "Trigger a dbt Cloud job, cancel a dbt Cloud run, and run dbt commands on a local project." }
-  - { title: "Signals", text: "A finished run reports success, warning or failure, so plugins can react." }
+  - { icon: graph, title: "Models and lineage", text: "Open a model to see its columns and its lineage." }
+  - { icon: play, title: "Jobs and runs", text: "List jobs and runs, then open a run to see its details, logs, artifacts and graph." }
+  - { icon: grid, title: "Sources and tests", text: "Browse sources and test results." }
+  - { icon: grid, title: "Artifacts", text: "Open the raw manifest and the other artifacts dbt writes." }
+  - { icon: play, title: "Operate", text: "Trigger a dbt Cloud job, cancel a dbt Cloud run, and run dbt commands on a local project." }
+  - { icon: shield, title: "Signals", text: "A finished run reports success, warning or failure, so plugins can react." }
 connect:
   intro: "Three connection methods cover a hosted account, a project on the DSUI machine, and a project DSUI cannot reach."
   methods:

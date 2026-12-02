@@ -7,11 +7,11 @@ shots:
   - { label: "Runs", alt: "List of Dagster runs in DSUI" }
   - { label: "Assets", alt: "Dagster assets with their kinds and checks in DSUI" }
 capabilities:
-  - { title: "Asset lineage", text: "An interactive graph framed by asset group. Hover an asset to trace everything upstream and downstream." }
-  - { title: "Assets", text: "Status, checks, owners, materialization history and the jobs that build each asset." }
-  - { title: "Jobs", text: "Launch jobs and terminate active runs. Op jobs show their op graph." }
-  - { title: "Runs", text: "A step graph coloured by outcome, the assets a run materialized, and execution events." }
-  - { title: "Automation", text: "Start and stop schedules and sensors." }
+  - { icon: graph, title: "Asset lineage", text: "An interactive graph framed by asset group. Hover an asset to trace everything upstream and downstream." }
+  - { icon: history, title: "Assets", text: "Status, checks, owners, materialization history and the jobs that build each asset." }
+  - { icon: play, title: "Jobs", text: "Launch jobs and terminate active runs. Op jobs show their op graph." }
+  - { icon: play, title: "Runs", text: "A step graph coloured by outcome, the assets a run materialized, and execution events." }
+  - { icon: grid, title: "Automation", text: "Start and stop schedules and sensors." }
 connect:
   intro: "Give DSUI the address of the webserver. Authenticated connections need HTTPS, except on a loopback address."
   methods:

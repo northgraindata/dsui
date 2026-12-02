@@ -7,11 +7,11 @@ shots:
   - { label: "Queries", alt: "Recent ClickHouse queries in DSUI" }
   - { label: "SQL", alt: "ClickHouse query result with column profiles in DSUI" }
 capabilities:
-  - { title: "Data", text: "Browse databases and tables, create a database, and see columns, DDL and a preview of rows." }
-  - { title: "Query editor", text: "Run SQL against one database or across the server." }
-  - { title: "Activity", text: "See running queries and cancel one after you confirm." }
-  - { title: "Table commands", text: "Truncate, drop, optimize or reload a dictionary, confirmed by typing the full table name." }
-  - { title: "System tables", text: "Processes, the query log, parts, merges, mutations, replicas and more." }
+  - { icon: grid, title: "Data", text: "Browse databases and tables, create a database, and see columns, DDL and a preview of rows." }
+  - { icon: code, title: "Query editor", text: "Run SQL against one database or across the server." }
+  - { icon: play, title: "Activity", text: "See running queries and cancel one after you confirm." }
+  - { icon: play, title: "Table commands", text: "Truncate, drop, optimize or reload a dictionary, confirmed by typing the full table name." }
+  - { icon: code, title: "System tables", text: "Processes, the query log, parts, merges, mutations, replicas and more." }
 connect:
   intro: "DSUI uses the ClickHouse HTTP interface, not the native TCP port."
   methods:

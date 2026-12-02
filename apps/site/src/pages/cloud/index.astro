@@ -2,13 +2,15 @@
 import { getCollection } from "astro:content";
 import CloudPreview from "@/components/cloud-preview.astro";
 import Faq from "@/components/faq.astro";
+import FeatureIcon from "@/components/feature-icon.astro";
 import Footer from "@/components/footer.astro";
+import SiteCta from "@/components/site-cta.astro";
 import SiteNav from "@/components/site-nav.astro";
 import TalkAvatar from "@/components/talk-avatar.astro";
 import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
 import Base from "@/layouts/Base.astro";
 import { cloudUrl } from "@/lib/cloud-url";
-import { cloudPrice, contactUrl } from "@/lib/pricing";
+import { contactUrl } from "@/lib/pricing";
 
 const title = "DSUI Cloud — Managed workspace, AI diagnostics & data monitors";
 const description =
@@ -35,18 +37,22 @@ const cloudPlugins = (await getCollection("plugins"))
 
 const managedOps = [
   {
+    icon: "server",
     title: "Dedicated workspace instance",
     body: "Each workspace runs its own provisioned DSUI instance and agent, isolated rather than shared across tenants.",
   },
   {
+    icon: "spark",
     title: "AI usage included",
     body: "Managed AI for the AI assistant and AI diagnostics is included in the $199/mo plan — no separate LLM key required to start.",
   },
   {
+    icon: "shield",
     title: "Managed secrets & GitHub App",
     body: "Service credentials are stored encrypted, and GitHub App integration enables automated fix proposals.",
   },
   {
+    icon: "history",
     title: "Automatic upgrades & backups",
     body: "Platform updates, new adapter releases, and workspace backups are handled for you without maintenance windows.",
   },
@@ -101,9 +107,6 @@ const faq = [
           </h1>
           <p class="mx-auto mt-6 max-w-2xl text-pretty text-base leading-7 text-copy sm:text-lg">
             A dedicated DSUI workspace hosted, upgraded, and backed up for you — with team access, notifications, MCP, AI diagnostics, and AI usage included.
-          </p>
-          <p class="mt-5 font-mono text-xs tracking-wide text-brand-muted">
-            {cloudPrice.amount}{cloudPrice.period} · Dedicated instance · AI usage included
           </p>
           <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
             <a
@@ -196,16 +199,17 @@ const faq = [
         <ul class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {managedOps.map((item) => (
             <li>
-              <h3 class="text-base font-semibold tracking-tight text-foreground">{item.title}</h3>
+              <FeatureIcon name={item.icon} />
+              <h3 class="mt-5 text-base font-semibold tracking-tight text-foreground">{item.title}</h3>
               <p class="mt-3 text-sm leading-6 text-copy-subtle">{item.body}</p>
             </li>
           ))}
         </ul>
 
         <div class="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-foreground/10 bg-surface/35 px-7 py-6">
-          <div>
+          <div class="flex flex-wrap items-center gap-5"><FeatureIcon name="server" /><span class="text-brand-muted" aria-hidden="true">↔</span><FeatureIcon name="grid" /><div>
             <p class="text-base font-semibold text-foreground">Not sure between Cloud and self-hosting?</p>
-            <p class="mt-1 text-sm text-copy-subtle">Compare where each part runs, or inspect the full feature matrix.</p>
+            <p class="mt-1 text-sm text-copy-subtle">Compare where each part runs, or inspect the full feature matrix.</p></div>
           </div>
           <div class="flex flex-wrap items-center gap-5 text-sm font-medium text-brand-muted">
             <a href="/deployments/" class="hover:text-foreground">Compare deployments →</a>
@@ -219,6 +223,7 @@ const faq = [
       <Faq items={faq} />
     </section>
 
+    <section class="mx-auto max-w-6xl px-6 py-20"><SiteCta title="Your stack. Ready for your team." description="Connect your tools to a dedicated workspace. We handle the infrastructure." primaryLabel="Open DSUI Cloud" primaryHref={cloudUrl("section")} secondaryLabel="Compare deployments" secondaryHref="/deployments/" /></section>
     <Footer />
   </main>
 </Base>

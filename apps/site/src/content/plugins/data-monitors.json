@@ -7,7 +7,7 @@
   "features": [
     "Freshness and volume with learned baselines",
     "Schema change detection",
-    "PostgreSQL first"
+    "Automatic dataset discovery"
   ],
   "icon": "/assets/data-monitors-icon.webp",
   "link": {

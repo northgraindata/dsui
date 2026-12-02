@@ -2,8 +2,10 @@
 import { Code } from "astro:components";
 import { getCollection, getEntry } from "astro:content";
 import Faq from "@/components/faq.astro";
+import FeatureIcon from "@/components/feature-icon.astro";
 import Footer from "@/components/footer.astro";
 import ShotWindow from "@/components/integrations/shot-window.astro";
+import SiteCta from "@/components/site-cta.astro";
 import SiteNav from "@/components/site-nav.astro";
 import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
 import Base from "@/layouts/Base.astro";
@@ -107,6 +109,7 @@ const structuredData = [
       <ul class:list={["features", `features-${content.capabilities.length}`]}>
         {content.capabilities.map((capability) => (
           <li>
+            <FeatureIcon name={capability.icon} />
             <h3>{capability.title}</h3>
             <p>{capability.text}</p>
           </li>
@@ -117,7 +120,7 @@ const structuredData = [
     <section id="connect" class="band">
       <div class="split">
         <div>
-          <h2>Connect {name}</h2>
+          <div class="connect-heading"><img src={logo} alt="" width="44" height="44" /><h2>Connect {name}</h2></div>
           <p class="lead">{content.connect.intro}</p>
           <dl class="methods">
             {content.connect.methods.map((method) => (
@@ -144,11 +147,11 @@ const structuredData = [
       <h2>Where DSUI fits</h2>
       <div class="fit">
         <div class="fit-use">
-          <h3>Use DSUI for</h3>
+          <h3><img src="/branding/logo-icon.svg" alt="" width="24" height="24" /> Use DSUI for</h3>
           <ul>{content.fit.dsui.map((item) => <li>{item}</li>)}</ul>
         </div>
         <div>
-          <h3>Keep using {content.fit.tool} for</h3>
+          <h3><img src={logo} alt="" width="24" height="24" /> Keep using {content.fit.tool} for</h3>
           <ul>{content.fit.native.map((item) => <li>{item}</li>)}</ul>
         </div>
       </div>
@@ -179,17 +182,8 @@ const structuredData = [
     </section>
 
     <section id="start" class="band">
-      <div class="start">
-        <h2>Bring {name} into your workspace.</h2>
-        <p class="lead">DSUI is open source. Run it yourself and add the rest of your stack when you need it.</p>
-        <div class="mx-auto mt-8 flex max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
-          <a class="hero-action action action-primary" href={`${docsBaseUrl}/getting-started/quickstart`}>
-            Get started <span class="hero-action-icon ml-2 text-brand-softest" aria-hidden="true">→</span>
-          </a>
-          <a class="hero-action action action-secondary" href="/integrations/">All integrations</a>
-        </div>
-        {partner && <p class="made-by">{name} is made by <a href={partner.url}>{partner.name}</a>.</p>}
-      </div>
+      <SiteCta title="Your pipelines. Your stack. One workspace." description={`Connect ${name} and work across your data tools in DSUI.`} primaryLabel="Get started" primaryHref={`${docsBaseUrl}/getting-started/quickstart`} secondaryLabel="All integrations" secondaryHref="/integrations/" />
+      {partner && <p class="made-by">{name} is made by <a href={partner.url}>{partner.name}</a>.</p>}
     </section>
 
     <Footer />
@@ -299,4 +293,5 @@ const structuredData = [
   @media (prefers-reduced-motion: reduce) {
     .together a { transition: none; }
   }
+.features h3 { margin-top:18px; } .connect-heading {display:flex;align-items:center;gap:16px;} .connect-heading img {object-fit:contain;} .fit h3 {display:flex;align-items:center;gap:10px;} .fit > div:not(.fit-use) {background:color-mix(in srgb,var(--ds-color-surface) 35%,transparent);} .fit > div:not(.fit-use):hover {border-color:var(--ds-color-brand-muted);}
 </style>

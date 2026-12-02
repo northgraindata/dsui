@@ -15,15 +15,14 @@ flow:
   action: "Checks who is asking before showing or running anything"
   outputs: ["A sign-in screen", "Only the services a team was given", "Names on actions and incidents"]
 capabilities:
-  - { title: "Sign-in", text: "Email and password, with open registration turned off by default." }
-  - { title: "Roles", text: "Owner, admin, operator and viewer set the ceiling for each person." }
-  - { title: "Teams", text: "Grant services to a team. Grants narrow access and never widen a role." }
-  - { title: "Invitations", text: "Cloud sends invitations by email. When you host it, share a single-use link." }
-  - { title: "One place to manage", text: "Create accounts, change roles and edit teams on one screen." }
+  - { icon: shield, title: "Sign-in", text: "Email and password, with open registration turned off by default." }
+  - { icon: shield, title: "Roles", text: "Owner, admin, operator and viewer set the ceiling for each person." }
+  - { icon: shield, title: "Teams", text: "Grant services to a team. Grants narrow access and never widen a role." }
+  - { icon: shield, title: "Invitations", text: "Cloud sends invitations by email. When you host it, share a single-use link. Create accounts, change roles and edit teams on one screen." }
 notes:
-  - { title: "No password reset email yet", text: "Email verification and password reset are not included." }
-  - { title: "A new account sees nothing", text: "It starts as a viewer with no teams until someone grants access." }
-  - { title: "Fails closed", text: "If it cannot start, DSUI does not fall back to running without sign-in." }
+  - { icon: file, title: "No password reset email yet", text: "Email verification and password reset are not included." }
+  - { icon: file, title: "A new account sees nothing", text: "It starts as a viewer with no teams until someone grants access." }
+  - { icon: file, title: "Fails closed", text: "If it cannot start, DSUI does not fall back to running without sign-in." }
 worksWith:
   - { slug: mcp, text: "AI clients get no more access than their owner." }
   - { slug: incidents, text: "Commanders and authors have names." }

@@ -16,14 +16,14 @@ flow:
   action: "Keeps an indexed copy of the signals DSUI records"
   outputs: ["A lane for every service", "Details of each event and who caused it", "What happened before a failure"]
 capabilities:
-  - { title: "One axis", text: "Notable events are marked one by one and routine ones show as density." }
-  - { title: "Focus a window", text: "Drag across the chart to narrow the list to that stretch of time." }
-  - { title: "Context for a failure", text: "See what else happened on the service in the two hours before." }
-  - { title: "Filter and share", text: "Filter by time, service, category or failure. The view lives in the address." }
+  - { icon: history, title: "One axis", text: "Notable events are marked one by one and routine ones show as density." }
+  - { icon: search, title: "Focus a window", text: "Drag across the chart to narrow the list to that stretch of time." }
+  - { icon: graph, title: "Context for a failure", text: "See what else happened on the service in the two hours before." }
+  - { icon: search, title: "Filter and share", text: "Filter by time, service, category or failure. The view lives in the address." }
 notes:
-  - { title: "It shows signals DSUI records", text: "Queries that other clients run, and successful queries by default, are not on it." }
-  - { title: "Deployments are not there yet", text: "Pull requests, builds and deployments are planned." }
-  - { title: "Access applies", text: "Each person sees only events for services they can inspect." }
+  - { icon: shield, title: "It shows signals DSUI records", text: "Queries that other clients run, and successful queries by default, are not on it." }
+  - { icon: file, title: "Deployments are not there yet", text: "Pull requests, builds and deployments are planned." }
+  - { icon: shield, title: "Access applies", text: "Each person sees only events for services they can inspect." }
 worksWith:
   - { slug: code-repository, text: "Supplies the code changes that appear on the timeline." }
   - { slug: incidents, text: "Check what happened around the moment an incident opened." }

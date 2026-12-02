@@ -7,12 +7,12 @@ shots:
   - { label: "Dashboards", alt: "Shaper dashboards by folder in DSUI" }
   - { label: "SQL", alt: "Shaper SQL page with its schema in DSUI" }
 capabilities:
-  - { title: "Dashboards", text: "Browse by folder and view them with Shaper's own charts and filters." }
-  - { title: "Editor", text: "Edit dashboard SQL beside a live preview that saves nothing." }
-  - { title: "Export and share", text: "Export to PDF, PNG, CSV or XLSX, and copy the link of a shared dashboard." }
-  - { title: "Tasks", text: "See failing and upcoming tasks, and create, edit, rename and delete them." }
-  - { title: "SQL", text: "Run a statement beside the schema, download the result and save it as a dashboard." }
-  - { title: "AI agents", text: "Agents can read a dashboard's values and run allowlisted read-only queries." }
+  - { icon: search, title: "Dashboards", text: "Browse by folder and view them with Shaper's own charts and filters." }
+  - { icon: code, title: "Editor", text: "Edit dashboard SQL beside a live preview that saves nothing." }
+  - { icon: grid, title: "Export and share", text: "Export to PDF, PNG, CSV or XLSX, and copy the link of a shared dashboard." }
+  - { icon: spark, title: "Tasks", text: "See failing and upcoming tasks, and create, edit, rename and delete them." }
+  - { icon: code, title: "SQL", text: "Run a statement beside the schema, download the result and save it as a dashboard." }
+  - { icon: play, title: "AI agents", text: "Agents can read a dashboard's values and run allowlisted read-only queries." }
 connect:
   intro: "Create an API key in Shaper. DSUI tells you which permission is missing when a feature needs it."
   methods:

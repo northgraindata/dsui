@@ -15,15 +15,14 @@ flow:
   action: "Checks services on a schedule and decides when an outage starts and ends"
   outputs: ["Uptime and response times", "Outage history and error budgets", "Signals for other plugins"]
 capabilities:
-  - { title: "Overview", text: "The current state of every service, with response time and an hourly history strip." }
-  - { title: "Outages", text: "They start when a service stays unhealthy and end when it recovers." }
-  - { title: "Targets", text: "Set an availability target per service and see the error budget that is left." }
-  - { title: "Planned work", text: "Maintenance windows and silences keep planned work from raising signals." }
-  - { title: "Reliability report", text: "Compare the last 7 or 30 days with the period before, including mean time to recover." }
+  - { icon: history, title: "Overview", text: "The current state of every service, with response time and an hourly history strip." }
+  - { icon: server, title: "Outages", text: "They start when a service stays unhealthy and end when it recovers." }
+  - { icon: spark, title: "Targets", text: "Set an availability target per service and see the error budget that is left." }
+  - { icon: shield, title: "Planned work", text: "Maintenance windows and silences keep planned work from raising signals. Compare the last 7 or 30 days with the period before, including mean time to recover." }
 notes:
-  - { title: "One bad check is not an outage", text: "A service changes state only after several results in a row agree." }
-  - { title: "Pages never probe your services", text: "A background scheduler is the only thing that runs checks." }
-  - { title: "It checks services, not data", text: "Each integration decides what healthy means. For stale or missing data, see Data monitors." }
+  - { icon: file, title: "One bad check is not an outage", text: "A service changes state only after several results in a row agree." }
+  - { icon: server, title: "Pages never probe your services", text: "A background scheduler is the only thing that runs checks." }
+  - { icon: server, title: "It checks services, not data", text: "Each integration decides what healthy means. For stale or missing data, see Data monitors." }
 setup:
   intro: "It ships with the official Docker image and the npm package."
   config: |

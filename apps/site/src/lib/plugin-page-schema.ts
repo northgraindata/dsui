@@ -1,5 +1,7 @@
 import { z } from "astro/zod";
 
+import { featureIconSchema } from "./feature-icons";
+
 const text = z.string().min(1);
 const tone = z.enum(["ok", "warn", "bad", "info", "muted"]).default("muted");
 const pair = z.object({ label: text, value: text });
@@ -84,12 +86,11 @@ export const pluginPageSchema = z.object({
     outputs: z.array(text).min(2).max(4),
   }),
   capabilities: z
-    .array(z.object({ title: text, text }))
-    .min(3)
-    .max(6),
+    .array(z.object({ icon: featureIconSchema, title: text, text }))
+    .length(4),
   /** Limits and behaviour a buyer would otherwise learn too late. */
   notes: z
-    .array(z.object({ title: text, text }))
+    .array(z.object({ icon: featureIconSchema, title: text, text }))
     .min(2)
     .max(4),
   /** Only for open-source plugins; paid ones are not set up from here. */

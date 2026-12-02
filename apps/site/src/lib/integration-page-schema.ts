@@ -1,5 +1,7 @@
 import { z } from "astro/zod";
 
+import { featureIconSchema } from "./feature-icons";
+
 const text = z.string().min(1);
 
 /**
@@ -16,7 +18,7 @@ export const integrationPageSchema = z.object({
   /** In gallery order: `<slug>.webp`, `<slug>-2.webp`, `<slug>-3.webp`. */
   shots: z.array(z.object({ label: text, alt: text })).length(3),
   capabilities: z
-    .array(z.object({ title: text, text }))
+    .array(z.object({ icon: featureIconSchema, title: text, text }))
     .min(4)
     .max(6),
   connect: z.object({

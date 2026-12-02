@@ -7,12 +7,12 @@ shots:
   - { label: "Overview", alt: "Airflow overview in DSUI with runs per hour and pools" }
   - { label: "DAGs", alt: "List of Airflow DAGs with their recent runs in DSUI" }
 capabilities:
-  - { title: "DAGs and their structure", text: "List DAGs and open one to see its tasks, structure and source." }
-  - { title: "Runs and task logs", text: "Inspect DAG runs, task instances, task logs and the task graph of a run." }
-  - { title: "Operate", text: "Trigger a DAG, pause and unpause it, terminate a run, and retry or clear a task." }
-  - { title: "Assets", text: "Browse assets and their events." }
-  - { title: "Administration", text: "List, create, edit and delete connections, variables and pools, and read event logs." }
-  - { title: "Signals", text: "A finished DAG run emits a success or failure signal that plugins can react to." }
+  - { icon: graph, title: "DAGs and their structure", text: "List DAGs and open one to see its tasks, structure and source." }
+  - { icon: history, title: "Runs and task logs", text: "Inspect DAG runs, task instances, task logs and the task graph of a run." }
+  - { icon: play, title: "Operate", text: "Trigger a DAG, pause and unpause it, terminate a run, and retry or clear a task." }
+  - { icon: grid, title: "Assets", text: "Browse assets and their events." }
+  - { icon: server, title: "Administration", text: "List, create, edit and delete connections, variables and pools, and read event logs." }
+  - { icon: spark, title: "Signals", text: "A finished DAG run emits a success or failure signal that plugins can react to." }
 connect:
   intro: "Point DSUI at your deployment and sign in with an Airflow user."
   methods:

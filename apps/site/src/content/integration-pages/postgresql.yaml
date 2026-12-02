@@ -7,11 +7,11 @@ shots:
   - { label: "Indexes", alt: "Indexes of a PostgreSQL table in DSUI" }
   - { label: "SQL", alt: "PostgreSQL query editor in DSUI" }
 capabilities:
-  - { title: "Catalog", text: "Browse databases, schemas and relations across every database your role can access." }
-  - { title: "Table details", text: "Columns, indexes, constraints and a preview of rows." }
-  - { title: "SQL editor", text: "A query returns 1,000 rows by default and never more than 10,000." }
-  - { title: "Activity", text: "See running queries and connection usage, and cancel a query after you confirm." }
-  - { title: "Private networks", text: "Reach a database through a DSUI Agent." }
+  - { icon: shield, title: "Catalog", text: "Browse databases, schemas and relations across every database your role can access." }
+  - { icon: spark, title: "Table details", text: "Columns, indexes, constraints and a preview of rows." }
+  - { icon: code, title: "SQL editor", text: "A query returns 1,000 rows by default and never more than 10,000." }
+  - { icon: code, title: "Activity", text: "See running queries and connection usage, and cancel a query after you confirm." }
+  - { icon: grid, title: "Private networks", text: "Reach a database through a DSUI Agent." }
 connect:
   intro: "One connection method with structured settings, including TLS modes and client certificates."
   methods:

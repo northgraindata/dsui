@@ -15,14 +15,14 @@ flow:
   action: "Samples in the background and keeps seven days of history"
   outputs: ["Live metric cards", "History charts and volume capacity", "A timeline of samples and operations"]
 capabilities:
-  - { title: "Metric cards", text: "CPU load, system memory, the busiest disk path and DSUI memory." }
-  - { title: "History", text: "Charts keep filling while the page is closed." }
-  - { title: "Disk capacity", text: "Watch the paths you care about, such as the DSUI data directory." }
-  - { title: "Incident history", text: "Recent samples and integration operations on one timeline." }
+  - { icon: grid, title: "Metric cards", text: "CPU load, system memory, the busiest disk path and DSUI memory." }
+  - { icon: history, title: "History", text: "Charts keep filling while the page is closed." }
+  - { icon: grid, title: "Disk capacity", text: "Watch the paths you care about, such as the DSUI data directory." }
+  - { icon: history, title: "Incident history", text: "Recent samples and integration operations on one timeline." }
 notes:
-  - { title: "It watches DSUI's host only", text: "It does not collect metrics from your remote services." }
-  - { title: "Containers can differ", text: "Numbers describe what the DSUI process can observe, which may not match the machine underneath." }
-  - { title: "Load is not utilization", text: "CPU load counts work that is running or waiting. It is not a percentage." }
+  - { icon: server, title: "It watches DSUI's host only", text: "It does not collect metrics from your remote services." }
+  - { icon: file, title: "Containers can differ", text: "Numbers describe what the DSUI process can observe, which may not match the machine underneath." }
+  - { icon: file, title: "Load is not utilization", text: "CPU load counts work that is running or waiting. It is not a percentage." }
 setup:
   intro: "It ships with the official Docker image and the npm package. List the paths to watch."
   config: |

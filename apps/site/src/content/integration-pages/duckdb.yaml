@@ -7,11 +7,11 @@ shots:
   - { label: "Catalog", alt: "DuckDB catalog with tables and row counts in DSUI" }
   - { label: "Extensions", alt: "DuckDB extensions and their state in DSUI" }
 capabilities:
-  - { title: "Catalog", text: "Databases, schemas, tables, views, sequences, indexes, macros, functions and types." }
-  - { title: "SQL editor", text: "Run and cancel queries, and go back to them in the query history." }
-  - { title: "Extensions", text: "Install, load, unload and reload DuckDB extensions." }
-  - { title: "Settings and secrets", text: "Set and reset settings, and create and drop secrets." }
-  - { title: "Changes", text: "Attach databases, create and drop schemas, tables, views and indexes, and import data." }
+  - { icon: grid, title: "Catalog", text: "Databases, schemas, tables, views, sequences, indexes, macros, functions and types." }
+  - { icon: code, title: "SQL editor", text: "Run and cancel queries, and go back to them in the query history." }
+  - { icon: grid, title: "Extensions", text: "Install, load, unload and reload DuckDB extensions." }
+  - { icon: shield, title: "Settings and secrets", text: "Set and reset settings, and create and drop secrets." }
+  - { icon: grid, title: "Changes", text: "Attach databases, create and drop schemas, tables, views and indexes, and import data." }
 connect:
   intro: "Paths are on the machine that runs DSUI. In Docker, mount the directory into the container first."
   methods:

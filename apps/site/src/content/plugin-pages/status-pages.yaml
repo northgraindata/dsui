@@ -15,13 +15,14 @@ flow:
   action: "Brings services and notices together on a page"
   outputs: ["A page per audience or domain", "Notices with their updates", "90-day uptime bars with Service health"]
 capabilities:
-  - { title: "Pages and components", text: "Choose which services belong on each page." }
-  - { title: "Notices", text: "Post a notice, update it as you learn more and resolve it." }
-  - { title: "Uptime history", text: "With Service health, show recorded status, maintenance and daily uptime." }
+  - { icon: grid, title: "Pages and components", text: "Choose which services belong on each page." }
+  - { icon: grid, title: "Notices", text: "Post a notice, update it as you learn more and resolve it." }
+  - { icon: spark, title: "Recorded status", text: "With Service health, show recorded status and maintenance." }
+  - { icon: history, title: "Uptime history", text: "With Service health, show daily uptime for the services on a page." }
 notes:
-  - { title: "Pages stay inside the workspace", text: "There are no public share links. Readers need access to every service on the page." }
-  - { title: "Notices are written by people", text: "A failed check does not publish one. The Incidents plugin can publish and update notices for an incident." }
-  - { title: "Service health is optional", text: "Without it notices work and uptime shows as unavailable." }
+  - { icon: file, title: "Pages stay inside the workspace", text: "There are no public share links. Readers need access to every service on the page." }
+  - { icon: file, title: "Notices are written by people", text: "A failed check does not publish one. The Incidents plugin can publish and update notices for an incident." }
+  - { icon: server, title: "Service health is optional", text: "Without it notices work and uptime shows as unavailable." }
 setup:
   intro: "Load it from a checkout of the DSUI repository, then create pages in the workspace."
   config: |

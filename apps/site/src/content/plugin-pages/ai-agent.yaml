@@ -15,15 +15,14 @@ flow:
   action: "Calls DSUI's tools with your permissions"
   outputs: ["Answers with links to tables and services", "Health checks and recorded events", "Actions you asked for"]
 capabilities:
-  - { title: "Explore", text: "List services, read their resources, check health and read recorded events." }
-  - { title: "Act", text: "Run declared actions when you ask and your role allows it." }
-  - { title: "Mentions and files", text: "Point it at a service with @, and attach screenshots, PDFs or text files." }
-  - { title: "Several chats", text: "Keep chats in tabs, reply to a part of an answer and rename them." }
-  - { title: "Your models", text: "OpenAI, Anthropic, AI Gateway or OpenRouter, with a model picker." }
+  - { icon: history, title: "Explore", text: "List services, read their resources, check health and read recorded events." }
+  - { icon: shield, title: "Act", text: "Run declared actions when you ask and your role allows it." }
+  - { icon: file, title: "Mentions and files", text: "Point it at a service with @, and attach screenshots, PDFs or text files." }
+  - { icon: spark, title: "Several chats", text: "Keep chats in tabs, reply to a part of an answer and rename them. OpenAI, Anthropic, AI Gateway or OpenRouter, with a model picker." }
 notes:
-  - { title: "Data goes to your provider", text: "Messages, tool results and attachments are sent to the model you configure. Redaction of sensitive fields cannot catch everything." }
-  - { title: "It does not watch in the background", text: "It answers when you ask. For investigations of incidents, see AI diagnostics." }
-  - { title: "You can make it read-only", text: "Turn off action execution so it can read but never run actions." }
+  - { icon: file, title: "Data goes to your provider", text: "Messages, tool results and attachments are sent to the model you configure. Redaction of sensitive fields cannot catch everything." }
+  - { icon: file, title: "It does not watch in the background", text: "It answers when you ask. For investigations of incidents, see AI diagnostics." }
+  - { icon: file, title: "You can make it read-only", text: "Turn off action execution so it can read but never run actions." }
 setup:
   intro: "It is built from the repository when DSUI starts, and needs a key from your model provider."
   config: |

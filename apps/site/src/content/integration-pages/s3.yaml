@@ -7,11 +7,11 @@ shots:
   - { label: "Buckets", alt: "List of S3 buckets in DSUI" }
   - { label: "Files", alt: "Files in a bucket folder in DSUI" }
 capabilities:
-  - { title: "Buckets", text: "Versioning, encryption, policy, object count and size for each bucket." }
-  - { title: "Browse and preview", text: "Metadata, tags, storage class and versions, with previews of text and images." }
-  - { title: "Change", text: "Upload, create folders, copy, move and delete objects." }
-  - { title: "Share and download", text: "Presigned links valid from 60 seconds to 7 days, and folders as a ZIP file." }
-  - { title: "Activity", text: "Review the actions DSUI ran against the store." }
+  - { icon: file, title: "Buckets", text: "Versioning, encryption, policy, object count and size for each bucket." }
+  - { icon: grid, title: "Browse and preview", text: "Metadata, tags, storage class and versions, with previews of text and images." }
+  - { icon: file, title: "Change", text: "Upload, create folders, copy, move and delete objects." }
+  - { icon: shield, title: "Share and download", text: "Presigned links valid from 60 seconds to 7 days, and folders as a ZIP file." }
+  - { icon: play, title: "Activity", text: "Review the actions DSUI ran against the store." }
 connect:
   intro: "One connection method. Leave the endpoint out for AWS S3."
   methods:

@@ -8,11 +8,11 @@ shots:
   - { label: "SQL", alt: "Snowflake query editor with a catalog explorer in DSUI" }
   - { label: "Warehouses", alt: "Snowflake warehouses and their state in DSUI" }
 capabilities:
-  - { title: "Data explorer", text: "Databases, schemas and relations with preview, columns, details and DDL." }
-  - { title: "Query editor", text: "Write SQL beside a catalog explorer and pick the warehouse that runs it." }
-  - { title: "Activity", text: "Recent queries with a detail page, and cancel for statements that are running." }
-  - { title: "Warehouses", text: "Suspend and resume, resize, set auto suspend and read 24-hour load charts." }
-  - { title: "Cost and usage", text: "Credits per day and per warehouse, storage per database and the slowest queries of the week." }
+  - { icon: spark, title: "Data explorer", text: "Databases, schemas and relations with preview, columns, details and DDL." }
+  - { icon: code, title: "Query editor", text: "Write SQL beside a catalog explorer and pick the warehouse that runs it." }
+  - { icon: play, title: "Activity", text: "Recent queries with a detail page, and cancel for statements that are running." }
+  - { icon: grid, title: "Warehouses", text: "Suspend and resume, resize, set auto suspend and read 24-hour load charts." }
+  - { icon: grid, title: "Cost and usage", text: "Credits per day and per warehouse, storage per database and the slowest queries of the week." }
 connect:
   intro: "You need the account identifier, a database and a login name. Schema, warehouse and role are optional."
   methods:

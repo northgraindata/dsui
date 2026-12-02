@@ -16,14 +16,14 @@ flow:
   action: "Keeps a read-only snapshot and refreshes it on a schedule"
   outputs: ["A code explorer for each service", "Links to a file and line", "A signal when the code changes"]
 capabilities:
-  - { title: "Several connections", text: "A service can have more than one, each with its own branch, folder and instructions." }
-  - { title: "Check before saving", text: "Test access, branch and folder, and see how many files will be read." }
-  - { title: "Stays current", text: "Snapshots refresh every 15 minutes by default." }
-  - { title: "Direct links", text: "Share a link to a file, down to the line." }
+  - { icon: grid, title: "Several connections", text: "A service can have more than one, each with its own branch, folder and instructions." }
+  - { icon: shield, title: "Check before saving", text: "Test access, branch and folder, and see how many files will be read." }
+  - { icon: grid, title: "Stays current", text: "Snapshots refresh every 15 minutes by default." }
+  - { icon: file, title: "Direct links", text: "Share a link to a file, down to the line." }
 notes:
-  - { title: "Read only", text: "DSUI never installs or runs your project." }
-  - { title: "Snapshot limits", text: "64 MiB and 10,000 files by default. Build output and dependencies are left out." }
-  - { title: "Large and binary files", text: "They show details instead of a preview." }
+  - { icon: file, title: "Read only", text: "DSUI never installs or runs your project." }
+  - { icon: file, title: "Snapshot limits", text: "64 MiB and 10,000 files by default. Build output and dependencies are left out." }
+  - { icon: file, title: "Large and binary files", text: "They show details instead of a preview." }
 setup:
   intro: "It ships with the official Docker image and the npm package. You can also connect code in the workspace."
   config: |

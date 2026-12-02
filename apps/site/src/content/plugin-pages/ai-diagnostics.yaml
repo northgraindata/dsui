@@ -16,16 +16,15 @@ flow:
   action: "Collects evidence, then writes a report and, if asked, a patch"
   outputs: ["A report tied to recorded evidence", "A draft pull or merge request", "A short summary in your channels"]
 capabilities:
-  - { title: "Started by you or a workflow", text: "A workflow can investigate every incident it opens, or you ask from the incident." }
-  - { title: "Evidence first", text: "Claims point to what was actually read, and excerpts have to match their source." }
-  - { title: "Draft fixes", text: "It can prepare draft pull requests on GitHub or merge requests on GitLab." }
-  - { title: "Approval for changes", text: "A diagnostic action you request that changes something waits for a person to approve it." }
-  - { title: "Reports to your team", text: "Send a short finding to Notifications channels with a link to the report." }
+  - { icon: grid, title: "Started by you or a workflow", text: "A workflow can investigate every incident it opens, or you ask from the incident." }
+  - { icon: spark, title: "Evidence first", text: "Claims point to what was actually read, and excerpts have to match their source." }
+  - { icon: grid, title: "Draft fixes", text: "It can prepare draft pull requests on GitHub or merge requests on GitLab." }
+  - { icon: play, title: "Approval for changes", text: "A diagnostic action you request that changes something waits for a person to approve it. Send a short finding to Notifications channels with a link to the report." }
 notes:
-  - { title: "It needs Incidents", text: "Diagnostics works as part of the Incidents plugin." }
-  - { title: "It never merges", text: "Fixes stay drafts and the base branch is not written to. Your CI and reviewers decide." }
-  - { title: "Evidence is not proof", text: "Sources show where a claim came from, not that the conclusion is right." }
-  - { title: "No tests on your machine", text: "The agent that writes a fix has no shell and does not run your tests." }
+  - { icon: file, title: "It needs Incidents", text: "Diagnostics works as part of the Incidents plugin." }
+  - { icon: file, title: "It never merges", text: "Fixes stay drafts and the base branch is not written to. Your CI and reviewers decide." }
+  - { icon: file, title: "Evidence is not proof", text: "Sources show where a claim came from, not that the conclusion is right." }
+  - { icon: file, title: "No tests on your machine", text: "The agent that writes a fix has no shell and does not run your tests." }
 worksWith:
   - { slug: incidents, text: "Required. Investigations belong to incidents." }
   - { slug: code-repository, text: "Gives the investigation a read-only snapshot of your code." }

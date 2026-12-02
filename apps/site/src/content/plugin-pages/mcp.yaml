@@ -16,15 +16,14 @@ flow:
   action: "Checks every call against what its owner may do right now"
   outputs: ["Services, health, resources and events", "Allowed actions, if you chose that", "A log of every call"]
 capabilities:
-  - { title: "Connect by link", text: "Give the client an address, then confirm in the browser and choose its access." }
-  - { title: "Tokens for scripts", text: "Where no browser is available, create a token that is shown once and expires." }
-  - { title: "Read-only by choice", text: "A read-only connection does not even see the tool that runs actions." }
-  - { title: "Per-service limits", text: "Restrict a connection to chosen services, and actions to an allowlist." }
-  - { title: "Revoke any time", text: "Revoke a connection from the list. Administrators can see and revoke all of them." }
+  - { icon: shield, title: "Connect by link", text: "Give the client an address, then confirm in the browser and choose its access." }
+  - { icon: spark, title: "Tokens for scripts", text: "Where no browser is available, create a token that is shown once and expires." }
+  - { icon: play, title: "Read-only by choice", text: "A read-only connection does not even see the tool that runs actions." }
+  - { icon: play, title: "Per-service limits", text: "Restrict a connection to chosen services, and actions to an allowlist. Revoke a connection from the list. Administrators can see and revoke all of them." }
 notes:
-  - { title: "Integrations only", text: "Resources and actions of other plugins are not exposed." }
-  - { title: "Secrets and large output", text: "Values under credential-like keys are redacted, and large output is cut off." }
-  - { title: "Unknown is not failed", text: "An action that does not report back in time may still have been applied." }
+  - { icon: file, title: "Integrations only", text: "Resources and actions of other plugins are not exposed." }
+  - { icon: shield, title: "Secrets and large output", text: "Values under credential-like keys are redacted, and large output is cut off." }
+  - { icon: file, title: "Unknown is not failed", text: "An action that does not report back in time may still have been applied." }
 worksWith:
   - { slug: team-access, text: "Access changes in your teams apply on the next call." }
   - { slug: ai-agent, text: "Prefer a chat inside DSUI? Use the AI assistant." }
