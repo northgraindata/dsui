@@ -309,6 +309,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@northgraindata/dsui-plugin-sdk": "workspace:*",
+        "@northgraindata/dsui-ui": "workspace:*",
         "zod": "^3.24.2",
       },
       "devDependencies": {

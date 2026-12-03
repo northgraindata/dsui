@@ -1,7 +1,15 @@
+import type { UiKit } from "@northgraindata/dsui-ui/kit";
 import type * as ReactTypes from "react";
-import { IncidentHistory } from "./incident-history";
+import { initializeUi } from "./host-ui";
+import { Overview } from "./overview";
 import { initializeReact } from "./react";
-export function createComponents(react: typeof ReactTypes) {
+
+export function createComponents(
+  react: typeof ReactTypes,
+  _reactDom: unknown,
+  ui: UiKit,
+) {
   initializeReact(react);
-  return { "monitoring/incident-history": IncidentHistory };
+  initializeUi(ui);
+  return { "monitoring/overview": Overview };
 }
