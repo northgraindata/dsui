@@ -37,13 +37,24 @@ const SHOWN = 3;
 
 export function Failures({ title, items }: FailuresProps) {
   const [open, setOpen] = useState("");
+  const [every, setEvery] = useState(false);
   return (
     <section className="dsui-failures" aria-label={title}>
       <header>
         <h2>{title}</h2>
         <b>{items.length.toLocaleString("en-US")}</b>
+        <span className="dsui-toolbar-grow" />
+        {items.length > SHOWN ? (
+          <button
+            type="button"
+            className="dsui-summary-link"
+            onClick={() => setEvery(!every)}
+          >
+            {every ? "Show fewer" : "Show all"}
+          </button>
+        ) : null}
       </header>
-      {items.slice(0, SHOWN).map((item) => (
+      {(every ? items : items.slice(0, SHOWN)).map((item) => (
         <article key={item.id}>
           <div className="dsui-failure-line">
             <button
@@ -97,6 +108,14 @@ export function Stats({ items }: StatsProps) {
           {item.note ? (
             <p className="dsui-stat-tile-detail">{item.note}</p>
           ) : null}
+          {item.share === undefined ? null : (
+            <span className="dsui-stat-tile-bar" aria-hidden="true">
+              <i
+                data-tone={item.share > 0.85 ? "warning" : "running"}
+                style={{ width: `${Math.min(1, item.share) * 100}%` }}
+              />
+            </span>
+          )}
         </div>
       ))}
     </dl>

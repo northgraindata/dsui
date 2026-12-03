@@ -237,7 +237,7 @@ export type CalmProps = {
 
 export type FailuresProps = {
   title: string;
-  /** Worst first; only the first few are drawn, the count says how many. */
+  /** Worst first; the first few are drawn until the viewer asks for all. */
   items: readonly {
     id: string;
     title: string;
@@ -253,7 +253,13 @@ export type FailuresProps = {
 };
 
 export type StatsProps = {
-  items: readonly { label: string; value: ReactNode; note?: string }[];
+  items: readonly {
+    label: string;
+    value: ReactNode;
+    note?: string;
+    /** From 0 to 1, drawn as a bar; past 0.85 it warns. */
+    share?: number;
+  }[];
 };
 
 export type StripProps = {
