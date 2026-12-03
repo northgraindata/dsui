@@ -1,4 +1,5 @@
 import type { PluginCatalog } from "@northgraindata/dsui-plugin-sdk";
+import { links as privateLinks } from "@private-prototypes";
 import { useEffect, useState } from "react";
 import diagnosticsArt from "../../site/public/assets/ai-diagnostics-icon.webp";
 import mcpArt from "../../site/public/assets/mcp-icon.webp";
@@ -9,6 +10,15 @@ const ART: Record<string, string> = {
   "ai-diagnostics-pro": diagnosticsArt,
   "mcp-pro": mcpArt,
   "notifications-pro": notificationsArt,
+};
+
+/** Plugins with a prototype to compare with their current page. */
+const REDESIGNED: Record<string, string> = {
+  "ai-agent": "/plugins/ai-agent/overview?shell=1&design=new",
+  "code-repository": "/plugins/code-repository/overview?shell=1&design=new",
+  health: "/plugins/health/overview?shell=1&design=new",
+  monitoring: "/plugins/monitoring/overview?shell=1&design=new",
+  "status-pages": "/plugins/status-pages/overview?shell=1&design=new",
 };
 
 type Page = PluginCatalog["pages"][number];
@@ -64,6 +74,14 @@ export function PluginIndex() {
           plugin{plugin.id.endsWith("-pro") ? " · pro" : ""}
           {plugin.status === "ready" ? "" : ` · ${plugin.status}`}
         </span>
+        {(REDESIGNED[plugin.id] ?? privateLinks[plugin.id]) ? (
+          <a
+            className="gallery-redesign"
+            href={REDESIGNED[plugin.id] ?? privateLinks[plugin.id]}
+          >
+            old / new design
+          </a>
+        ) : null}
       </h2>
       <PluginPages
         pluginId={plugin.id}

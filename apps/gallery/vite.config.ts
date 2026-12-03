@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { type Connect, defineConfig, type Plugin } from "vite";
@@ -42,6 +43,10 @@ const pluginProxy = pluginServer
     }
   : undefined;
 
+const local = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+/* A folder of prototypes kept outside this repository, if there is one. */
+const privateDir = process.env.DSUI_GALLERY_PRIVATE;
+
 export default defineConfig({
   define: {
     "import.meta.env.VITE_PLUGIN_SERVER": JSON.stringify(pluginServer ?? ""),
@@ -50,7 +55,16 @@ export default defineConfig({
   // The shell renders the real web app, so it serves that app's static files
   // and must share one React copy with it.
   publicDir: "../web/public",
-  resolve: { dedupe: ["react", "react-dom"] },
+  // Files from the private folder resolve these from here, not from there.
+  resolve: {
+    dedupe: ["react", "react-dom", "@northgraindata/dsui-ui"],
+    alias: {
+      "@private-prototypes": privateDir
+        ? `${privateDir}/index.ts`
+        : local("./src/private-prototypes.ts"),
+      "@prototype-shared": local("./src/prototype/shared"),
+    },
+  },
   // The app is loaded on demand. Without it here, the first visit makes Vite
   // re-bundle dependencies mid-session, which loads a second React.
   optimizeDeps: {
@@ -61,6 +75,11 @@ export default defineConfig({
       "src/prototype/airflow/main.tsx",
     ],
   },
-  server: { port: 5180, strictPort: true, proxy: pluginProxy },
+  server: {
+    port: 5180,
+    strictPort: true,
+    proxy: pluginProxy,
+    ...(privateDir ? { fs: { allow: [local("../.."), privateDir] } } : {}),
+  },
   preview: { port: 5180, strictPort: true },
 });

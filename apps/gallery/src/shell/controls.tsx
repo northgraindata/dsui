@@ -1,18 +1,25 @@
 import type { Scenario } from "@northgraindata/dsui-ui-fixtures";
+import { switches as privateSwitches } from "@private-prototypes";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { loadManifest, type ManifestAdapter } from "../data";
 import { Toolbar } from "../toolbar";
 import { pageOnlyUrl, resolveUrl } from "../urls";
 import {
+  AssistantSwitch,
   ClickHouseWritesSwitch,
+  CodeStateSwitch,
   DbtModeSwitch,
   DesignSwitch,
   DuckDbConnectionSwitch,
   FailureSwitch,
+  HealthStateSwitch,
+  HostStateSwitch,
   PostgreSqlAccessSwitch,
   ReachabilitySwitch,
   SnowflakeAccessSwitch,
+  StatusStateSwitch,
+  StoredChoice,
   useDesign,
 } from "./design-switch";
 import { Redesign } from "./embedded";
@@ -74,6 +81,33 @@ function Controls({ scenario }: { scenario: Scenario }) {
           <FailureSwitch />
         ) : null}
         {design === "new" && pathname === "/" ? <ReachabilitySwitch /> : null}
+        {privateSwitches
+          .filter(
+            (item) => design === "new" && pathname.startsWith(item.prefix),
+          )
+          .map((item) => (
+            <StoredChoice
+              key={item.storageKey}
+              label={item.label}
+              storageKey={item.storageKey}
+              options={item.options}
+            />
+          ))}
+        {design === "new" && pathname.startsWith("/plugins/ai-agent") ? (
+          <AssistantSwitch />
+        ) : null}
+        {design === "new" && pathname.startsWith("/plugins/code-repository") ? (
+          <CodeStateSwitch />
+        ) : null}
+        {design === "new" && pathname.startsWith("/plugins/status-pages") ? (
+          <StatusStateSwitch />
+        ) : null}
+        {design === "new" && pathname.startsWith("/plugins/health") ? (
+          <HealthStateSwitch />
+        ) : null}
+        {design === "new" && pathname.startsWith("/plugins/monitoring") ? (
+          <HostStateSwitch />
+        ) : null}
         {redesign &&
         design === "new" &&
         pathname.startsWith("/services/dbt") ? (

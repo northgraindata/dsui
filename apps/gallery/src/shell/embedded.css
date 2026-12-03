@@ -1,5 +1,9 @@
 /* Hosts exist only while the redesign is shown; the current pages hide. */
-html[data-design="new"] .app-content:has(> .ax-embedded-main) > .home-dashboard,
+/* An application page, such as the home or a plugin, is replaced whole. */
+html[data-design="new"] .app-content > .ax-embedded-main ~ *,
+html[data-design="new"]
+  .app-content:has(> .ax-embedded-main)
+  > :not(.ax-embedded-main),
 html[data-design="new"] .adapter-pages,
 html[data-design="new"] .adapter-main > :not(.ax-embedded-main) {
   display: none !important;

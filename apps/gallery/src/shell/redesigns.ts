@@ -1,15 +1,22 @@
 /** The services that have a redesign to compare with their current pages. */
+
+import { redesigns as privateRedesigns } from "@private-prototypes";
 import type { ComponentType } from "react";
 import * as airflow from "../prototype/airflow/views";
+import * as assistant from "../prototype/assistant/views";
 import * as clickhouse from "../prototype/clickhouse/views";
+import * as code from "../prototype/code/views";
 import * as dagster from "../prototype/dagster/views";
 import * as dbt from "../prototype/dbt/views";
 import * as duckdb from "../prototype/duckdb/views";
+import * as health from "../prototype/health/views";
 import * as home from "../prototype/home/views";
+import * as monitoring from "../prototype/monitoring/views";
 import * as postgresql from "../prototype/postgresql/views";
 import * as s3 from "../prototype/s3/views";
 import * as shaper from "../prototype/shaper/views";
 import * as snowflake from "../prototype/snowflake/views";
+import * as statusPages from "../prototype/status-pages/views";
 
 export interface Redesigned {
   prefix: string;
@@ -28,6 +35,47 @@ export interface Redesigned {
 const pathOf = (path: string) => path.split("?")[0] ?? "/";
 
 const redesigns: Redesigned[] = [
+  ...privateRedesigns,
+  {
+    prefix: "/plugins/ai-agent",
+    application: true,
+    Page: assistant.Page,
+    SideNav: assistant.SideNav,
+    currentPageFor: (path) => path,
+    redesignedPageFor: (pathname) => pathname,
+  },
+  {
+    prefix: "/plugins/code-repository",
+    application: true,
+    Page: code.Page,
+    SideNav: code.SideNav,
+    currentPageFor: (path) => path,
+    redesignedPageFor: (pathname) => pathname,
+  },
+  {
+    prefix: "/plugins/status-pages",
+    application: true,
+    Page: statusPages.Page,
+    SideNav: statusPages.SideNav,
+    currentPageFor: (path) => path,
+    redesignedPageFor: (pathname) => pathname,
+  },
+  {
+    prefix: "/plugins/health",
+    application: true,
+    Page: health.Page,
+    SideNav: health.SideNav,
+    currentPageFor: (path) => path,
+    redesignedPageFor: (pathname) => pathname,
+  },
+  {
+    prefix: "/plugins/monitoring",
+    application: true,
+    Page: monitoring.Page,
+    SideNav: monitoring.SideNav,
+    currentPageFor: (path) => path,
+    redesignedPageFor: (pathname) => pathname,
+  },
   {
     prefix: "/",
     application: true,

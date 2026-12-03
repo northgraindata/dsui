@@ -50,7 +50,7 @@ export function DesignSwitch({
 }
 
 /** Reloads, because a prototype's data is built once. */
-function StoredChoice({
+export function StoredChoice({
   label,
   storageKey,
   options,
@@ -170,6 +170,82 @@ export function DbtModeSwitch() {
         ["cloud", "Cloud"],
         ["local", "Local"],
         ["push", "CI push"],
+      ]}
+    />
+  );
+}
+
+export function AssistantSwitch() {
+  return (
+    <StoredChoice
+      label="Chat"
+      storageKey="dsui-prototype-assistant"
+      options={[
+        ["approval", "Waiting for approval"],
+        ["answer", "Allowed and done"],
+        ["failed", "Action failed"],
+        ["empty", "New chat on a failed run"],
+        ["nomodel", "No model"],
+      ]}
+    />
+  );
+}
+
+export function CodeStateSwitch() {
+  return (
+    <StoredChoice
+      label="Code"
+      storageKey="dsui-prototype-code-state"
+      options={[
+        ["mixed", "Mixed"],
+        ["healthy", "All up to date"],
+        ["first", "First fetch"],
+        ["failing", "All failing"],
+        ["many", "Many, long names"],
+        ["none", "Nothing connected"],
+      ]}
+    />
+  );
+}
+
+export function StatusStateSwitch() {
+  return (
+    <StoredChoice
+      label="Pages"
+      storageKey="dsui-prototype-status-state"
+      options={[
+        ["incident", "Open notice"],
+        ["calm", "All operational"],
+        ["none", "No pages yet"],
+      ]}
+    />
+  );
+}
+
+export function HealthStateSwitch() {
+  return (
+    <StoredChoice
+      label="Services"
+      storageKey="dsui-prototype-health-state"
+      options={[
+        ["outage", "Outages"],
+        ["calm", "All healthy"],
+        ["new", "Not checked yet"],
+      ]}
+    />
+  );
+}
+
+export function HostStateSwitch() {
+  return (
+    <StoredChoice
+      label="Host"
+      storageKey="dsui-prototype-host-state"
+      options={[
+        ["calm", "Calm"],
+        ["disk", "Disk full"],
+        ["load", "Overloaded"],
+        ["empty", "No readings"],
       ]}
     />
   );
