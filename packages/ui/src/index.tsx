@@ -23,14 +23,23 @@ export { notify, Toaster } from "./components/toast";
 export { Tooltip } from "./components/tooltip";
 export { uiKit } from "./components/ui-kit";
 export type {
+  ButtonProps,
   ConfirmDialogProps,
   MenuItem,
   MenuProps,
   ModalProps,
   Notify,
   NotifyOptions,
+  PageHeadingProps,
+  PanelProps,
+  RecordColumn,
+  RecordRowsProps,
+  SearchFieldProps,
+  SegmentsProps,
   SelectOption,
   SelectProps,
+  TabListProps,
+  ToolbarProps,
   TooltipProps,
   UiKit,
 } from "./kit";
