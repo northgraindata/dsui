@@ -1,48 +1,58 @@
-import type * as ReactTypes from "react";
+/* Connecting code to a service: where it is, which part, and what to know. */
 import { z } from "zod";
 import type { Connection, ConnectionInput } from "../model";
-import { Select } from "./host-ui";
-import { SourceIcon } from "./presentation";
+import { ui } from "./host-ui";
+import { type Provider, providerNames } from "./parts";
 import { React } from "./react";
 import { action, type Client, type overviewSchema } from "./shared";
 
-export function RepositoryForm({
+const WHOLE = "*";
+
+export function ConnectDialog({
   client,
   serviceId,
+  serviceName,
   item,
   providers,
-  done,
+  onClose,
+  onSaved,
 }: {
   client: Client;
   serviceId: string;
-  item?: Connection;
+  serviceName: string;
+  item?: Connection | undefined;
   providers: z.infer<typeof overviewSchema>["providers"];
-  done: () => void;
+  onClose: () => void;
+  onSaved: () => void;
 }) {
-  const [value, setValue] = React.useState<ConnectionInput>(() =>
-    item
-      ? { ...item, name: "" }
-      : {
-          serviceId,
-          name: "",
-          provider: "github",
-          repository: "",
-          instance: providers.gitlab[0]?.id ?? "gitlab",
-          branch: "",
-          folder: "",
-          instructions: "",
-        },
+  const offered = (["github", "gitlab", "local"] as const).filter((provider) =>
+    provider === "local"
+      ? providers.local
+      : provider !== "gitlab" || providers.gitlab.length > 0,
   );
-  const fieldId = React.useId();
-  const [branchNames, setBranchNames] = React.useState<string[]>([]);
-  const [folderNames, setFolderNames] = React.useState<string[]>([]);
-  const [foldersOpen, setFoldersOpen] = React.useState(false);
+  const [value, setValue] = React.useState<ConnectionInput>(
+    () =>
+      item ?? {
+        serviceId,
+        name: "",
+        provider: offered[0] ?? "github",
+        repository: "",
+        instance: providers.gitlab[0]?.id ?? "gitlab",
+        branch: "",
+        folder: "",
+        instructions: "",
+      },
+  );
+  const [branches, setBranches] = React.useState<string[]>([]);
+  const [folders, setFolders] = React.useState<string[]>([]);
   const [checked, setChecked] = React.useState<{
     key: string;
     files: number;
-    bytes: number;
   }>();
-  const [checking, setChecking] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string>();
+  const { Button, Input, Modal, Segments, Select } = ui;
+  const local = value.provider === "local";
   const sourceKey = JSON.stringify([
     value.provider,
     value.instance,
@@ -50,313 +60,223 @@ export function RepositoryForm({
     value.branch,
     value.folder,
   ]);
-  const verified = checked?.key === sourceKey;
-  const check = async () => {
-    setBusy(true);
-    setChecking(true);
+  const verified = checked?.key === sourceKey ? checked : undefined;
+  const ready = Boolean(
+    value.repository.trim() && (local || value.branch.trim()),
+  );
+  const change = (patch: Partial<ConnectionInput>) => {
+    setValue((previous) => ({ ...previous, ...patch }));
     setError(undefined);
-    setChecked(undefined);
-    try {
-      const result = z
-        .object({ files: z.number(), bytes: z.number() })
-        .parse(await action(client, "check", value));
-      setChecked({ key: sourceKey, ...result });
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Could not check connection",
-      );
-    } finally {
-      setBusy(false);
-      setChecking(false);
-    }
-  };
-  const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState<string>();
-  const change = <K extends keyof ConnectionInput>(
-    key: K,
-    next: ConnectionInput[K],
-  ) => {
-    setValue((previous) => ({ ...previous, [key]: next }));
-    setError(undefined);
-    if (["provider", "instance", "repository", "branch"].includes(key)) {
-      setFolderNames([]);
-      setFoldersOpen(false);
-    }
     if (
-      ["provider", "instance", "repository", "branch", "folder"].includes(key)
-    )
-      setChecked(undefined);
+      patch.provider !== undefined ||
+      patch.repository !== undefined ||
+      patch.instance !== undefined
+    ) {
+      setBranches([]);
+      setFolders([]);
+    }
+    if (patch.branch !== undefined) setFolders([]);
   };
-  const loadBranches = async () => {
+  const attempt = async (work: () => Promise<void>, fallback: string) => {
     setBusy(true);
     setError(undefined);
     try {
-      setBranchNames(
-        z.array(z.string()).parse(await action(client, "branches", value)),
-      );
+      await work();
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Could not list branches",
-      );
+      setError(cause instanceof Error ? cause.message : fallback);
     } finally {
       setBusy(false);
     }
   };
-  const loadFolders = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      setFolderNames(
+  const loadBranches = () => {
+    if (local || !value.repository.trim() || branches.length) return;
+    void attempt(async () => {
+      const found = z
+        .array(z.string())
+        .parse(await action(client, "branches", value));
+      setBranches(found);
+      if (!value.branch && found[0])
+        change({ branch: found.includes("main") ? "main" : found[0] });
+    }, "Could not list branches");
+  };
+  const loadFolders = () => {
+    if (!ready || folders.length) return;
+    void attempt(async () => {
+      setFolders(
         z.array(z.string()).parse(await action(client, "folders", value)),
       );
-      setFoldersOpen(true);
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Could not list folders",
-      );
-    } finally {
-      setBusy(false);
-    }
+    }, "Could not list folders");
   };
-  const save = async (event: ReactTypes.FormEvent) => {
-    event.preventDefault();
-    if (!verified) {
-      await check();
-      return;
-    }
-    setBusy(true);
-    setError(undefined);
-    try {
-      await action(client, "save", value);
-      done();
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Could not save repository",
-      );
-    } finally {
-      setBusy(false);
-    }
+  const check = async () => {
+    const result = z
+      .object({ files: z.number() })
+      .parse(await action(client, "check", value));
+    setChecked({ key: sourceKey, files: result.files });
   };
+  const folderOptions = [...new Set([value.folder, ...folders])].filter(
+    Boolean,
+  );
   return (
-    <form className="cr-form" onSubmit={(event) => void save(event)}>
-      <header className="cr-form-heading">
-        <h3>{item ? "Connection settings" : "Connect source code"}</h3>
-        <p>
-          Link a repository or folder to this service. Its code will be
-          available in the explorer.
-        </p>
-      </header>
-      <fieldset disabled={busy}>
-        <legend>
-          <span>01</span> Source
-        </legend>
-        <div className="cr-provider-options">
-          {(["github", "gitlab", "local"] as const)
-            .filter((provider) =>
-              provider !== "local"
-                ? provider !== "gitlab" || providers.gitlab.length > 0
-                : providers.local,
-            )
-            .map((provider) => (
-              <button
-                type="button"
-                key={provider}
-                aria-pressed={value.provider === provider}
-                onClick={() => {
-                  change("provider", provider);
-                  setBranchNames([]);
-                  setFolderNames([]);
-                }}
-              >
-                <SourceIcon provider={provider} />
-                <strong>
-                  {provider === "github"
-                    ? "GitHub"
-                    : provider === "gitlab"
-                      ? "GitLab"
-                      : "Local folder"}
-                </strong>
-                <small>
-                  {provider === "local"
-                    ? "On the DSUI host"
-                    : "Public or private repos"}
-                </small>
-              </button>
-            ))}
-        </div>
-        <div className="cr-fields">
-          {value.provider === "gitlab" && (
-            <label htmlFor={`${fieldId}-gitlab-instance`}>
-              GitLab instance
+    <Modal
+      open
+      onOpenChange={(open) => (open ? undefined : onClose())}
+      title={item ? "Edit connection" : "Connect source code"}
+      description={serviceName}
+    >
+      <form
+        className="cr-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void attempt(async () => {
+            if (!verified) await check();
+            await action(client, "save", value);
+            onSaved();
+          }, "Could not save repository");
+        }}
+      >
+        <div className="cr-scroll">
+          <div>
+            <Segments<Provider>
+              label="Source"
+              value={value.provider}
+              onChange={(provider) =>
+                change({ provider, repository: "", branch: "", folder: "" })
+              }
+              options={offered.map((provider) => ({
+                value: provider,
+                label: providerNames[provider],
+              }))}
+            />
+          </div>
+          {value.provider === "gitlab" && providers.gitlab.length > 1 && (
+            <div className="cr-field">
+              <span>GitLab instance</span>
               <Select
-                id={`${fieldId}-gitlab-instance`}
+                ariaLabel="GitLab instance"
                 value={value.instance}
-                onValueChange={(next) => {
-                  change("instance", next);
-                  setBranchNames([]);
-                }}
-                options={providers.gitlab.map((instance) => ({
-                  value: instance.id,
-                  label: instance.url,
+                onValueChange={(instance) => change({ instance })}
+                options={providers.gitlab.map((entry) => ({
+                  value: entry.id,
+                  label: entry.url,
                 }))}
               />
-            </label>
+            </div>
           )}
-          <label>
-            {value.provider === "local"
-              ? "Folder on the DSUI host"
-              : "Repository (owner/name or URL)"}
-            <input
-              required
-              placeholder={
-                value.provider === "local"
-                  ? "/path/to/project"
-                  : "organization/repository"
-              }
+          <div className="cr-field">
+            <span>{local ? "Folder on the server" : "Repository"}</span>
+            <Input
+              aria-label={local ? "Folder on the server" : "Repository"}
               value={value.repository}
-              onChange={(event) => {
-                change("repository", event.target.value);
-                setBranchNames([]);
-              }}
-            />
-          </label>
-        </div>
-      </fieldset>
-      <fieldset disabled={busy}>
-        <legend>
-          <span>02</span> Code scope
-        </legend>
-        <p className="cr-field-help">
-          Choose which code to include. Leave the folder empty to include the
-          full repository.
-        </p>
-        <div className="cr-fields">
-          {value.provider !== "local" && (
-            <label>
-              Branch
-              <div className="cr-row">
-                <input
-                  required
-                  list={`${fieldId}-branches`}
-                  value={value.branch}
-                  onChange={(event) => change("branch", event.target.value)}
-                />
-                <button
-                  type="button"
-                  disabled={busy || !value.repository}
-                  onClick={() => void loadBranches()}
-                >
-                  Load branches
-                </button>
-              </div>
-              <datalist id={`${fieldId}-branches`}>
-                {branchNames.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-            </label>
-          )}
-          <label>
-            Subfolder (optional)
-            <input
-              value={value.folder}
-              placeholder="packages/backend"
-              onChange={(event) => change("folder", event.target.value)}
-            />
-            <button
-              type="button"
-              disabled={
-                busy ||
-                !value.repository ||
-                (value.provider !== "local" && !value.branch)
+              placeholder={
+                local ? "/srv/code/project" : "organization/repository"
               }
-              aria-expanded={foldersOpen}
-              onClick={() =>
-                foldersOpen ? setFoldersOpen(false) : void loadFolders()
+              onChange={(event) =>
+                change({
+                  repository: event.target.value,
+                  branch: "",
+                  folder: "",
+                })
               }
-            >
-              Choose folder
-            </button>
-            {foldersOpen && (
-              <div className="cr-folder-picker">
-                <button
-                  type="button"
-                  onClick={() => {
-                    change("folder", "");
-                    setFoldersOpen(false);
-                  }}
-                >
-                  Entire source
-                </button>
-                {folderNames.map((folder) => (
-                  <button
-                    type="button"
-                    key={folder}
-                    onClick={() => {
-                      change("folder", folder);
-                      setFoldersOpen(false);
-                    }}
-                  >
-                    {folder}/
-                  </button>
-                ))}
-                {folderNames.length === 0 && <p>No subfolders found.</p>}
+              onBlur={loadBranches}
+            />
+          </div>
+          <div className="cr-two">
+            {!local && (
+              <div className="cr-field">
+                <span>Branch</span>
+                {branches.length ? (
+                  <Select
+                    ariaLabel="Branch"
+                    value={value.branch}
+                    onValueChange={(branch) => change({ branch })}
+                    options={branches.map((entry) => ({
+                      value: entry,
+                      label: entry,
+                    }))}
+                  />
+                ) : (
+                  <Input
+                    aria-label="Branch"
+                    value={value.branch}
+                    placeholder="main"
+                    onChange={(event) => change({ branch: event.target.value })}
+                  />
+                )}
               </div>
             )}
-          </label>
+            <div className="cr-field">
+              <span>Folder</span>
+              {/* Folders are listed once the source is known. */}
+              {/* biome-ignore lint/a11y/noStaticElementInteractions: loads the list as the select is reached */}
+              <span onFocus={loadFolders} onPointerEnter={loadFolders}>
+                <Select
+                  ariaLabel="Folder"
+                  value={value.folder || WHOLE}
+                  onValueChange={(folder) =>
+                    change({ folder: folder === WHOLE ? "" : folder })
+                  }
+                  options={[
+                    { value: WHOLE, label: "Whole repository" },
+                    ...folderOptions.map((entry) => ({
+                      value: entry,
+                      label: entry,
+                    })),
+                  ]}
+                />
+              </span>
+            </div>
+          </div>
+          <div className="cr-field">
+            <span>Name (optional)</span>
+            <Input
+              aria-label="Name"
+              maxLength={120}
+              value={value.name}
+              placeholder={value.repository || "dbt models"}
+              onChange={(event) => change({ name: event.target.value })}
+            />
+          </div>
+          <div className="cr-field">
+            <span>Instructions for AI (optional)</span>
+            <textarea
+              aria-label="Instructions"
+              rows={3}
+              maxLength={50000}
+              value={value.instructions}
+              placeholder="Context about this code and its relationship to the service."
+              onChange={(event) => change({ instructions: event.target.value })}
+            />
+          </div>
         </div>
-      </fieldset>
-      <fieldset disabled={busy}>
-        <legend>
-          <span>03</span> Code context
-        </legend>
-        <label>
-          Instructions <span className="cr-optional">Optional</span>
-          <textarea
-            rows={5}
-            value={value.instructions}
-            placeholder="Context about this code and its relationship to the service."
-            onChange={(event) => change("instructions", event.target.value)}
-          />
-        </label>
-      </fieldset>
-      {verified && checked && (
-        <div className="cr-check-result" role="status">
-          <strong>✓ Connection verified</strong>
-          <p>
-            Source and selected folder are readable ·{" "}
-            {checked.files.toLocaleString()} files ·{" "}
-            {(checked.bytes / 1024).toLocaleString(undefined, {
-              maximumFractionDigits: 1,
-            })}{" "}
-            KB
+        {error && (
+          <p role="alert" className="cr-error">
+            {error}
           </p>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="cr-error">
-          {error}
-        </p>
-      )}
-      <div className="cr-form-actions">
-        <button className="cr-primary" type="submit" disabled={busy}>
-          {checking
-            ? "Checking connection…"
-            : busy
-              ? "Saving…"
-              : verified
-                ? "Save and fetch"
-                : "Check connection"}
-        </button>
-        {verified && (
-          <button type="button" disabled={busy} onClick={() => void check()}>
-            Check again
-          </button>
         )}
-        <button type="button" disabled={busy} onClick={done}>
-          Cancel
-        </button>
-      </div>
-    </form>
+        {verified && !error && (
+          <p className="cr-checked" role="status">
+            Reachable. {verified.files.toLocaleString("en-US")}{" "}
+            {verified.files === 1 ? "file" : "files"}.
+          </p>
+        )}
+        <footer>
+          <Button
+            type="button"
+            variant="secondary"
+            className="cr-start"
+            disabled={busy || !ready}
+            onClick={() => void attempt(check, "Could not check connection")}
+          >
+            Check connection
+          </Button>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={busy || !ready}>
+            {item ? "Save changes" : "Connect"}
+          </Button>
+        </footer>
+      </form>
+    </Modal>
   );
 }
