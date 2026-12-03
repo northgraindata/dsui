@@ -25,6 +25,7 @@
 @import "./styles/columns-panel.css";
 @import "./styles/stat-tiles.css";
 @import "./styles/story.css";
+@import "./styles/line-chart.css";
 @import "./styles/query-states.css";
 @import "./styles/split-pane.css";
 @import "./styles/resource-tree.css";

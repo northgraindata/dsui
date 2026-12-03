@@ -1,3 +1,4 @@
+/* A live series drawn as one line. */
 .lc {
   margin: 0;
 }
@@ -82,7 +83,12 @@
   font-variant-numeric: tabular-nums;
 }
 .lc-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
   margin-inline: 66px 72px;
+  color: var(--color-text-faint);
+  font-size: 10.5px;
 }
 .lc-empty {
   display: grid;
@@ -120,4 +126,18 @@
   .lc-axis {
     margin-inline: 40px 0;
   }
+}
+.lc-scale small {
+  color: var(--color-muted);
+  font-size: 10.5px;
+}
+/* A history strip that shares its line among all its marks. */
+.dsui-run-history[data-fill] {
+  display: flex;
+  width: 100%;
+}
+.dsui-run-history[data-fill] > i {
+  flex: 1;
+  width: auto;
+  min-width: 0;
 }

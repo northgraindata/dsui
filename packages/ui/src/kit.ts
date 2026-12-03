@@ -229,7 +229,61 @@ export type StoryProps = {
   now?: Date;
 };
 
+export type CalmProps = {
+  title: string;
+  text: string;
+  action?: { label: string; onClick: () => void };
+};
+
+export type FailuresProps = {
+  title: string;
+  /** Worst first; only the first few are drawn, the count says how many. */
+  items: readonly {
+    id: string;
+    title: string;
+    /** The line that explains most. */
+    cause: string;
+    /** Where it failed and since when. */
+    detail: ReactNode;
+    strip?: ReactNode;
+    actions?: ReactNode;
+    /** Shown when the row is opened. */
+    log?: readonly string[];
+  }[];
+};
+
+export type StatsProps = {
+  items: readonly { label: string; value: ReactNode; note?: string }[];
+};
+
+export type StripProps = {
+  /** Oldest first. `tone` is healthy, warning, unavailable, running or muted. */
+  marks: readonly { id: string | number; tone: string; tip: ReactNode }[];
+  /** Said by screen readers instead of the marks. */
+  summary: string;
+  /** Spreads the marks over the whole line. */
+  fill?: boolean;
+};
+
+export type LineChartProps = {
+  /** The value at a moment, or NaN where nothing was recorded. */
+  read: (time: number, now: number) => number;
+  /** Milliseconds shown. */
+  span: number;
+  show: (value: number) => string;
+  stamp: (time: number) => string;
+  label: string;
+  /** A fixed top of the scale, such as 100 for a percentage. */
+  max?: number;
+  limit?: { value: number; label: string };
+};
+
 export type UiKit = {
+  readonly Calm: ComponentType<CalmProps>;
+  readonly Failures: ComponentType<FailuresProps>;
+  readonly Stats: ComponentType<StatsProps>;
+  readonly Strip: ComponentType<StripProps>;
+  readonly LineChart: ComponentType<LineChartProps>;
   readonly Story: ComponentType<StoryProps>;
   readonly Button: ComponentType<ButtonProps>;
   readonly Input: ComponentType<ComponentProps<"input">>;

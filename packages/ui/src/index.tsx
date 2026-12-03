@@ -24,7 +24,10 @@ export { Tooltip } from "./components/tooltip";
 export { uiKit } from "./components/ui-kit";
 export type {
   ButtonProps,
+  CalmProps,
   ConfirmDialogProps,
+  FailuresProps,
+  LineChartProps,
   MenuItem,
   MenuProps,
   ModalProps,
@@ -38,10 +41,12 @@ export type {
   SegmentsProps,
   SelectOption,
   SelectProps,
+  StatsProps,
   StoryGlyph,
   StoryMoment,
   StoryProps,
   StoryTone,
+  StripProps,
   TabListProps,
   ToolbarProps,
   TooltipProps,

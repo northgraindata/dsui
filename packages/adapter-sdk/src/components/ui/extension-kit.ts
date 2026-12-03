@@ -6,6 +6,8 @@ import {
   SearchField,
   Toolbar,
 } from "./extension-parts";
+import { LineChart } from "./line-chart";
+import { Calm, Failures, Stats, Strip } from "./overview-parts";
 import { Panel } from "./panel";
 import { Segments } from "./segments";
 import { Story } from "./story";
@@ -20,4 +22,9 @@ export const extensionKit = {
   SearchField,
   RecordRows,
   Story,
+  Calm,
+  Failures,
+  Stats,
+  Strip,
+  LineChart,
 } satisfies Partial<UiKit>;
