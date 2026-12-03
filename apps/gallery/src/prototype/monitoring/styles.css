@@ -1,0 +1,24 @@
+.mon-outcome::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--color-muted);
+}
+.mon-outcome[data-tone="success"]::before {
+  background: var(--color-success);
+}
+.mon-outcome[data-tone="failed"]::before {
+  background: var(--color-unavailable);
+}
+.mon-outcome[data-tone="running"]::before {
+  background: var(--color-accent);
+}
+.mon-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 8px;
+}
