@@ -176,6 +176,9 @@ function itemFor(
     ...(state?.lastLatencyMs != null ? { latencyMs: state.lastLatencyMs } : {}),
     ...(state?.lastScore != null ? { score: state.lastScore } : {}),
     availability7d: availability.availability,
+    ...(outage && state?.lastChecks?.length
+      ? { checks: state.lastChecks }
+      : {}),
     strip: buildStrip(rollups, now, "hour", STRIP_HOURS),
     outageId: outage?.id ?? null,
     maintenance: suppressionAt(db, service.id, now).maintenance,
