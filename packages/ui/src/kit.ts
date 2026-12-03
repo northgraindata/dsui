@@ -197,7 +197,13 @@ export type StoryGlyph =
   | "investigation"
   | "finding"
   | "notice"
-  | "failed";
+  | "failed"
+  | "code"
+  | "database"
+  | "run"
+  | "zap"
+  | "layers"
+  | "pullRequest";
 
 export type StoryMoment = {
   /** Keeps a row's identity when two share a time and a title. */

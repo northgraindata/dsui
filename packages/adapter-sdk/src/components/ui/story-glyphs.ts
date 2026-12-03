@@ -1,4 +1,6 @@
 /* Lucide glyphs (ISC licence) for the entries of a story, kept as data. */
+import type { StoryGlyph } from "@northgraindata/dsui-ui/kit";
+
 export const GLYPHS = {
   // Lucide "siren"
   declared: [
@@ -174,6 +176,6 @@ export const GLYPHS = {
     ["path", { d: "m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" }],
   ],
 } satisfies Record<
-  string,
+  StoryGlyph,
   readonly (readonly [string, Record<string, string>])[]
 >;
