@@ -15,6 +15,7 @@ const glyphs = {
   play: "M8 5.5v13l10-6.5z",
   copy: "M9 9h10v11H9zM5 15V4h10",
   down: "m7 10 5 5 5-5",
+  up: "m7 14 5-5 5 5",
   left: "m14 6-6 6 6 6",
   right: "m10 6 6 6-6 6",
   plug: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
