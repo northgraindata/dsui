@@ -1,6 +1,9 @@
 ---
+import SectionBackdrop from "@/components/section-backdrop.astro";
+import { pluginMarqueeItems } from "@/lib/plugin-marquee";
 import AgentPreview from "./agent-preview.astro";
 import CapabilityPreview from "./capability-preview.astro";
+import Marquee from "./marquee.astro";
 import NotificationPreview from "./notification-preview.astro";
 
 const plugins = [
@@ -98,6 +101,7 @@ interface Props {
   only?: string[];
 }
 const { only } = Astro.props;
+const allPlugins = await pluginMarqueeItems();
 const stories = only
   ? plugins.filter((plugin) => only.includes(plugin.id))
   : plugins;
@@ -107,7 +111,8 @@ const docsBaseUrl = import.meta.env.DEV
   : "/docs";
 ---
 
-<section id="plugins" class="plugins-section relative overflow-clip py-24 text-foreground sm:py-32" aria-labelledby="plugins-title">
+<section id="plugins" class="plugins-section relative overflow-clip py-24 text-foreground sm:py-32 isolate" aria-labelledby="plugins-title">
+    <SectionBackdrop variant="lines" />
   <div class="mx-auto max-w-6xl px-6">
     <div class="max-w-2xl">
       <h2 id="plugins-title" class="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">More possibilities.<br />Same workspace.</h2>
@@ -135,19 +140,20 @@ const docsBaseUrl = import.meta.env.DEV
       ))}
     </div>
 
-    {only && <div class="plugins-footer plugins-all"><div><p>13 plugins for your workspace.</p><span>AI assistant, service health, data monitors, incidents, status pages, team access and more.</span></div><a class="plugin-link" href="/product/">See all plugins <span aria-hidden="true">→</span></a></div>}
+    {only && <div class="plugins-all">
+      <div class="plugins-footer"><p>{allPlugins.length} plugins for your workspace.</p><a class="plugin-link" href="/product/">See all plugins <span aria-hidden="true">→</span></a></div>
+      <Marquee class="mt-5" items={allPlugins} labels />
+    </div>}
 
     {!only && <div class="plugins-footer"><div><p>Have something specific in mind?</p><span>Build a plugin around the way your team works.</span></div><a class="plugin-link" href={`${docsBaseUrl}/plugin-sdk/overview`}>Explore the Plugin SDK <span aria-hidden="true">→</span></a></div>}
-    <p class="plugin-plan-note">Plugin availability varies by plan.</p>
   </div>
 </section>
 
 <style>
   .plugins-section { background: var(--ds-color-canvas); }
-  .plugins-section::before { position: absolute; inset: 0; pointer-events: none; content: ""; background: radial-gradient(70% 38% at 85% 8%, color-mix(in srgb, var(--ds-violet-500) 13%, transparent), transparent 70%), radial-gradient(60% 34% at 8% 52%, color-mix(in srgb, var(--ds-blue-500) 13%, transparent), transparent 70%), radial-gradient(60% 30% at 90% 92%, color-mix(in srgb, var(--ds-teal-200) 7%, transparent), transparent 70%); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 240px, #000 calc(100% - 240px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 240px, #000 calc(100% - 240px), transparent); }
   .plugins-section > div { position: relative; }
   .plugin-stories { margin-top: 72px; }
-  .plugin-story { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); align-items: center; gap: 64px; padding: 64px 0; border-top: 1px solid color-mix(in srgb, var(--ds-color-copy) 10%, transparent); scroll-margin-top: 100px; }
+  .plugin-story { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); align-items: center; gap: 64px; padding: 64px 0; scroll-margin-top: 100px; }
   .plugin-story:first-child { padding-top: 48px; }
   .plugin-story-reverse { grid-template-columns: minmax(0, .85fr) minmax(0, 1.25fr); }
   .plugin-story-reverse .plugin-visual { order: 2; }
@@ -163,10 +169,9 @@ const docsBaseUrl = import.meta.env.DEV
   .plugin-identity p { font-size: 18px; font-weight: 500; color: var(--ds-color-copy); }
   .plugin-link { display: inline-flex; align-items: center; gap: 14px; min-height: 44px; color: var(--ds-color-brand-muted); font-size: 13px; font-weight: 500; }
   .plugin-link:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 5px; border-radius: 3px; }
-  .plugins-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; border-top: 1px solid color-mix(in srgb, var(--ds-color-copy) 10%, transparent); padding-top: 28px; }
+  .plugins-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 28px; }
   .plugins-footer p { font-size: 15px; font-weight: 500; color: var(--ds-color-copy); }
   .plugins-footer div > span { display: block; margin-top: 6px; font-size: 13px; color: var(--ds-color-copy-subtle); }
-  .plugin-plan-note { margin-top: 24px; color: var(--ds-color-copy-subtle); font-size: 13px; }
   @media (hover: hover) and (pointer: fine) { .plugin-link:hover { color: var(--ds-color-foreground); } }
   @media (max-width: 1000px) { .plugin-story, .plugin-story-reverse { gap: 36px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   @media (max-width: 760px) {

@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import Marquee from "@/components/marquee.astro";
 import { docsBaseUrl } from "@/lib/docs-url";
 import { integrationRequestUrl } from "@/lib/integration-request";
 import type { Category } from "@/lib/integration-schema";
@@ -92,25 +93,7 @@ const rows = [featured.slice(0, 2), featured.slice(2, 5), featured.slice(5, 7)];
         <span class="text-sm text-copy" aria-hidden="true">integrations for your stack</span>
       </div>
 
-      <div class="marquee-shell mt-5" data-integration-marquee-shell>
-        <div class="marquee-track" data-integration-marquee>
-          {[0, 1].map((copy) => (
-            <div class="marquee-group" aria-hidden={copy === 1 ? "true" : undefined}>
-              {tiles.map((integration) => (
-                <a
-                  href={integration.href}
-                  class="marquee-item"
-                  title={integration.name}
-                  aria-label={copy === 0 ? `${integration.name} integration` : undefined}
-                  tabindex={copy === 1 ? -1 : undefined}
-                >
-                  <img src={integration.src} alt={copy === 0 ? integration.name : ""} width="36" height="36" loading="lazy" />
-                </a>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
+      <Marquee class="mt-5" items={tiles} />
 
       <p class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm sm:justify-start">
         <a
@@ -141,34 +124,6 @@ const rows = [featured.slice(0, 2), featured.slice(2, 5), featured.slice(5, 7)];
   .adapter-count-window { display: inline-block; height: 1em; overflow: hidden; }
   .adapter-count-reel { display: flex; flex-direction: column; transform: translateY(-90%); }
   .adapter-count-reel > span { height: 1em; }
-  .marquee-shell {
-    overflow: hidden;
-    padding-block: 6px;
-    -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-  }
-  .marquee-track { display: flex; width: max-content; will-change: transform; }
-  .marquee-group { display: flex; align-items: center; gap: 20px; padding-right: 20px; }
-  .marquee-item {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 8px;
-    border-radius: 12px;
-    transition: opacity .2s ease, transform .2s ease;
-  }
-  .marquee-item img { width: 36px; height: 36px; object-fit: contain; flex-shrink: 0; }
-  .marquee-item:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
-  .marquee-track:has(.marquee-item:hover) .marquee-item:not(:hover),
-  .marquee-track:has(.marquee-item:focus-visible) .marquee-item:not(:focus-visible) {
-    opacity: .28;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .marquee-item:hover,
-    .marquee-item:focus-visible {
-      transform: scale(1.2);
-    }
-  }
 </style>
 
 <script>
@@ -188,41 +143,6 @@ const rows = [featured.slice(0, 2), featured.slice(2, 5), featured.slice(5, 7)];
     observer.observe(counter.parentElement ?? counter);
     reducedMotion.addEventListener("change", () => {
       if (reducedMotion.matches) animation?.cancel();
-    });
-  }
-
-  const marqueeShell = document.querySelector<HTMLElement>("[data-integration-marquee-shell]");
-  const marqueeTrack = document.querySelector<HTMLElement>("[data-integration-marquee]");
-  if (marqueeShell && marqueeTrack) {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let marqueeAnim: Animation | undefined;
-    const startMarquee = () => {
-      if (reducedMotion.matches) return;
-      marqueeAnim = marqueeTrack.animate(
-        [{ transform: "translateX(0)" }, { transform: "translateX(-50%)" }],
-        { duration: 24000, iterations: Infinity, easing: "linear" },
-      );
-    };
-    startMarquee();
-    marqueeShell.addEventListener("mouseenter", () => {
-      if (marqueeAnim) marqueeAnim.playbackRate = 0.2;
-    });
-    marqueeShell.addEventListener("mouseleave", () => {
-      if (marqueeAnim) marqueeAnim.playbackRate = 1;
-    });
-    marqueeShell.addEventListener("focusin", () => {
-      if (marqueeAnim) marqueeAnim.playbackRate = 0.2;
-    });
-    marqueeShell.addEventListener("focusout", () => {
-      if (marqueeAnim) marqueeAnim.playbackRate = 1;
-    });
-    reducedMotion.addEventListener("change", () => {
-      if (reducedMotion.matches) {
-        marqueeAnim?.cancel();
-        marqueeAnim = undefined;
-      } else if (!marqueeAnim) {
-        startMarquee();
-      }
     });
   }
 </script>

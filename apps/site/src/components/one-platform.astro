@@ -1,0 +1,76 @@
+---
+import { billLines, billPerYear, dollars } from "@/lib/vendor-bill";
+
+/* DSUI's own price is shown below this section, in the Cloud call to action. */
+const logos = {
+  Sifflet: "sifflet.png",
+  "Monte Carlo": "montecarlo.png",
+  Datadog: "datadog.svg",
+  "incident.io": "incidentio.png",
+  PagerDuty: "pagerduty.svg",
+  Statuspage: "statuspage.svg",
+} as const;
+---
+
+<section id="one-platform" class="platform px-6 pb-16" aria-labelledby="platform-title">
+  <div class="platform-inner">
+    <div class="intro">
+      <h2 id="platform-title">One tool per job adds up.</h2>
+      <p class="yearly"><b data-roll={dollars(billPerYear)}>{dollars(billPerYear)}</b><span>+/year</span></p>
+      <p class="answer">DSUI puts these jobs in one workspace, next to the data tools you already run.</p>
+      <a href="/pricing/">See DSUI pricing <span aria-hidden="true">→</span></a>
+    </div>
+
+    <div>
+      <ul class="bill" aria-label="What the example team pays each month">
+        {billLines.map((line) => (
+          <li>
+            <span class="marks">
+              {line.vendors.map((name) => (
+                <img src={`/assets/vendors/${logos[name]}`} width="16" height="16" alt={name} title={name} loading="lazy" />
+              ))}
+            </span>
+            <span class="what">{line.job}<small>{line.basis}</small></span>
+            <span class:list={["cost", { quoted: line.amount === undefined }]}>
+              {line.amount === undefined ? "on quote" : <>{dollars(line.amount)}<small>/mo</small></>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p class="footnote">List prices from each vendor's pricing page. Names and logos belong to their owners.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { rollWhenSeen } from "@/scripts/roll-number";
+  rollWhenSeen();
+</script>
+
+<style>
+  .platform { background: var(--ds-color-canvas); color: var(--ds-color-foreground); scroll-margin-top: 100px; }
+  .platform-inner { display: grid; grid-template-columns: 1fr 1.15fr; gap: 72px; align-items: center; max-width: 1024px; margin-inline: auto; }
+  h2 { font-size: 24px; font-weight: 500; letter-spacing: -.03em; color: var(--ds-color-copy); }
+  .yearly { margin-top: 18px; font-size: clamp(52px, 7vw, 84px); font-weight: 600; line-height: 1; letter-spacing: -.055em; }
+  .yearly b { display: inline-block; font-weight: inherit; font-variant-numeric: tabular-nums; }
+  .yearly span { margin-left: 8px; font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--ds-color-copy-subtle); white-space: nowrap; }
+  .answer { max-width: 360px; margin-top: 28px; font-size: 16px; line-height: 1.65; color: var(--ds-color-copy); text-wrap: pretty; }
+  .intro a { display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 600; color: var(--ds-color-brand-muted); }
+  .intro a:hover, .intro a:focus-visible { color: var(--ds-color-foreground); }
+
+  .bill li { display: grid; grid-template-columns: 84px 1fr auto; gap: 16px; align-items: center; padding-block: 16px; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 12%, transparent); }
+  .bill li:first-child { border-top: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 12%, transparent); }
+  .marks { display: flex; }
+  .marks img { box-sizing: content-box; width: 16px; height: 16px; margin-right: -4px; padding: 5px; border: 2px solid var(--ds-color-canvas); border-radius: 999px; background: var(--ds-color-foreground); object-fit: contain; }
+  .what { font-size: 14px; font-weight: 500; }
+  .what small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--ds-color-copy-muted); }
+  .cost { font-size: 18px; font-weight: 600; letter-spacing: -.02em; text-align: right; font-variant-numeric: tabular-nums; }
+  .cost small { margin-left: 2px; font-size: 12px; font-weight: 400; color: var(--ds-color-copy-muted); }
+  .cost.quoted { font-size: 13px; font-weight: 400; color: var(--ds-color-copy-subtle); }
+  .footnote { margin-top: 14px; font-size: 11px; line-height: 1.7; color: var(--ds-color-copy-muted); }
+
+  @media (max-width: 860px) {
+    .platform-inner { grid-template-columns: 1fr; gap: 40px; }
+    .bill li { grid-template-columns: 84px 1fr auto; gap: 12px; }
+  }
+</style>

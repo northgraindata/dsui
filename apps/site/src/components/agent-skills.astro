@@ -1,5 +1,5 @@
 ---
-import FeatureIcon from "@/components/feature-icon.astro";
+import CodeWindow from "@/components/code-window.astro";
 import { docsBaseUrl } from "@/lib/docs-url";
 
 const command = "npx skills add northgraindata/dsui";
@@ -7,32 +7,29 @@ const skills = [
   {
     name: "dsui-setup",
     title: "Connect your stack",
-    icon: "server",
     summary:
       "Install DSUI locally or with Docker Compose, write dsui.yaml, and connect your data stack.",
   },
   {
     name: "dsui-adapter-dev",
     title: "Build an adapter",
-    icon: "graph",
     summary:
       "Build typed adapters with @northgraindata/dsui-adapter-sdk and primitive-first UI rules.",
   },
   {
     name: "dsui-plugin-dev",
     title: "Create a plugin",
-    icon: "code",
     summary:
       "Extend DSUI with pages, slots, procedures, stores, and jobs via @northgraindata/dsui-plugin-sdk.",
   },
   {
     name: "dsui-troubleshoot",
     title: "Find the problem",
-    icon: "search",
     summary:
       "Diagnose dsui.yaml, DSUI_MASTER_KEY, adapter-host builds, and Docker Compose networking.",
   },
 ] as const;
+const source = "https://github.com/northgraindata/dsui/blob/main/skills";
 ---
 
 <section
@@ -50,38 +47,26 @@ const skills = [
         <li><img src="/assets/agents/openai.svg" alt="" width="22" height="22" loading="lazy" />Codex</li>
         <li><img src="/assets/agents/cursor.svg" alt="" width="22" height="22" loading="lazy" />Cursor</li>
       </ul>
-      <div class="skills-terminal">
-        <div class="terminal-bar"><span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Install agent skills</span><span aria-hidden="true">⌘</span></div>
-        <div class="terminal-command"><span aria-hidden="true">$</span><code id="skills-install-cmd">{command}</code><button type="button" data-copy-skills aria-label="Copy npx skills add command" aria-live="polite">Copy</button></div>
-      </div>
+      <CodeWindow class="mt-8" file="Terminal" code={command} />
       <a class="skills-guide" href={`${docsBaseUrl}/guides/agent-skills`}>Read the setup guide <span aria-hidden="true">↗</span></a>
     </div>
-    <ul class="skill-list">{skills.map((skill) => <li><FeatureIcon name={skill.icon} /><div><h3>{skill.title}</h3><code>{skill.name}</code><p>{skill.summary}</p></div></li>)}</ul>
+    <ul class="skill-list">
+      {skills.map((skill) => (
+        <li>
+          <h3>{skill.title}</h3>
+          <p>{skill.summary}</p>
+          <a class="skill-source" href={`${source}/${skill.name}/SKILL.md`} target="_blank" rel="noopener noreferrer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.59 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49l-.01-1.89c-2.78.62-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.64-1.37-2.22-.26-4.55-1.14-4.55-5.07 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.72 0 0 .84-.28 2.75 1.05a9.3 9.3 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.42.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9l-.01 2.82c0 .27.18.6.69.49A10.2 10.2 0 0 0 22 12.25C22 6.59 17.52 2 12 2Z" /></svg>
+            northgraindata/{skill.name}
+          </a>
+        </li>
+      ))}
+    </ul>
   </div>
 </section>
 
 <style>
-#agent-skills{position:relative;isolation:isolate;overflow:hidden}#agent-skills::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 18% 45%,color-mix(in srgb,var(--ds-color-brand) 15%,transparent),transparent 65%),url('/assets/cta-aurora.png') center / 100% 100% no-repeat;opacity:.5;mask-image:linear-gradient(transparent,black 25% 75%,transparent)}.agent-logos{display:flex;flex-wrap:wrap;align-items:center;gap:24px;margin-top:24px}.agent-logos li{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:500;color:var(--ds-color-copy)}.agent-logos img{object-fit:contain;filter:brightness(0) invert(1);opacity:.7}
+#agent-skills{position:relative;isolation:isolate;overflow:hidden}#agent-skills::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 18% 45%,color-mix(in srgb,var(--ds-color-brand) 15%,transparent),transparent 65%),url('/assets/cta-aurora.png') center / 100% 100% no-repeat;opacity:.5;mask-image:linear-gradient(transparent,black 25% 75%,transparent)}.agent-logos{display:flex;flex-wrap:wrap;align-items:center;gap:24px;margin-top:24px}.agent-logos li{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:500;color:var(--ds-color-copy)}.agent-logos img{object-fit:contain}
 
-.skills-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:80px;align-items:center}.skills-terminal{margin-top:32px;border:1px solid color-mix(in srgb,var(--ds-color-brand-muted) 24%,transparent);border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--ds-color-brand) 15%,transparent),transparent 80%),var(--ds-color-canvas);box-shadow:0 16px 48px rgb(0 0 0 / 15%)}.terminal-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid color-mix(in srgb,var(--ds-color-foreground) 8%,transparent);font-size:11px;color:var(--ds-color-copy-subtle)}.terminal-dots{display:flex;gap:5px}.terminal-dots i{width:6px;height:6px;border-radius:50%;background:var(--ds-color-copy-muted)}.terminal-command{display:flex;align-items:center;gap:12px;padding:24px 18px;min-width:0}.terminal-command>span{color:var(--ds-color-brand-muted)}.terminal-command code{font-size:12px;overflow-wrap:anywhere;min-width:0}.terminal-command button{margin-left:auto;padding:6px 10px;border:1px solid color-mix(in srgb,var(--ds-color-brand-muted) 25%,transparent);border-radius:7px;font-size:11px;cursor:pointer}.terminal-command button:hover{background:var(--ds-color-surface)}.skills-guide{display:inline-flex;gap:14px;margin-top:24px;font-size:14px;font-weight:600;color:var(--ds-color-brand-muted)}.skill-list{display:grid;gap:0}.skill-list li{display:flex;gap:18px;padding:24px 0;border-bottom:1px solid color-mix(in srgb,var(--ds-color-brand-muted) 15%,transparent)}.skill-list li:first-child{padding-top:0}.skill-list li:last-child{border-bottom:0;padding-bottom:0}.skill-list h3{font-size:16px;font-weight:600}.skill-list code{display:block;margin-top:5px;font-size:11px;color:var(--ds-color-brand-muted)}.skill-list p{margin-top:10px;font-size:13px;line-height:1.7;color:var(--ds-color-copy-subtle)}button:focus-visible,.skills-guide:focus-visible{outline:2px solid var(--ds-color-brand-muted);outline-offset:4px}@media(max-width:850px){.skills-layout{grid-template-columns:minmax(0,1fr);gap:40px}}@media(max-width:400px){.terminal-command{gap:8px;padding-inline:12px}.terminal-command code{font-size:11px}}
+.skills-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:80px;align-items:center}.skills-guide{display:inline-flex;gap:14px;margin-top:24px;font-size:14px;font-weight:600;color:var(--ds-color-brand-muted)}.skill-list{display:grid;gap:0}.skill-list li{padding:24px 0;border-bottom:1px solid color-mix(in srgb,var(--ds-color-brand-muted) 15%,transparent)}.skill-list li:first-child{padding-top:0}.skill-list li:last-child{border-bottom:0;padding-bottom:0}.skill-list h3{font-size:16px;font-weight:600}.skill-list p{margin-top:10px;font-size:13px;line-height:1.7;color:var(--ds-color-copy-subtle)}.skill-source{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--ds-color-copy)}.skill-source:hover{color:var(--ds-color-brand-muted)}.skill-source:focus-visible,.skills-guide:focus-visible{outline:2px solid var(--ds-color-brand-muted);outline-offset:4px}@media(max-width:850px){.skills-layout{grid-template-columns:minmax(0,1fr);gap:40px}}
 </style>
-<script is:inline>
-  (() => {
-    const btn = document.querySelector("[data-copy-skills]");
-    const code = document.getElementById("skills-install-cmd");
-    if (!btn || !code) return;
-    btn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(code.textContent ?? "");
-        const prev = btn.textContent;
-        btn.textContent = "Copied";
-        setTimeout(() => {
-          btn.textContent = prev;
-        }, 1600);
-      } catch {
-        btn.textContent = "Copy failed";
-        // Keep the command selectable when clipboard access is unavailable.
-      }
-    });
-  })();
-</script>

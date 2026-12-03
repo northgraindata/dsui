@@ -1,10 +1,13 @@
 ---
 import AgentSkills from "@/components/agent-skills.astro";
 import BuildYourOwn from "@/components/build-your-own.astro";
+import CloudCta from "@/components/cloud-cta.astro";
 import Faq from "@/components/faq.astro";
 import Footer from "@/components/footer.astro";
 import HowItWorks from "@/components/how-it-works.astro";
 import ShotWindow from "@/components/integrations/shot-window.astro";
+import Mission from "@/components/mission.astro";
+import OnePlatform from "@/components/one-platform.astro";
 import PluginEcosystem from "@/components/plugin-ecosystem.astro";
 import Pricing from "@/components/pricing.astro";
 import SiteNav from "@/components/site-nav.astro";
@@ -148,6 +151,9 @@ const faq = [
     </section>
     <!-- Trusted by: restore LogoStrip once customer logos are ready. -->
     <!-- <LogoStrip /> -->
+    <Mission />
+    <OnePlatform />
+    <CloudCta />
     <WhyDsui />
     <IntegrationsSection />
     <PluginEcosystem only={["ai-diagnostics", "mcp"]} />

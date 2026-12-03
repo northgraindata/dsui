@@ -1,88 +1,66 @@
-const SPIN = "cubic-bezier(0.16, 1, 0.3, 1)";
-
-/** One reel for a digit: it passes through some full turns, then settles. */
-function reel(digit: number, turns: number): HTMLElement {
-  const column = document.createElement("span");
-  column.className = "star-reel";
-  const strip = document.createElement("span");
-  for (let step = 0; step <= turns * 10 + digit; step += 1) {
-    const cell = document.createElement("span");
-    cell.textContent = String(step % 10);
-    strip.append(cell);
-  }
-  column.append(strip);
-  return column;
-}
-
-/** A reel that starts spinning on the next frame and stops on its digit. */
-function spinningReel(digit: number, place: number): HTMLElement {
-  // Later digits turn further and stop later, like a mechanical counter.
-  const column = reel(digit, 2 + place);
-  const strip = column.lastElementChild;
-  if (!(strip instanceof HTMLElement)) return column;
-  const end = `translateY(-${strip.childElementCount - 1}em)`;
-  strip.style.transform = end;
-  requestAnimationFrame(() => {
-    strip.animate([{ transform: "translateY(0)" }, { transform: end }], {
-      duration: 1800 + place * 300,
-      easing: SPIN,
-    });
-  });
-  return column;
-}
-
-/** Rolls the count in, fast at first and slowing into place. */
-function roll(label: HTMLElement, value: string): void {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    label.textContent = value;
-    return;
-  }
-  const visual = document.createElement("span");
-  visual.className = "star-digits";
-  visual.setAttribute("aria-hidden", "true");
-  const spoken = document.createElement("span");
-  spoken.className = "sr-only";
-  spoken.textContent = value;
-
-  let place = 0;
-  for (const character of value) {
-    if (!/\d/.test(character)) {
-      visual.append(character);
-      continue;
-    }
-    visual.append(spinningReel(Number(character), place));
-    place += 1;
-  }
-  label.replaceChildren(visual, spoken);
-}
+import { roll } from "./roll-number";
 
 const labels = document.querySelectorAll<HTMLElement>("[data-github-stars]");
 
-fetch("https://api.github.com/repos/northgraindata/dsui", {
-  headers: { Accept: "application/vnd.github+json" },
-})
-  .then(async (response) => {
-    if (!response.ok) {
-      throw new Error(`GitHub repository request failed: ${response.status}`);
-    }
+/*
+ * Without a token GitHub allows 60 requests an hour from one address, so the
+ * count is kept for an hour and shown again when a request is refused.
+ */
+const KEY = "dsui:github-stars";
+const FRESH_MS = 60 * 60 * 1000;
 
-    const repository: unknown = await response.json();
-    if (
-      !repository ||
-      typeof repository !== "object" ||
-      !("stargazers_count" in repository) ||
-      typeof repository.stargazers_count !== "number"
-    ) {
-      throw new Error(
-        "GitHub repository response did not include a star count",
-      );
-    }
+function remembered(): { value: string; at: number } | undefined {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    return stored &&
+      typeof stored === "object" &&
+      "value" in stored &&
+      typeof stored.value === "string" &&
+      "at" in stored &&
+      typeof stored.at === "number"
+      ? { value: stored.value, at: stored.at }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
-    return new Intl.NumberFormat("en", {
-      notation: "compact",
-      maximumFractionDigits: 1,
-    }).format(repository.stargazers_count);
-  })
+function remember(value: string): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ value, at: Date.now() }));
+  } catch {
+    // Storage can be blocked; the count is then asked for each time.
+  }
+}
+
+async function starCount(): Promise<string> {
+  const kept = remembered();
+  if (kept && Date.now() - kept.at < FRESH_MS) return kept.value;
+  const response = await fetch(
+    "https://api.github.com/repos/northgraindata/dsui",
+    { headers: { Accept: "application/vnd.github+json" } },
+  );
+  if (!response.ok) {
+    if (kept) return kept.value;
+    throw new Error(`GitHub repository request failed: ${response.status}`);
+  }
+  const repository: unknown = await response.json();
+  if (
+    !repository ||
+    typeof repository !== "object" ||
+    !("stargazers_count" in repository) ||
+    typeof repository.stargazers_count !== "number"
+  )
+    throw new Error("GitHub repository response did not include a star count");
+  const value = new Intl.NumberFormat("en", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(repository.stargazers_count);
+  remember(value);
+  return value;
+}
+
+starCount()
   .then((stars) => {
     for (const label of labels) roll(label, stars);
   })
