@@ -63,6 +63,7 @@ export default defineConfig({
         ? `${privateDir}/index.ts`
         : local("./src/private-prototypes.ts"),
       "@prototype-shared": local("./src/prototype/shared"),
+      "@site-assets": local("../site/public/assets"),
     },
   },
   // The app is loaded on demand. Without it here, the first visit makes Vite
