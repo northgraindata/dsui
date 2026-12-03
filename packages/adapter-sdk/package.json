@@ -10,6 +10,7 @@
     "./components/ui/*": "./src/components/ui/*.tsx",
     "./components/ui/files": "./src/components/ui/files.ts",
     "./components/ui/extension-kit": "./src/components/ui/extension-kit.ts",
+    "./components/ui/story": "./src/components/ui/story.tsx",
     "./components/ui/use-data": "./src/components/ui/use-data.ts",
     "./components/ui/record-format": "./src/components/ui/record-format.ts",
     "./components/ui/query-editor/query-result": "./src/components/ui/query-editor/query-result.ts",

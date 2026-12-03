@@ -8,6 +8,7 @@ import {
 } from "./extension-parts";
 import { Panel } from "./panel";
 import { Segments } from "./segments";
+import { Story } from "./story";
 import { TabList } from "./tab-list";
 
 export const extensionKit = {
@@ -18,4 +19,5 @@ export const extensionKit = {
   Toolbar,
   SearchField,
   RecordRows,
+  Story,
 } satisfies Partial<UiKit>;

@@ -11,9 +11,24 @@ import type {
 import type { CSSProperties } from "react";
 import { WorkbenchIcon } from "./icons";
 
-export function PageHeading({ art, title, actions }: PageHeadingProps) {
+export function PageHeading({
+  art,
+  title,
+  subtitle,
+  crumbs,
+  actions,
+}: PageHeadingProps) {
   return (
     <header className="dsui-page-header" data-art={art ? "" : undefined}>
+      {crumbs?.length ? (
+        <nav className="dsui-page-header-crumbs" aria-label="Breadcrumbs">
+          {crumbs.map((crumb) => (
+            <button type="button" key={crumb.label} onClick={crumb.onOpen}>
+              {crumb.label} /
+            </button>
+          ))}
+        </nav>
+      ) : null}
       <div className="dsui-page-header-main">
         {art ? (
           <img
@@ -28,6 +43,9 @@ export function PageHeading({ art, title, actions }: PageHeadingProps) {
           <h1 className="m-0 text-[17px] font-semibold text-primary">
             {title}
           </h1>
+          {subtitle ? (
+            <p className="mt-1 text-[12px] text-secondary">{subtitle}</p>
+          ) : null}
         </div>
       </div>
       {actions ? (

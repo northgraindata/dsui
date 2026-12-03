@@ -111,6 +111,10 @@ export type PageHeadingProps = {
   /** URL of the page's artwork. */
   art?: string;
   title: string;
+  /** A line under the title. */
+  subtitle?: ReactNode;
+  /** The way back, above the title. */
+  crumbs?: readonly { label: string; onOpen: () => void }[];
   actions?: ReactNode;
 };
 
@@ -172,7 +176,55 @@ export type RecordRowsProps<T> = {
   minWidth?: number;
 };
 
+export type StoryTone =
+  | "error"
+  | "warning"
+  | "good"
+  | "ai"
+  | "code"
+  | "neutral";
+
+export type StoryGlyph =
+  | "declared"
+  | "alert"
+  | "signal"
+  | "recovered"
+  | "status"
+  | "sev"
+  | "commander"
+  | "title"
+  | "note"
+  | "investigation"
+  | "finding"
+  | "notice"
+  | "failed";
+
+export type StoryMoment = {
+  /** Keeps a row's identity when two share a time and a title. */
+  id?: string;
+  at: Date;
+  title: string;
+  body?: ReactNode;
+  tone: StoryTone;
+  glyph: StoryGlyph;
+  /** A link or button under the text. Not for entries that are selectable. */
+  action?: ReactNode;
+  /** Chips at the end of the row. */
+  end?: ReactNode;
+  /** Makes the whole entry a button. */
+  onSelect?: () => void;
+  selected?: boolean;
+  nested?: boolean;
+};
+
+export type StoryProps = {
+  moments: readonly StoryMoment[];
+  /** What "Today" is measured from. */
+  now?: Date;
+};
+
 export type UiKit = {
+  readonly Story: ComponentType<StoryProps>;
   readonly Button: ComponentType<ButtonProps>;
   readonly Input: ComponentType<ComponentProps<"input">>;
   readonly PageHeading: ComponentType<PageHeadingProps>;
