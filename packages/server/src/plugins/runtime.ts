@@ -999,6 +999,7 @@ export class PluginRuntime {
             description,
             public: isPublic,
             shell,
+            ownHeading,
             settings,
           }) => ({
             id,
@@ -1007,6 +1008,7 @@ export class PluginRuntime {
             ...(description ? { description } : {}),
             ...(isPublic ? { public: true } : {}),
             ...(shell && shell !== "app" ? { shell } : {}),
+            ...(ownHeading ? { ownHeading: true } : {}),
             ...(settings ? { settings } : {}),
             pluginId,
           }),

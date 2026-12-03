@@ -115,7 +115,9 @@ export function PluginPageScreen() {
 
   return (
     <div className={pageClass}>
-      <PageHeading title={page.title} detail={page.description} />
+      {page.ownHeading ? null : (
+        <PageHeading title={page.title} detail={page.description} />
+      )}
       <PluginErrorBoundary key={`${pluginId}/${pageId}`}>
         <DeclarativePageRenderer
           nodes={document.nodes}

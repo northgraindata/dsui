@@ -22,6 +22,7 @@ import type {
   SignalType,
 } from "@northgraindata/dsui-adapter-sdk";
 
+// What the host passes to a browser bundle as `createComponents`' third argument.
 export type {
   ComponentProps,
   DatasetColumn,
@@ -29,6 +30,7 @@ export type {
   DatasetObservation,
   DatasetPage,
   DatasetRef,
+  UiKit,
 } from "@northgraindata/dsui-adapter-sdk";
 export {
   DATASET_LIST_MAX_LIMIT,
@@ -199,6 +201,8 @@ export type PluginPage = {
    * what a sign-in screen wants.
    */
   readonly shell?: "app" | "bare";
+  /** The page draws its own heading, so the host shows none above it. */
+  readonly ownHeading?: boolean;
 };
 
 export type RuntimePluginPage = PluginPage & {
@@ -663,6 +667,7 @@ export interface PluginRegisteredPage {
   description?: string;
   public?: boolean;
   shell?: "app" | "bare";
+  ownHeading?: boolean;
   definition: PluginPageDefinition<unknown>;
 }
 
@@ -677,6 +682,7 @@ export interface PluginRegistry<TConfig = unknown> {
       description?: string;
       public?: boolean;
       shell?: "app" | "bare";
+      ownHeading?: boolean;
       settings?: PluginSettingsEntry;
     },
   ): void;
@@ -969,6 +975,7 @@ export function definePlugin<TConfig>(
                   ? { settings: presentation.settings }
                   : {}),
                 ...(presentation.shell ? { shell: presentation.shell } : {}),
+                ...(presentation.ownHeading ? { ownHeading: true } : {}),
                 render: async (params) =>
                   serializeNodes(
                     await page.render({
