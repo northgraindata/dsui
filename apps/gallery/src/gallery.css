@@ -48,6 +48,13 @@
   object-fit: contain;
 }
 
+.gallery-tag {
+  margin-left: 10px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .gallery-redesign {
   margin-left: 10px;
   color: var(--color-accent-hover);

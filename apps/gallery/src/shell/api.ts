@@ -201,6 +201,12 @@ export function installFixtureApi(scenario: Scenario): void {
       location.origin,
     );
     if (!url.pathname.startsWith("/api/v1/")) return network(input, init);
+    // Dev server only: a real DSUI answers for plugins.
+    if (
+      import.meta.env.VITE_PLUGIN_SERVER &&
+      url.pathname.startsWith("/api/v1/plugins")
+    )
+      return network(input, init);
     return respond({
       method: (init?.method ?? "GET").toUpperCase(),
       path: url.pathname.slice("/api/v1".length),

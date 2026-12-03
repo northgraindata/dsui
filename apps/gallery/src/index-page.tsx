@@ -1,6 +1,7 @@
 import { SCENARIOS } from "@northgraindata/dsui-ui-fixtures";
 import { useEffect, useState } from "react";
 import { loadManifest, type ManifestAdapter } from "./data";
+import { PluginIndex } from "./plugin-index";
 import { pageOnlyUrl, shellUrl } from "./urls";
 
 /** DSUI's own screens, which only exist inside the application. */
@@ -32,6 +33,7 @@ export function Index() {
           ))}
         </ul>
       </section>
+      <PluginIndex />
       {adapters.map((adapter) => (
         <AdapterPages key={adapter.id} adapter={adapter} />
       ))}

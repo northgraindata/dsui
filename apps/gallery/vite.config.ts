@@ -25,7 +25,27 @@ function shaperStub(): Plugin {
   };
 }
 
+/*
+ * Plugins have a backend, which fixtures do not stand in for. Point this at a
+ * running DSUI that loads them, and the shell asks it for everything under
+ * `/api/v1/plugins`. Private plugins then never enter this repository.
+ */
+const pluginServer = process.env.DSUI_GALLERY_PLUGINS;
+const pluginProxy = pluginServer
+  ? {
+      "/api/v1/plugins": {
+        target: pluginServer,
+        changeOrigin: true,
+        // The server accepts writes from its own origin only.
+        headers: { origin: new URL(pluginServer).origin },
+      },
+    }
+  : undefined;
+
 export default defineConfig({
+  define: {
+    "import.meta.env.VITE_PLUGIN_SERVER": JSON.stringify(pluginServer ?? ""),
+  },
   plugins: [tailwindcss(), react(), shaperStub()],
   // The shell renders the real web app, so it serves that app's static files
   // and must share one React copy with it.
@@ -41,6 +61,6 @@ export default defineConfig({
       "src/prototype/airflow/main.tsx",
     ],
   },
-  server: { port: 5180, strictPort: true },
+  server: { port: 5180, strictPort: true, proxy: pluginProxy },
   preview: { port: 5180, strictPort: true },
 });
