@@ -42,17 +42,13 @@ A **job** is the unit you launch and monitor. An op-based job contains a depende
 
 ## Available
 
-- **Lineage**: an interactive graph of every asset, framed by asset group and
-  tagged with its kinds (dbt, Python, Snowflake, and others). Hover a node to
-  trace its full upstream and downstream lineage, filter by kind, and
-  materialize from the inspector.
-- **Assets**: status (materialized, stale, failed, never materialized), kinds,
-  checks, owners, materialization history, and the jobs that build each asset
-- **Jobs**: asset jobs show their assets with neighbouring assets from other
-  jobs; op jobs show their op graph. Launch jobs and terminate active runs.
-- **Runs**: a step graph coloured by each step's outcome, the assets a run
-  materialized, and execution events
-- **Automation**: start and stop schedules and sensors
+- **Overview**: what is running and queued, and concurrency pools
+- **Runs**: runs filtered by state, with a timeline. A run shows a step graph coloured by each step's outcome, the assets it materialized, and its execution events. You can terminate an active run. Backfills are listed here too, and you can cancel one
+- **Lineage**: an interactive graph of every asset, framed by asset group and tagged with its kinds, such as dbt, Python, and Snowflake. Hover a node to trace its full upstream and downstream lineage, filter by kind, and materialize from the inspector
+- **Assets**: status (materialized, stale, failed, or never materialized), kinds, checks, owners, materialization history, and the jobs that build each asset
+- **Jobs**: asset jobs show their assets with neighbouring assets from other jobs, and op jobs show their op graph. You can launch a run
+- **Automation**: schedules and sensors, which you can start and stop
+- **Deployment**: code locations, which you can reload, daemons with their last heartbeat, and concurrency
 
 ## Kinds and groups
 

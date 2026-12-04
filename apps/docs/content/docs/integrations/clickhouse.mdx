@@ -81,12 +81,18 @@ DSUI rejects a connection that combines these methods. Use `caCert` to trust a p
 
 ## What you can do
 
-- **Overview**: see server information and the largest tables
-- **Data**: browse databases and tables, create a database, and open a table to see its columns, its DDL, and a preview of its rows
-- **Query editor**: write and run SQL, for one database or across the server
-- **Activity**: see running queries and cancel one after you confirm
+- **Overview**: running queries, memory, replication, the query patterns that take the most time, and recent errors
+- **Queries**: running queries, which you can kill after you confirm, and the history from the query log. The history can be grouped into patterns with their p50, p95, total time, data read, and peak memory
+- **Catalog**: search tables, views, materialized views, and dictionaries, and create a database. Open a table to see its columns, data, partitions, and DDL
 - **Table commands**: truncate, drop, optimize, or reload a dictionary. You confirm by typing the full `database.table` name
-- **System tables**: inspect system tables such as processes, the query log, parts, merges, mutations, replicas, users, roles, and settings
+- **Operations**: mutations, which you can kill, and running merges
+- **SQL**: write, explain, and run SQL, for one database or across the server
+- **Cluster**: cluster hosts and replicated tables with their delay and queue
+- **Storage**: disks, size by database, the largest tables, backups, and detached parts
+- **Access**: users and roles
+- **Settings**: server settings, all of them or only the changed ones
+
+Many of these pages read ClickHouse system tables, so they show what your user is granted to read.
 
 ## Signals
 

@@ -1,6 +1,6 @@
 ---
 title: Plugins
-description: Load the first-party plugins for health checks, host monitoring, and code repositories, or add your own, from dsui.yaml.
+description: Load the first-party plugins for health checks, status pages, host resources, and code repositories, or add your own, from dsui.yaml.
 contentType: how-to
 ---
 
@@ -32,27 +32,56 @@ Use one of these forms:
 
 ### Service health
 
-Checks the health of your services on a schedule, and adds an overview page and a health badge on each service card.
+Checks the health of your services on a schedule, and adds a health badge on each service card.
+The **Service health** page shows ongoing outages, what is healthy now, and every service with its response time, availability for 7 days, and score.
+A service's own page shows 90 days of history, its checks, response time, availability objective, and outages.
+From there you can check it now, start or end a maintenance window, and change its availability target.
 
 ```yaml
 plugins:
   health:
     package: "@northgraindata/dsui-plugin-health"
     config:
-      checkIntervalMs: 600000
+      defaultIntervalMs: 300000
 ```
 
-| Option | Default | Allowed range |
-| --- | --- | --- |
-| `checkIntervalMs` | 3600000 | 10000 to 3600000 |
-| `timeoutMs` | 30000 | 1 to 60000 |
-| `maxServices` | 100 | 1 to 500 |
+| Option | Default | Allowed range | Meaning |
+| --- | --- | --- | --- |
+| `defaultIntervalMs` | 300000 | 10000 to 86400000 | Time between checks of one service, in milliseconds |
+| `timeoutMs` | 30000 | 1 to 60000 | Limit for one check |
+| `maxServices` | 500 | 1 to 5000 | Most services that are monitored |
+| `failureThreshold` | 2 | 1 to 10 | Failed checks in a row before a service stops being healthy |
+| `recoveryThreshold` | 2 | 1 to 10 | Good checks in a row before it's healthy again |
+| `maxConcurrentProbes` | 8 | 1 to 64 | Checks running at once |
+| `maxConcurrentProbesPerAdapter` | 2 | 1 to 16 | Checks running at once against one adapter |
+| `rawRetentionDays` | 7 | 1 to 90 | Days that single results are kept |
+| `rollupRetentionDays` | 400 | 30 to 1000 | Days that daily summaries are kept |
+| `reopenWindowMinutes` | 10 | 0 to 1440 | A service that fails again this soon after it recovers continues the same outage |
+| `services` | Empty | Keyed by service ID | Overrides for single services |
 
-`checkIntervalMs` is the time between checks, in milliseconds. `timeoutMs` limits one probe, and `maxServices` limits how many services DSUI probes in one batch.
+`checkIntervalMs` is the old name of `defaultIntervalMs` and still works.
 
-### Host monitoring
+### Status pages
 
-Shows CPU load, memory, and free disk space for the machine that runs DSUI.
+Groups the services that a team relies on into components, and shows how each one is doing on a page of its own.
+You can post notices about a problem and update them until it's resolved.
+Status pages are part of the workspace, so people sign in to see them.
+A person sees a page only when they can see every service on it.
+
+```yaml
+plugins:
+  status-pages:
+    package: "@northgraindata/dsui-plugin-status-pages"
+```
+
+Creating, changing, and deleting a page needs the `manage` permission.
+Posting and updating notices needs `execute`.
+The only option is `maxServices`, from 1 to 5000, with a default of 5000.
+
+### Host resources
+
+Shows CPU load, memory, and free disk space for the machine that runs DSUI, with their history and what needs attention.
+Administrators also see the adapter processes and their recent activity.
 
 ```yaml
 plugins:
@@ -73,6 +102,9 @@ plugins:
 ### Code repositories
 
 Attaches GitHub, GitLab, or local repositories to your services, with a code explorer.
+The **Code repositories** page lists your services with their source code, and shows what couldn't be fetched.
+Open a service to connect code, fetch it now, browse it, or remove a connection.
+A connection declared in `dsui.yaml` can't be edited in the workspace.
 
 ```yaml
 plugins:
@@ -88,6 +120,16 @@ plugins:
 ```
 
 Each connection needs a unique `key`, the `serviceId` of the service it belongs to, a `provider` (`github`, `gitlab`, or `local`), and a `repository`. A remote connection also needs a `branch`. Optional fields are `name`, `instance` (the GitLab host, default `gitlab`), `folder`, and `instructions`.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `refreshMinutes` | 15 | How old a copy may get before it's fetched again. `0` turns this off |
+| `githubToken` | None | Token for private GitHub repositories |
+| `githubTokenSource` | None | A `url` and `secret` of a service that issues short-lived GitHub tokens. The URL must use HTTPS or point to the same machine |
+| `gitlab` | `gitlab.com` | GitLab hosts, each with an `id`, a `url`, and an optional `token` |
+| `localRoots` | Empty | Directories under which a `local` repository may sit. Local folders are unavailable while this is empty |
+| `maxFiles` | 10000 | Most files in one copy, up to 50000 |
+| `maxSnapshotBytes` | 67108864 | Largest copy in bytes, up to 268435456 |
 
 ### AI assistant
 

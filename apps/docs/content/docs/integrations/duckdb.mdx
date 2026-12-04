@@ -70,11 +70,16 @@ DSUI runs every statement on the server, including the ones you write in the que
 
 ## What you can do
 
-- **Data**: browse databases, schemas, tables, views, sequences, indexes, macros, functions, and types. Open a table to see its columns, a preview of its rows, and its DDL
-- **Query**: write and run SQL, and cancel a running query. DSUI keeps a history of the queries you run
+- **Overview**: memory, size on disk, data spilled to temporary files, and the slowest queries
+- **Queries**: the history of queries run through DSUI, with each statement, its duration, and its error. On a Quack connection you can also turn on the server's Quack log, which records statement text for everyone who uses that server
+- **Catalog**: search tables, views, macros, and sequences across databases and schemas. Open a table to see its columns, data, and DDL. You can also load files into the database after previewing them
+- **SQL**: write, explain, and run SQL
+- **Storage**: attach a database, and checkpoint or detach one. See sizes, the write-ahead log, and temporary files
 - **Extensions**: install, load, unload, and reload DuckDB extensions
-- **Settings and secrets**: set and reset DuckDB settings, and create and drop secrets
-- **Changes**: attach and detach databases, create and drop schemas, tables, views, and indexes, and import data
+- **Settings**: set and reset DuckDB settings, and create and drop secrets
+
+The adapter also declares actions that have no button yet, such as creating and dropping schemas, tables, views, and indexes.
+The [AI assistant](/docs/guides/ai-assistant) can run them after you approve.
 
 ## Signals
 
