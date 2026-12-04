@@ -59,7 +59,7 @@
 }
 .dsui-story [data-tone="code"],
 .dsui-story-node[data-tone="code"] {
-  --story-tone: #a98bff;
+  --story-tone: var(--color-code);
 }
 .dsui-story-node {
   display: grid;

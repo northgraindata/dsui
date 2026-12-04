@@ -48,6 +48,7 @@
   --color-state-queued: #9fb0cc;
   --color-state-restarting: #8b8cff;
   --color-state-scheduled: #c8a97e;
+  --color-code: #a98bff;
   --color-state-skipped: #f08ad8;
   --color-state-up-for-reschedule: #3dd6d0;
   --color-state-upstream-failed: #ff8a3d;
