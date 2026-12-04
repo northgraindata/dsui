@@ -210,6 +210,17 @@ user requests them and has permission. The host validates each input and
 enforces permissions on every operation. Discovery alone does not grant action
 execution.
 
+## Action approvals
+
+Every action waits for the person who is chatting, unless their permissions mode lets it through.
+`ask` is the default, `safe` runs actions declared `safe: true`, and `all` runs everything.
+**Always allow** on an approval card switches to `all`, and `allowAutoMode: false` turns that mode off.
+
+The wait is held in server memory in `src/agent/approvals.ts`.
+Stopping the answer, restarting DSUI, or 15 minutes without a reply means the action doesn't run.
+`decide` and `approvals` are procedures, not actions, so the model can't call them.
+Keep it that way.
+
 Resource and action IDs are always discovered from the host catalogs. The agent
 has no provider-specific branches or connection credentials. To expose a
 capability to the agent, declare it through the ordinary resource or action
