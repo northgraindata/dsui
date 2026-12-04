@@ -1,3 +1,5 @@
+import { extensionKit } from "@northgraindata/dsui-adapter-sdk/components/ui/extension-kit";
+import { type UiKit, uiKit } from "@northgraindata/dsui-ui";
 import type { ComponentType } from "react";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
@@ -9,8 +11,12 @@ type ComponentBundle = {
   createComponents?: (
     react: typeof React,
     reactDOM: typeof ReactDOM,
+    ui: UiKit,
   ) => Record<string, ComponentType<ComponentProps>>;
 };
+
+/** Every part is required, so a missing one fails the type check here. */
+const hostKit: UiKit = { ...uiKit, ...extensionKit };
 
 const bundles = new Map<string, Promise<ComponentBundle>>();
 
@@ -36,7 +42,7 @@ export function loadExternalComponent(
   return bundle
     .then((module) => {
       const components = module.createComponents
-        ? module.createComponents(React, ReactDOM)
+        ? module.createComponents(React, ReactDOM, hostKit)
         : (module.default ?? module.components);
       if (components) return components[componentId] ?? null;
       const legacy = Object.getOwnPropertyDescriptor(

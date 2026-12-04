@@ -4,8 +4,9 @@ import { Button } from "@northgraindata/dsui-ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { getPluginCatalog, getSettingsSystem } from "../../api";
+import settingsArt from "../../assets/navigation/settings.webp";
 import { Icon } from "../../components/icon";
-import { PageHeading, pageClass } from "../../components/page";
+import { ArtHeading, PageHeading, pageClass } from "../../components/page";
 import { AgentSettings } from "./settings-agents";
 import { useSettings } from "./settings-context";
 import { SettingsDrafts } from "./settings-drafts";
@@ -18,8 +19,8 @@ import "./settings.css";
 const sections = [
   { id: "general", label: "General", icon: "grid" },
   { id: "preferences", label: "Preferences", icon: "format" },
-  { id: "agents", label: "Agents", icon: "plug", admin: true },
-  { id: "extensions", label: "Extensions", icon: "plug", admin: true },
+  { id: "agents", label: "Agents", icon: "network", admin: true },
+  { id: "extensions", label: "Extensions", icon: "layers", admin: true },
   { id: "system", label: "System", icon: "cpu", admin: true },
 ];
 const emptyCatalog: PluginCatalog = {
@@ -93,10 +94,10 @@ function SettingsContent() {
     ...new Set(entries.map((entry) => entry.settings?.category ?? "Plugins")),
   ];
   return (
-    <div className={pageClass}>
-      <PageHeading
+    <div className="settings-page">
+      <ArtHeading
+        art={settingsArt}
         title="Settings"
-        detail="Make this workspace yours. Manage preferences, extensions and installation details."
         aside={
           <span
             className="settings-pill"

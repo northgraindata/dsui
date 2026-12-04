@@ -75,6 +75,7 @@ All of these are optional settings under `config`:
 | `timeoutSeconds` | 120 | 10 to 600 | Time limit for one answer |
 | `requestsPerMinute` | 5 | 1 to 60 | Requests per person each minute. Over the limit, the assistant asks the person to wait |
 | `allowActionExecution` | `true` | `true` or `false` | Set to `false` so the assistant can read but never run actions |
+| `allowAutoMode` | `true` | `true` or `false` | Set to `false` so nobody can turn on **Always allow** |
 | `sensitiveColumns` | A list of personal data names, such as `email` and `phone` | Any list of names | Field names whose values are redacted from tool results |
 
 ## What the assistant can do
@@ -82,6 +83,30 @@ All of these are optional settings under `config`:
 The assistant uses the same catalogs that the rest of DSUI uses. It can list services and plugins, read their resources, check service health, read recorded events, and run declared actions. Every call checks the permissions of the person who is chatting, so a viewer's assistant can read but not run actions.
 
 In the chat, type `@` to mention a service. A mention tells the assistant where to start. It doesn't limit what else the assistant can reach. You can also attach files, such as screenshots, PDFs, and text files, up to 5 files and 10 MB in total per message.
+
+## Approve actions
+
+The assistant waits for you before it runs an action.
+The chat shows the action, the service, and everything the action would be run with.
+Choose **Allow once**, **Always allow**, or **Decline**.
+**Always allow** switches you to the automatic mode of the same name, so the assistant stops asking about any action.
+
+The permissions menu under the message box sets how much waits:
+
+| Mode | What runs without asking |
+| --- | --- |
+| **Ask before changes** | Nothing. This is the default |
+| **Allow safe** | Actions that their adapter or plugin declares as safe |
+| **Always allow** | Every action your role permits |
+
+An action that isn't declared safe is treated as one that may not be undone.
+The mode you choose is yours and stays until you change it.
+To keep everyone from using **Always allow**, set `allowAutoMode: false`.
+The assistant then shows the option as unavailable.
+
+An action nobody answers within 15 minutes doesn't run.
+Neither does one that is still waiting when you stop the answer or DSUI restarts.
+Waiting for you doesn't count against `timeoutSeconds`.
 
 ## What data leaves your installation
 

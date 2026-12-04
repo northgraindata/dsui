@@ -1,4 +1,4 @@
-import { Button, Input, OptionSelect } from "@northgraindata/dsui-ui";
+import { Button, Input, Select } from "@northgraindata/dsui-ui";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import {
@@ -14,7 +14,6 @@ import {
   testService,
 } from "../api";
 import { connectionTestMessage } from "../service-pages";
-import { ConnectionAbout } from "./connection-about";
 import { ConnectionFields } from "./connection-fields";
 import { ConnectorRoute, type Route } from "./connector-route";
 import { Icon } from "./icon";
@@ -285,7 +284,8 @@ export function ConnectionDialog({
         <div className="connection-main">
           {step === 0 ? (
             <form id="connection-form" onSubmit={test}>
-              {tops.length > 0 && (
+              {/* With a single way to connect there is nothing to choose. */}
+              {tops.length > 1 && (
                 <fieldset className="connection-methods">
                   <legend>Connection type</legend>
                   <p>Choose how you want to connect to {adapter.name}.</p>
@@ -338,7 +338,7 @@ export function ConnectionDialog({
               {top?.kind === "group" && (
                 <div className="connection-field">
                   <label htmlFor="connection-method">Connection method</label>
-                  <OptionSelect
+                  <Select
                     id="connection-method"
                     value={methodId}
                     options={top.methods.map((candidate) => ({
@@ -448,7 +448,6 @@ export function ConnectionDialog({
             </section>
           )}
         </div>
-        <ConnectionAbout adapter={adapter} />
       </div>
       <footer className="connection-footer">
         <Button variant="secondary" disabled={busy} onClick={onClose}>

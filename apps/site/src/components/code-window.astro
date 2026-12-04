@@ -1,0 +1,91 @@
+---
+/** The one window the site shows commands and files in, with its copy button. */
+import { Code } from "astro:components";
+
+interface Props {
+  /** What the code is: "Terminal" or a file name. */
+  file: string;
+  code: string;
+  /** `text` is an address, shown as a link that opens it. */
+  lang?: "bash" | "yaml" | "text";
+  class?: string;
+}
+const { file, code, lang = "bash", class: className } = Astro.props;
+const icon = {
+  width: 15,
+  height: 15,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  "stroke-width": 1.5,
+  "stroke-linecap": "round",
+  "stroke-linejoin": "round",
+  "aria-hidden": "true",
+} as const;
+---
+
+<div class:list={["code-window", className]}>
+  <div class="code-label">
+    <span>{file}</span>
+    <div class="code-actions">
+      {lang === "text" && <a class="code-action" href={code} target="_blank" rel="noopener noreferrer" aria-label="Open DSUI workspace in a new tab" title="Open workspace">
+        <svg {...icon}><path d="M15 3h6v6M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" /></svg>
+      </a>}
+      <button type="button" class="code-action" data-copy-code={code} aria-label={`Copy ${file === "Terminal" ? "command" : file}`} title="Copy">
+        <svg class="copy-icon" {...icon}><rect x="8" y="8" width="13" height="13" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></svg>
+        <svg class="copied-icon" {...icon}><path d="m5 12 4 4L19 6" /></svg>
+      </button>
+    </div>
+  </div>
+  {lang === "text" ? <a class="workspace-address" href={code} target="_blank" rel="noopener noreferrer">{code}</a> : <Code code={code} lang={lang} theme="github-dark" />}
+  <p class="copy-status sr-only" role="status"></p>
+</div>
+
+<style>
+  .code-window { overflow: hidden; border: 1px solid color-mix(in srgb, var(--ds-color-copy) 12%, transparent); border-radius: 8px; background: var(--ds-color-canvas); }
+  .code-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-copy) 8%, transparent); font: 10px/1.5 ui-monospace, monospace; color: var(--ds-color-copy-subtle); }
+  .code-actions { display: flex; align-items: center; gap: 4px; }
+  .code-action { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 5px; color: var(--ds-color-copy-subtle); cursor: pointer; }
+  .code-action:focus-visible, .workspace-address:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+  .copied-icon, [data-copied] .copy-icon { display: none; }
+  [data-copied] .copied-icon { display: block; color: var(--ds-color-brand-muted); }
+  .workspace-address { display: block; padding: 18px 16px; overflow-wrap: anywhere; font: 11px/1.8 ui-monospace, monospace; color: var(--ds-color-copy); }
+  .code-window :global(pre) { margin: 0; padding: 18px 16px; background: transparent !important; font-size: 11px; line-height: 1.8; overflow-x: auto; }
+  .copy-status:not(.sr-only) { padding: 0 16px 14px; font-size: 12px; color: var(--ds-color-copy-subtle); }
+  @media (hover: hover) and (pointer: fine) {
+    .code-action:hover { color: var(--ds-color-foreground); background: color-mix(in srgb, var(--ds-color-copy) 8%, transparent); }
+    .workspace-address:hover { text-decoration: underline; }
+  }
+</style>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>(".code-window [data-copy-code]")) {
+    const status = button.closest(".code-window")?.querySelector<HTMLElement>(".copy-status");
+    const label = button.getAttribute("aria-label") ?? "Copy code";
+    let resetTimer: ReturnType<typeof setTimeout> | undefined;
+    const say = (text: string, visible = false) => {
+      if (!status) return;
+      status.textContent = text;
+      status.classList.toggle("sr-only", !visible);
+    };
+    button.addEventListener("click", async () => {
+      const code = button.dataset.copyCode;
+      if (code === undefined) return;
+      say("");
+      try {
+        await navigator.clipboard.writeText(code);
+      } catch {
+        say("Could not copy. Select the code and copy it manually.", true);
+        return;
+      }
+      clearTimeout(resetTimer);
+      button.dataset.copied = "";
+      button.setAttribute("aria-label", "Copied");
+      say("Copied to clipboard.");
+      resetTimer = setTimeout(() => {
+        delete button.dataset.copied;
+        button.setAttribute("aria-label", label);
+      }, 2000);
+    });
+  }
+</script>

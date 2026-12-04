@@ -1,0 +1,192 @@
+---
+/** Where each part runs, for each way of deploying DSUI. */
+const sources = [
+  { name: "PostgreSQL", logo: "/assets/logos/postgresql.svg" },
+  { name: "ClickHouse", logo: "/assets/logos/clickhouse.png" },
+  { name: "Airflow", logo: "/assets/logos/airflow.svg" },
+];
+
+const modes = [
+  {
+    id: "cloud",
+    label: "DSUI Cloud",
+    runs: "We run DSUI. Your data tools stay where they are.",
+    zones: [
+      { owner: "ours", title: "DSUI Cloud", nodes: ["dsui"] },
+      {
+        owner: "yours",
+        title: "Your private network",
+        nodes: ["agent", "sources"],
+      },
+    ],
+    link: "The agent opens one outbound connection",
+  },
+  {
+    id: "self-hosted",
+    label: "Self-hosted",
+    runs: "You run DSUI next to your data tools, with npx or Docker.",
+    zones: [
+      {
+        owner: "yours",
+        title: "Your infrastructure",
+        nodes: ["dsui", "sources"],
+      },
+    ],
+    link: "DSUI connects directly",
+  },
+  {
+    id: "enterprise",
+    label: "Your cloud",
+    runs: "DSUI is deployed into your AWS, Azure or GCP account.",
+    zones: [
+      {
+        owner: "yours",
+        title: "Your cloud account",
+        nodes: ["dsui", "sources"],
+      },
+    ],
+    link: "Private networking to your services",
+  },
+];
+---
+
+<div class="topology" data-topology>
+  <div class="switch" role="group" aria-label="Where DSUI runs">
+    {modes.map((mode, index) => (
+      <button type="button" data-mode={mode.id} aria-pressed={index === 0 ? "true" : "false"}>{mode.label}</button>
+    ))}
+  </div>
+
+  <div class="stage">
+    {modes.map((mode, index) => (
+      <figure class:list={["map", `map-${mode.id}`]} data-map={mode.id} data-active={index === 0 ? "true" : "false"}>
+        <div class="user">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4h18v14H3z M3 8.5h18 M8 21h8 M12 18v3" /></svg>
+          <span>Your team's browser</span>
+        </div>
+        <div class="wire" aria-hidden="true" />
+        <div class="zones">
+          {mode.zones.map((zone, position) => (
+            <>
+              {position > 0 && (
+                <div class="bridge">
+                  <span class="wire reverse" aria-hidden="true" />
+                  <small>{mode.link}</small>
+                </div>
+              )}
+              <div class:list={["zone", `zone-${zone.owner}`]}>
+                <p>{zone.title}</p>
+                <div class="nodes">
+                  {zone.nodes.map((node, order) => (
+                    <>
+                      {order > 0 && (
+                        <div class="step">
+                          <span class="wire" aria-hidden="true" />
+                          {mode.zones.length === 1 && <small>{mode.link}</small>}
+                        </div>
+                      )}
+                      {node === "dsui" && (
+                        <div class="node dsui">
+                          <img src="/branding/logo-icon.svg" alt="" width="38" height="38" />
+                          <strong>DSUI</strong>
+                        </div>
+                      )}
+                      {node === "agent" && (
+                        <div class="node">
+                          <img src="/assets/dsui-agent-icon.webp" alt="" width="38" height="38" />
+                          <strong>DSUI Agent</strong>
+                        </div>
+                      )}
+                      {node === "sources" && (
+                        <ul class="sources">
+                          {sources
+                            // Only these two are known to work through the agent.
+                            .filter((source) => mode.id !== "cloud" || source.name !== "Airflow")
+                            .map((source) => (
+                              <li><img src={source.logo} alt="" width="22" height="22" />{source.name}</li>
+                            ))}
+                        </ul>
+                      )}
+                    </>
+                  ))}
+                </div>
+              </div>
+            </>
+          ))}
+        </div>
+        <figcaption>{mode.runs}</figcaption>
+      </figure>
+    ))}
+  </div>
+</div>
+
+<style>
+  .switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; max-width: 520px; margin: 0 auto; padding: 5px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 18%, transparent); background: color-mix(in srgb, var(--ds-color-canvas) 82%, transparent); backdrop-filter: blur(10px); }
+  .switch button { min-height: 40px; padding: 0 10px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--ds-color-copy-subtle); cursor: pointer; transition: background-color 160ms ease, color 160ms ease; }
+  .switch button[aria-pressed="true"] { color: var(--ds-color-foreground); background: color-mix(in srgb, var(--ds-color-brand-strong) 55%, var(--ds-color-surface)); }
+  .switch button:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+
+  /* The maps share one cell, so switching does not move the page. */
+  .stage { display: grid; margin-top: 20px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-soft) 18%, transparent); background: color-mix(in srgb, var(--ds-color-canvas) 88%, transparent); box-shadow: var(--ds-shadow-dashboard); }
+  .map { grid-area: 1 / 1; display: grid; min-width: 0; grid-template-columns: auto 56px minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: center; padding: 28px 28px 20px; opacity: 0; visibility: hidden; transition: opacity 240ms ease, visibility 0s 240ms; }
+  .map[data-active="true"] { opacity: 1; visibility: visible; transition: opacity 240ms ease; }
+  figcaption { grid-column: 1 / -1; margin-top: 20px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); text-align: center; font-size: 14px; color: var(--ds-color-copy); }
+
+  .user { display: grid; justify-items: center; gap: 8px; max-width: 110px; text-align: center; font-size: 12px; line-height: 1.4; color: var(--ds-color-copy); }
+  .wire { display: block; height: 2px; background: repeating-linear-gradient(to right, var(--ds-color-brand-muted) 0 5px, transparent 5px 11px); animation: flow 1s linear infinite; }
+  .wire.reverse { animation-direction: reverse; }
+  @keyframes flow { to { background-position-x: 11px; } }
+
+  .zones { display: flex; min-width: 0; align-items: stretch; }
+  .zone { display: flex; min-width: 0; flex: 1; flex-direction: column; padding: 14px 16px 18px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--ds-color-brand-muted) 40%, transparent); }
+  .zone-ours { flex: 0 0 180px; border-style: solid; border-color: color-mix(in srgb, var(--ds-color-brand) 70%, transparent); background: radial-gradient(90% 100% at 50% 40%, rgb(var(--ds-shader-rgb) / 24%), transparent 75%); }
+  .zone > p { font: 500 10.5px ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--ds-color-brand-muted); }
+  .nodes { display: flex; flex: 1; align-items: center; justify-content: center; margin-top: 14px; }
+  .node { display: grid; flex: none; width: 118px; justify-items: center; gap: 10px; padding: 18px 10px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 24%, transparent); background: var(--ds-color-surface); text-align: center; font-size: 13px; }
+  .node img { width: 38px; height: 38px; object-fit: contain; }
+  .node.dsui { border-color: var(--ds-color-brand); box-shadow: 0 0 36px color-mix(in srgb, var(--ds-color-brand) 40%, transparent); }
+  .step { display: grid; min-width: 40px; flex: 1; gap: 8px; padding-inline: 4px; text-align: center; }
+  .bridge { display: grid; width: 150px; flex: none; align-content: center; gap: 10px; text-align: center; }
+  small { font-size: 11px; line-height: 1.45; color: var(--ds-color-copy-subtle); }
+  .sources { display: grid; flex: none; gap: 8px; }
+  .sources li { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); background: var(--ds-color-surface); font-size: 12.5px; }
+  .sources img { width: 22px; height: 22px; object-fit: contain; }
+
+  /* Narrow screens read the same path from top to bottom. */
+  @media (max-width: 860px) {
+    .map { grid-template-columns: minmax(0, 1fr); padding: 20px 14px 16px; }
+    .user { max-width: none; justify-self: center; }
+    .map > .wire { justify-self: center; width: 2px; height: 28px; background: repeating-linear-gradient(to bottom, var(--ds-color-brand-muted) 0 5px, transparent 5px 11px); animation: none; }
+    .zones, .nodes { flex-direction: column; align-items: stretch; }
+    .zone-ours { flex: none; }
+    .node { align-self: center; }
+    .step, .bridge { width: auto; min-width: 0; justify-items: center; padding: 8px 0; }
+    .step .wire, .bridge .wire { width: 2px; height: 24px; background: repeating-linear-gradient(to bottom, var(--ds-color-brand-muted) 0 5px, transparent 5px 11px); animation: none; }
+    .sources { align-self: center; width: min(100%, 220px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wire { animation: none; }
+    .switch button, .map, .map[data-active="true"] { transition: none; }
+  }
+</style>
+
+<script>
+  const topology = document.querySelector<HTMLElement>("[data-topology]");
+  if (topology) {
+    const buttons = [...topology.querySelectorAll<HTMLButtonElement>("button[data-mode]")];
+    const maps = [...topology.querySelectorAll<HTMLElement>("[data-map]")];
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        for (const other of buttons) {
+          other.setAttribute("aria-pressed", String(other === button));
+        }
+        for (const map of maps) {
+          map.dataset.active = String(map.dataset.map === button.dataset.mode);
+        }
+        // PostHog exists only after the visitor allows measurement.
+        (window as { posthog?: { capture(name: string, props: object): void } })
+          .posthog?.capture("deployment_mode_viewed", { mode: button.dataset.mode });
+      });
+    }
+  }
+</script>

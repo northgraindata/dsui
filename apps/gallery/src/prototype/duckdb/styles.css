@@ -1,0 +1,49 @@
+.dk-limit {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.dk-memory {
+  display: grid;
+  gap: 16px;
+}
+.dk-memory dl {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+}
+.dk-memory dl > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 76px;
+  gap: 12px;
+  align-items: center;
+  font-size: 12px;
+}
+.dk-memory dt {
+  color: var(--color-secondary);
+}
+.dk-memory dd {
+  margin: 0;
+}
+.dk-memory dd:last-child {
+  text-align: right;
+}
+.ax-app .dk-empty {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.dk-empty p {
+  color: var(--color-muted);
+  font-size: 12.5px;
+}
+.dk-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.dk-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+}

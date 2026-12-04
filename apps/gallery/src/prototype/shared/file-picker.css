@@ -1,0 +1,87 @@
+.fp {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.fp-browser {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.fp-browser nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-items: center;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+.ax-app .fp-browser nav button {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 2px 5px;
+  border-radius: 6px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.ax-app .fp-browser nav button:hover,
+.ax-app .fp-browser nav button[aria-current="true"] {
+  color: var(--color-primary);
+}
+.fp-browser ul {
+  height: 268px;
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  list-style: none;
+}
+.ax-app .fp-browser li button {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr) 76px 128px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  text-align: left;
+}
+.fp-browser li button > svg:first-child {
+  color: var(--color-text-link);
+}
+.fp-browser li button > svg:last-child {
+  grid-column: 4;
+  justify-self: end;
+  color: var(--color-text-faint);
+}
+.fp-browser li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fp-browser li small {
+  color: var(--color-muted);
+  font-size: 11.5px;
+  text-align: right;
+  white-space: nowrap;
+}
+.ax-app .fp-browser li button:hover:not(:disabled) {
+  background: color-mix(in srgb, #4d8dff 11%, transparent);
+}
+.ax-app .fp-browser li button[aria-pressed="true"] {
+  background: color-mix(in srgb, #4d8dff 22%, transparent);
+}
+.ax-app .fp-browser li button:disabled {
+  opacity: 0.42;
+}
+@media (max-width: 620px) {
+  .ax-app .fp-browser li button {
+    grid-template-columns: 15px minmax(0, 1fr) 70px;
+  }
+  .fp-browser li small:last-child {
+    display: none;
+  }
+}

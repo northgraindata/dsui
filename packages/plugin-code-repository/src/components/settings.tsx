@@ -1,209 +1,201 @@
+/* The code behind one service. */
 import type { z } from "zod";
 import { type Connection, route } from "../model";
-import { RepositoryForm } from "./form";
-import { ConnectionStatus, Empty, SourceIcon } from "./presentation";
+import { art } from "./art";
+import { ConnectDialog } from "./form";
+import { ui } from "./host-ui";
+import { providerNames, Source, State, stamp, statuses } from "./parts";
 import { React } from "./react";
-import { action, type Client, type overviewSchema, timestamp } from "./shared";
+import { action, type Client, type overviewSchema } from "./shared";
+
+type Overview = z.infer<typeof overviewSchema>;
+
 export function Settings({
   service,
   client,
   providers,
   refresh,
-  refreshMinutes,
 }: {
-  service: z.infer<typeof overviewSchema>["services"][number];
+  service: Overview["services"][number];
   client: Client;
-  providers: z.infer<typeof overviewSchema>["providers"];
+  providers: Overview["providers"];
   refresh: () => void;
-  refreshMinutes: number;
 }) {
   const [editing, setEditing] = React.useState<Connection | "new">();
+  const [asking, setAsking] = React.useState<{
+    kind: "refresh" | "remove";
+    item: Connection;
+  }>();
   const [error, setError] = React.useState<string>();
-  const [pending, setPending] = React.useState<string>();
-  const [deleting, setDeleting] = React.useState<string>();
+  const { Button, ConfirmDialog, PageHeading, Panel } = ui;
   const perform = async (id: string, item: Connection) => {
     setError(undefined);
-    setPending(item.id);
     try {
       await action(client, id, {
         serviceId: service.id,
         connectionId: item.id,
       });
-      setDeleting(undefined);
       refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Operation failed");
-    } finally {
-      setPending(undefined);
     }
   };
+  const connect = (
+    <Button onClick={() => setEditing("new")}>Connect code</Button>
+  );
   return (
-    <section>
-      <button
-        className="cr-back"
-        type="button"
-        onClick={() => client.navigate?.("/overview")}
-      >
-        ← All services
-      </button>
-      <header className="cr-section-heading cr-settings-heading">
-        <div className="cr-service-identity">
-          {service.iconUrl && (
-            <img src={service.iconUrl} alt="" width={32} height={32} />
-          )}
-          <div>
-            <h2>{service.name}</h2>
-            <p>
-              {service.adapter} · {service.connections.length} code connection
-              {service.connections.length === 1 ? "" : "s"}
-            </p>
-          </div>
-        </div>
-        {editing === undefined && (
-          <button
-            className="cr-primary"
-            type="button"
-            onClick={() => setEditing("new")}
-          >
-            ＋ Connect code
-          </button>
-        )}
-      </header>
+    <>
+      <PageHeading
+        art={service.iconUrl ?? art}
+        title={service.name}
+        subtitle={service.adapter}
+        crumbs={[
+          {
+            label: "Code repositories",
+            onOpen: () => client.navigate?.("/overview"),
+          },
+        ]}
+        actions={service.connections.length ? connect : undefined}
+      />
       {error && (
         <p role="alert" className="cr-error">
           {error}
         </p>
       )}
+      {service.connections.map((item) => (
+        <Panel
+          key={item.id}
+          title={
+            <span className="cr-line">
+              <Source provider={item.provider} />
+              {item.name}
+            </span>
+          }
+          aside={
+            <State
+              {...(statuses[item.status] ?? {
+                tone: "muted",
+                label: item.status,
+              })}
+            />
+          }
+        >
+          <dl className="cr-facts">
+            <div>
+              <dt>{providerNames[item.provider]}</dt>
+              <dd>{item.repository}</dd>
+            </div>
+            {item.branch ? (
+              <div>
+                <dt>Branch</dt>
+                <dd>{item.branch}</dd>
+              </div>
+            ) : null}
+            <div>
+              <dt>Folder</dt>
+              <dd>{item.folder || "Whole repository"}</dd>
+            </div>
+            <div>
+              <dt>Version</dt>
+              <dd>
+                <code>{item.version?.slice(0, 12) ?? "-"}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Last fetched</dt>
+              <dd>{stamp(item.lastFetchedAt)}</dd>
+            </div>
+          </dl>
+          {item.error ? <p className="cr-failed">{item.error}</p> : null}
+          {item.instructions ? (
+            <p className="cr-muted">{item.instructions}</p>
+          ) : null}
+          <div className="cr-actions">
+            <Button
+              variant="secondary"
+              size="small"
+              onClick={() => client.navigate?.(route(service.id, item.id))}
+            >
+              Browse code
+            </Button>
+            <Button
+              variant="secondary"
+              size="small"
+              disabled={item.status === "queued" || item.status === "syncing"}
+              onClick={() => setAsking({ kind: "refresh", item })}
+            >
+              Fetch now
+            </Button>
+            {item.configKey ? (
+              <span className="cr-muted">Managed in plugin configuration</span>
+            ) : (
+              <>
+                <Button
+                  variant="ghost"
+                  size="small"
+                  aria-label={`Edit ${item.name}`}
+                  onClick={() => setEditing(item)}
+                >
+                  Edit
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="small"
+                  aria-label={`Remove ${item.name}`}
+                  onClick={() => setAsking({ kind: "remove", item })}
+                >
+                  Remove
+                </Button>
+              </>
+            )}
+          </div>
+        </Panel>
+      ))}
+      {!service.connections.length && (
+        <Panel>
+          <div className="cr-none">
+            <h2>Connect this service to its code</h2>
+            <p>
+              Choose a repository or local folder to browse the source behind
+              this service.
+            </p>
+            {connect}
+          </div>
+        </Panel>
+      )}
       {editing !== undefined && (
-        <RepositoryForm
-          key={typeof editing === "string" ? editing : editing.id}
+        <ConnectDialog
           serviceId={service.id}
-          item={typeof editing === "string" ? undefined : editing}
+          serviceName={service.name}
+          item={editing === "new" ? undefined : editing}
           client={client}
           providers={providers}
-          done={() => {
+          onClose={() => setEditing(undefined)}
+          onSaved={() => {
             setEditing(undefined);
             refresh();
           }}
         />
       )}
-      {editing === undefined && service.connections.length === 0 && (
-        <Empty
-          title="Connect this service to its code"
-          description="Choose a repository or local folder to browse the source behind this service."
+      {asking && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => (open ? undefined : setAsking(undefined))}
+          title={
+            asking.kind === "refresh"
+              ? `Fetch ${asking.item.name} now?`
+              : `Remove ${asking.item.name}?`
+          }
+          description={
+            asking.kind === "refresh"
+              ? "The saved code is replaced with the newest version."
+              : "The connection and its saved code are removed. The repository is not touched."
+          }
+          confirmLabel={asking.kind === "refresh" ? "Fetch now" : "Remove"}
+          {...(asking.kind === "remove" ? { tone: "danger" as const } : {})}
+          onConfirm={() => perform(asking.kind, asking.item)}
         />
       )}
-      {editing === undefined &&
-        service.connections.map((item) => (
-          <article key={item.id} className="cr-card">
-            <header className="cr-card-heading">
-              <SourceIcon provider={item.provider} />
-              <div>
-                <h3>{item.name}</h3>
-                <p className="cr-repository">{item.repository}</p>
-              </div>
-              <ConnectionStatus status={item.status} />
-            </header>
-            <dl className="cr-details">
-              <div>
-                <dt>Source</dt>
-                <dd>
-                  {item.provider === "local"
-                    ? "Local folder"
-                    : item.provider === "github"
-                      ? "GitHub"
-                      : "GitLab"}
-                </dd>
-              </div>
-              <div>
-                <dt>Branch</dt>
-                <dd>{item.branch || "Current files"}</dd>
-              </div>
-              <div>
-                <dt>Folder</dt>
-                <dd>{item.folder || "Repository root"}</dd>
-              </div>
-              <div>
-                <dt>Last fetched</dt>
-                <dd>{timestamp(item.lastFetchedAt)}</dd>
-              </div>
-              <div>
-                <dt>Auto refresh</dt>
-                <dd>
-                  {refreshMinutes ? `Every ${refreshMinutes} min` : "Manual"}
-                </dd>
-              </div>
-              <div>
-                <dt>Version</dt>
-                <dd>
-                  <code>{item.version?.slice(0, 12) ?? "—"}</code>
-                </dd>
-              </div>
-            </dl>
-            {item.error && <p className="cr-error">{item.error}</p>}
-            {item.instructions && (
-              <details className="cr-instructions">
-                <summary>Code instructions</summary>
-                <p>{item.instructions}</p>
-              </details>
-            )}
-            <div className="cr-card-actions">
-              <button
-                className="cr-primary"
-                type="button"
-                onClick={() => client.navigate?.(route(service.id, item.id))}
-              >
-                Explore files
-              </button>
-              {item.configKey ? (
-                <span className="cr-field-help">
-                  Managed in plugin configuration
-                </span>
-              ) : (
-                <button type="button" onClick={() => setEditing(item)}>
-                  Settings
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={
-                  pending === item.id ||
-                  item.status === "queued" ||
-                  item.status === "syncing"
-                }
-                onClick={() => void perform("refresh", item)}
-              >
-                Fetch now
-              </button>
-              {!item.configKey && (
-                <button
-                  className="cr-danger cr-remove"
-                  type="button"
-                  disabled={pending === item.id}
-                  onClick={() => setDeleting(item.id)}
-                >
-                  Remove
-                </button>
-              )}
-            </div>
-            {deleting === item.id && (
-              <div className="cr-confirm">
-                <p>Remove this connection and its saved code?</p>
-                <button
-                  className="cr-danger"
-                  type="button"
-                  disabled={pending === item.id}
-                  onClick={() => void perform("remove", item)}
-                >
-                  Remove connection
-                </button>
-                <button type="button" onClick={() => setDeleting(undefined)}>
-                  Cancel
-                </button>
-              </div>
-            )}
-          </article>
-        ))}
-    </section>
+    </>
   );
 }

@@ -46,6 +46,14 @@ export interface AdapterHostClientOptions {
   maxHosts?: number;
 }
 
+/** What a host may be sent: inputs are small. */
+const MAX_REQUEST_BYTES = 256 * 1024;
+/**
+ * What it may answer with. A project's lineage, a few thousand result rows or
+ * a downloaded file run to megabytes; the bound only stops a runaway adapter.
+ */
+const MAX_RESPONSE_BYTES = 48 * 1024 * 1024;
+
 export class AdapterHostError extends Error {
   constructor(message: string) {
     super(message);
@@ -115,45 +123,50 @@ class HostSession {
   }
 
   private async readResponse(max: number): Promise<JsonRpcResponse> {
-    for (;;) {
-      const newline = this.buffered.indexOf(10);
-      if (newline !== -1) {
-        if (newline > max)
-          throw new AdapterHostError(
-            "Adapter host stdout exceeds output limit",
-          );
-        const line = this.buffered.subarray(0, newline).toString("utf8");
-        this.buffered = this.buffered.subarray(newline + 1);
-        if (this.buffered.length !== 0)
-          throw new AdapterHostError(
-            "Adapter host returned an unexpected response",
-          );
-        try {
-          const response: unknown = JSON.parse(line);
-          if (!response || typeof response !== "object")
-            throw new Error("invalid response");
-          return response;
-        } catch {
-          throw new AdapterHostError(
-            "Adapter host returned an invalid JSON-RPC response",
-          );
-        }
-      }
-      if (this.buffered.length > max)
+    // Chunks are joined once the line is whole: joining on every read would
+    // copy a large answer many times over.
+    const chunks = [this.buffered];
+    let length = this.buffered.length;
+    let newline = this.buffered.indexOf(10);
+    while (newline === -1) {
+      if (length > max)
         throw new AdapterHostError("Adapter host stdout exceeds output limit");
       const next = await this.reader.read();
       if (next.done)
         throw new AdapterHostError(
           `Adapter host exited${this.stderr ? `: ${this.stderr}` : ""}`,
         );
-      this.buffered = Buffer.concat([this.buffered, next.value]);
+      const chunk = Buffer.from(next.value);
+      const found = chunk.indexOf(10);
+      if (found !== -1) newline = length + found;
+      chunks.push(chunk);
+      length += chunk.length;
+    }
+    if (newline > max)
+      throw new AdapterHostError("Adapter host stdout exceeds output limit");
+    const whole = Buffer.concat(chunks, length);
+    const line = whole.subarray(0, newline).toString("utf8");
+    this.buffered = Buffer.from(whole.subarray(newline + 1));
+    if (this.buffered.length !== 0)
+      throw new AdapterHostError(
+        "Adapter host returned an unexpected response",
+      );
+    try {
+      const response: unknown = JSON.parse(line);
+      if (!response || typeof response !== "object")
+        throw new Error("invalid response");
+      return response;
+    } catch {
+      throw new AdapterHostError(
+        "Adapter host returned an invalid JSON-RPC response",
+      );
     }
   }
 
   async request(request: AdapterHostRequest): Promise<unknown> {
     if (this.closed) throw new AdapterHostError("Adapter host closed");
     request.signal?.throwIfAborted();
-    const max = this.options.maxOutputBytes ?? 256 * 1024;
+    const max = this.options.maxOutputBytes ?? MAX_RESPONSE_BYTES;
     const id = request.id ?? randomUUID();
     const input = `${JSON.stringify({
       jsonrpc: "2.0",
@@ -167,7 +180,10 @@ class HostSession {
         runId: request.runId,
       },
     })}\n`;
-    if (Buffer.byteLength(input) > max)
+    if (
+      Buffer.byteLength(input) >
+      (this.options.maxOutputBytes ?? MAX_REQUEST_BYTES)
+    )
       throw new AdapterHostError("Host request exceeds output limit");
     let timeout: ReturnType<typeof setTimeout> | undefined;
     let abortListener: (() => void) | undefined;

@@ -24,13 +24,17 @@ test("SQLite history expires old samples and bounds chart output", async () => {
       memory: 20,
       disk: null,
     });
-    for (let i = 0; i < 1000; i++)
-      recordSample(storage, {
-        time: now - i * 10000,
-        cpu: 2,
-        memory: 40,
-        disk: null,
-      });
+    // One transaction: committing each of 1,000 samples to disk took longer
+    // than the test's time limit on CI.
+    db.transaction(() => {
+      for (let i = 0; i < 1000; i++)
+        recordSample(storage, {
+          time: now - i * 10000,
+          cpu: 2,
+          memory: 40,
+          disk: null,
+        });
+    })();
     const result = readWindow(storage, "cpu", 7 * 86400, "7d");
     expect(result.sampleCount).toBe(1000);
     expect(result.points.length).toBeLessThanOrEqual(401);

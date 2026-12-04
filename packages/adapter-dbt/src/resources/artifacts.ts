@@ -9,6 +9,7 @@ import {
   readArtifact,
   readArtifactDetail,
   readArtifacts,
+  readRunResults,
 } from "../artifacts.js";
 import type { DbtContext } from "../context.js";
 
@@ -158,7 +159,7 @@ export const runGraph = defineResource({
     const source = artifactSource(ctx);
     const [manifest, results] = await Promise.all([
       readArtifact(source, "manifest.json"),
-      readArtifact(source, "run_results.json"),
+      readRunResults(source),
     ]);
     const nodes = manifest.data?.nodes;
     if (!nodes || typeof nodes !== "object" || Array.isArray(nodes)) return [];

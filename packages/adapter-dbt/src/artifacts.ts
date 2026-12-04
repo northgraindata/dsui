@@ -123,6 +123,38 @@ export async function readArtifact(
   }
 }
 
+/**
+ * Commands that write run_results.json without building or testing anything.
+ * Their nodes are all "success", so reading them as a run would report a broken
+ * project as healthy.
+ */
+const NOT_EXECUTIONS = new Set([
+  "clone",
+  "compile",
+  "generate",
+  "run-operation",
+  "show",
+]);
+
+/** Whether run results say what happened to nodes. Unnamed ones are trusted. */
+export function describesExecution(data: Record<string, unknown>): boolean {
+  const args = jsonObject.safeParse(data.args);
+  const which = args.success ? args.data.which : undefined;
+  return !(typeof which === "string" && NOT_EXECUTIONS.has(which));
+}
+
+/**
+ * run_results.json as the outcome of a run. The artifact explorer reads the
+ * file as it is; everything that reports a status reads it through this.
+ */
+export async function readRunResults(
+  source: ArtifactSource,
+): Promise<ArtifactRead> {
+  const artifact = await readArtifact(source, "run_results.json");
+  if (!artifact.data || describesExecution(artifact.data)) return artifact;
+  return { ...artifact, data: undefined };
+}
+
 export async function readArtifactDetail(
   source: ArtifactSource,
   name: ArtifactName,

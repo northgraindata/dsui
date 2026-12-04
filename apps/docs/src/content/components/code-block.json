@@ -1,6 +1,6 @@
 {
   "name": "CodeBlock",
-  "description": "Read-only syntax-highlighted code.",
+  "description": "Read-only code in a titled panel with a copy button. SQL, Python and YAML are highlighted.",
   "props": {
     "label": {
       "description": "Block label"
@@ -9,7 +9,7 @@
       "description": "Code content"
     },
     "language": {
-      "description": "Syntax language",
+      "description": "Syntax language. `text` wraps long lines and has no line numbers",
       "default": "\"text\""
     },
     "data": {

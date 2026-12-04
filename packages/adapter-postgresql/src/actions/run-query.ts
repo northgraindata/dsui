@@ -53,7 +53,47 @@ export const runQuery = defineAction({
       durationMs: Date.now() - started,
       rowCount: result.rowCount,
     });
-    return result;
+    return { ...result, elapsedMs: Date.now() - started };
+  },
+});
+
+export const explainQuery = defineAction({
+  id: "explain-query",
+  input: runQueryInput,
+  run: async (
+    { sql, database },
+    ctx: PostgreSQLContext & ActionRuntimeContext,
+  ) => {
+    const statement = sql.trim().replace(/;\s*$/, "");
+    if (!statement) throw new Error("Enter a SQL query to explain.");
+    return (database ? ctx.getClient(database) : ctx.client).execute(
+      `EXPLAIN ${statement}`,
+      1_000,
+    );
+  },
+});
+
+export const analyzeQuery = defineAction({
+  id: "analyze-query",
+  input: runQueryInput,
+  run: async (
+    { sql, database },
+    ctx: PostgreSQLContext & ActionRuntimeContext,
+  ) => {
+    const statement = sql.trim().replace(/;\s*$/, "");
+    if (
+      !/^\s*(select|with|table|values)\b/i.test(statement) ||
+      /\b(insert|update|delete|merge|create|drop|alter|truncate|for\s+update)\b/i.test(
+        statement,
+      ) ||
+      statement.includes(";")
+    ) {
+      throw new Error("Explain analyze accepts a single read-only query.");
+    }
+    return (database ? ctx.getClient(database) : ctx.client).execute(
+      `EXPLAIN ANALYZE ${statement}`,
+      1_000,
+    );
   },
 });
 

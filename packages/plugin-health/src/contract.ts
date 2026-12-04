@@ -90,6 +90,8 @@ export const fleetItemSchema = serviceSummarySchema.extend({
   /** The ongoing outage, if any. */
   outageId: z.string().nullable(),
   maintenance: z.boolean(),
+  /** The adapter's checks, sent only for a service with an ongoing outage. */
+  checks: z.array(checkSchema).optional(),
 });
 export type FleetItem = z.infer<typeof fleetItemSchema>;
 

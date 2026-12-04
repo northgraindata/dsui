@@ -1,0 +1,211 @@
+.stp-state {
+  white-space: nowrap;
+}
+.stp-state::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--state);
+}
+.ax-strip.stp-days {
+  display: flex;
+  gap: 1px;
+  width: 100%;
+}
+.ax-strip.stp-days i {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.stp-notice {
+  --notice: var(--color-warning);
+  border: 1px solid color-mix(in srgb, var(--notice) 45%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--notice) 8%, var(--color-surface-raised));
+}
+.stp-notice[data-impact="partial-outage"],
+.stp-notice[data-impact="major-outage"] {
+  --notice: var(--color-unavailable);
+}
+.stp-notice[data-impact="maintenance"] {
+  --notice: var(--color-info);
+}
+.stp-notice header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+.stp-notice header > div {
+  flex: 1;
+  min-width: 220px;
+}
+.ax-app .stp-notice h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.stp-notice ol {
+  margin: 0;
+  padding: 6px 16px 10px;
+  list-style: none;
+}
+.stp-notice li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 8px 0;
+}
+.ax-app .stp-notice li p {
+  margin: 0;
+}
+.stp-none {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 40px 16px;
+  text-align: center;
+}
+.stp-none p,
+.stp-empty {
+  color: var(--color-muted);
+}
+.stp-empty {
+  margin: 0;
+  padding: 16px;
+}
+.stp-form {
+  display: grid;
+  gap: 14px;
+}
+.stp-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.stp-affected,
+.stp-components {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.stp-affected legend,
+.stp-components legend {
+  margin-bottom: 8px;
+  color: var(--color-muted);
+}
+/* One line each, so a page with fifty components still reads. */
+.stp-affected > div {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.stp-affected label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  border-top: 1px solid var(--color-border);
+  cursor: pointer;
+}
+.stp-affected label:first-child {
+  border-top: 0;
+}
+.stp-affected label:has(input:checked) {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+.stp-affected strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stp-affected p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 11.5px;
+}
+.stp-logos {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: end;
+  min-width: 90px;
+}
+.stp-logos img,
+.stp-chip img {
+  object-fit: contain;
+}
+.stp-logos em {
+  color: var(--color-muted);
+  font-size: 11px;
+  font-style: normal;
+}
+.stp-components > section {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.stp-components header {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.stp-components header > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.stp-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.stp-chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 6px 4px 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.ax-app .stp-chip button {
+  display: inline-flex;
+  padding: 2px;
+  color: var(--color-muted);
+}
+.stp-components > button {
+  justify-self: start;
+}
+/* A long list of components scrolls inside the modal. */
+.stp-form {
+  max-height: min(72vh, 640px);
+  overflow: auto;
+}
+.stp-form footer {
+  display: flex;
+  justify-content: end;
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  .stp-notice li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+}

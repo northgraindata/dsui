@@ -1,0 +1,33 @@
+seoTitle: "Team access control for your data tools | DSUI"
+description: "Add sign-in, roles and teams to DSUI, and give each team access only to the data services it works with."
+heading: "Give each team only its services."
+intro: "Team access adds sign-in to DSUI, with roles that cap what a person can do and teams that decide which services they see."
+preview:
+  kind: rows
+  title: "Users and access"
+  rows:
+    - { label: "Alex Lee", detail: "Platform", value: "Admin", tone: info }
+    - { label: "Sam Morgan", detail: "Data engineering", value: "Operator", tone: ok }
+    - { label: "Jamie Rivera", detail: "Analytics", value: "Viewer", tone: muted }
+  note: { tag: "Analytics team", title: "Sees one service", text: "Only the warehouse is granted to this team." }
+flow:
+  inputs: ["Email and password accounts", "A role for each person", "Service grants for each team"]
+  action: "Checks who is asking before showing or running anything"
+  outputs: ["A sign-in screen", "Only the services a team was given", "Names on actions and incidents"]
+capabilities:
+  - { icon: shield, title: "Sign-in", text: "Email and password, with open registration turned off by default." }
+  - { icon: shield, title: "Roles", text: "Owner, admin, operator and viewer set the ceiling for each person." }
+  - { icon: shield, title: "Teams", text: "Grant services to a team. Grants narrow access and never widen a role." }
+  - { icon: shield, title: "Invitations", text: "Cloud sends invitations by email. When you host it, share a single-use link. Create accounts, change roles and edit teams on one screen." }
+notes:
+  - { icon: file, title: "No password reset email yet", text: "Email verification and password reset are not included." }
+  - { icon: file, title: "A new account sees nothing", text: "It starts as a viewer with no teams until someone grants access." }
+  - { icon: file, title: "Fails closed", text: "If it cannot start, DSUI does not fall back to running without sign-in." }
+worksWith:
+  - { slug: mcp, text: "AI clients get no more access than their owner." }
+  - { slug: incidents, text: "Commanders and authors have names." }
+  - { slug: timeline, text: "Events show who caused them." }
+faq:
+  - { question: "Do I need this to use DSUI?", answer: "No. Without it DSUI runs for a single local operator with full access, which suits a laptop and not a shared server." }
+  - { question: "Can a team grant give someone more rights?", answer: "No. The role sets the limit and team grants can only narrow it." }
+  - { question: "Is single sign-on supported?", answer: "This plugin provides email and password sign-in." }

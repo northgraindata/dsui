@@ -26,9 +26,6 @@ export const redirects: Record<string, string> = {
   "/adapter-sdk/components/link": "/build/components/link",
   "/adapter-sdk/components/list": "/build/components/list",
   "/adapter-sdk/components/meter": "/build/components/meter",
-  "/adapter-sdk/components/notebook": "/build/components/notebook",
-  "/adapter-sdk/components/notebook-catalog":
-    "/build/components/notebook-catalog",
   "/adapter-sdk/components/page-header": "/build/components/page-header",
   "/adapter-sdk/components/query-editor": "/build/components/query-editor",
   "/adapter-sdk/components/resource": "/build/components/resource",

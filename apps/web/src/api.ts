@@ -1,4 +1,5 @@
 import type {
+  AdapterNavigation,
   PageDocument,
   RefreshStrategy,
 } from "@northgraindata/dsui-adapter-sdk";
@@ -12,6 +13,7 @@ import type {
   PluginSlotResult,
 } from "@northgraindata/dsui-plugin-sdk";
 import { SERVICE_CONNECTIONS_CHANGED } from "./service-events";
+import { fieldLabel } from "./service-pages";
 
 /** Canonical server contracts. New code uses these; see legacy aliases below. */
 export type { HealthStatus, PageDocument, PublicAdapter, PublicService };
@@ -116,9 +118,7 @@ function schemaFields(schema: JsonSchema | undefined): Field[] {
     return [
       {
         key,
-        label: key
-          .replace(/([a-z])([A-Z])/g, "$1 $2")
-          .replace(/^./, (letter) => letter.toUpperCase()),
+        label: fieldLabel(key),
         type: enumValues.length
           ? "select"
           : type === "boolean"
@@ -344,8 +344,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
-export async function getServices() {
-  const r = await request<Service[] | { data: Service[] }>("/services");
+/** With `refresh`, waits until every connection has been checked again. */
+export async function getServices({ refresh = false } = {}) {
+  const r = await request<Service[] | { data: Service[] }>(
+    refresh ? "/services?refresh=true" : "/services",
+  );
   return Array.isArray(r) ? r : r.data;
 }
 export function getSecretProviders() {
@@ -425,7 +428,10 @@ export async function executePluginResource(
 }
 
 export async function getServicePages(id: string) {
-  return request<{ pages: Array<{ path: string }> }>(`/services/${id}/pages`);
+  return request<{
+    pages: Array<{ path: string }>;
+    navigation?: AdapterNavigation;
+  }>(`/services/${id}/pages`);
 }
 export async function getPage(serviceId: string, path: string) {
   return request<PageDocument>(

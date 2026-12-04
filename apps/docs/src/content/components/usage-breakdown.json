@@ -1,0 +1,10 @@
+{
+  "name": "UsageBreakdown",
+  "description": "Current usage against a limit, with bars for its components.",
+  "props": {
+    "source": {
+      "description": "Resource returning a title, used and limit values, formatted labels and component items"
+    }
+  },
+  "example": "UsageBreakdown({ source: memoryUsage() })"
+}

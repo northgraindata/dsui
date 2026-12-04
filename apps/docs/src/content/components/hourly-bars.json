@@ -1,0 +1,13 @@
+{
+  "name": "HourlyBars",
+  "description": "Successes and failures for each recent hour, stacked.",
+  "props": {
+    "title": {
+      "description": "Section title"
+    },
+    "source": {
+      "description": "Resource binding that returns `{ hours, note }`"
+    }
+  },
+  "example": "HourlyBars({ title: \"Runs per hour\", source: runsPerHour() })"
+}

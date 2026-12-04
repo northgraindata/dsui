@@ -1,0 +1,26 @@
+/*
+ * The states every component names the same way. An element with a tone sets
+ * --dsui-tone, which pills, dots, strips and segments draw with.
+ */
+[data-tone="healthy"] {
+  --dsui-tone: var(--color-healthy);
+}
+[data-tone="unavailable"] {
+  --dsui-tone: var(--color-unavailable);
+}
+[data-tone="warning"] {
+  --dsui-tone: var(--color-warning);
+}
+[data-tone="info"],
+[data-tone="running"] {
+  --dsui-tone: var(--color-info);
+}
+[data-tone="queued"] {
+  --dsui-tone: var(--color-queued);
+}
+[data-tone="skipped"] {
+  --dsui-tone: var(--color-skipped);
+}
+[data-tone="muted"] {
+  --dsui-tone: var(--color-muted);
+}

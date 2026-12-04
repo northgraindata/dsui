@@ -1,6 +1,7 @@
 import type { ComponentProps as RegistryViewProps } from "../runtime";
+import { HeaderFacts } from "./header-facts";
 import { WorkbenchIcon } from "./icons";
-import { keyedItems } from "./keyed-items";
+import { positioned } from "./keys";
 
 /** Page header: title with optional description. */
 export default function PageHeader({
@@ -13,29 +14,58 @@ export default function PageHeader({
   const title = resolve(node.props.title, context);
   const description = resolve(node.props.description, context);
   const icon = resolve(node.props.icon, context);
+  const meta = resolve(node.props.meta, context);
   const badge = node.props.badge
     ? {
         label: resolve(node.props.badge.label, context),
         tone: resolve(node.props.badge.tone, context),
       }
     : undefined;
+  const crumbs = node.props.crumbs ?? [];
+  const facts = node.props.facts
+    ? context?.[node.props.facts.field]
+    : undefined;
   return (
     <header
-      className="page-header"
+      className="dsui-page-header"
       data-variant={node.props.variant ?? "default"}
+      data-art={node.props.art ? "" : undefined}
     >
-      <div className="page-header-main">
+      {crumbs.length ? (
+        <nav className="dsui-page-header-crumbs" aria-label="Breadcrumbs">
+          {crumbs.map((crumb: { label: string; link: string }) => (
+            <button
+              type="button"
+              key={crumb.link}
+              onClick={() => client.navigate(crumb.link)}
+            >
+              {crumb.label} /
+            </button>
+          ))}
+        </nav>
+      ) : null}
+      <div className="dsui-page-header-main">
+        {node.props.art ? (
+          <img
+            className="dsui-page-header-art"
+            src={node.props.art}
+            width={52}
+            height={52}
+            alt=""
+          />
+        ) : null}
         {icon ? <WorkbenchIcon name={icon} size={28} /> : null}
-        <div className="page-header-copy">
+        <div className="dsui-page-header-copy">
           <h1 className="m-0 text-[17px] font-semibold text-primary">
             {title}
           </h1>
           {description ? (
             <p className="mt-1 text-[12px] text-secondary">{description}</p>
           ) : null}
+          <HeaderFacts value={facts} onOpen={(path) => client.navigate(path)} />
           {node.props.tags ? (
-            <div className="page-header-tags">
-              {keyedItems(nodes(node.props.tags)).map(
+            <div className="dsui-page-header-tags">
+              {positioned(nodes(node.props.tags)).map(
                 ({ item: child, key }) => (
                   <span key={key}>{renderNode(client, child, context)}</span>
                 ),
@@ -44,12 +74,13 @@ export default function PageHeader({
           ) : null}
         </div>
       </div>
+      {meta ? <span className="dsui-page-header-meta">{meta}</span> : null}
       {badge?.label ? (
         <span data-tone={badge.tone ?? "info"}>{badge.label}</span>
       ) : null}
       {node.props.actions ? (
-        <div className="page-header-actions">
-          {keyedItems(nodes(node.props.actions)).map(({ item: child, key }) => (
+        <div className="dsui-page-header-actions">
+          {positioned(nodes(node.props.actions)).map(({ item: child, key }) => (
             <span key={key}>{renderNode(client, child, context)}</span>
           ))}
         </div>

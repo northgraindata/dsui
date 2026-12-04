@@ -8,6 +8,14 @@ export type { BadgeNode, BadgeProps, BadgeTone } from "./primitives/badge";
 export { Badge } from "./primitives/badge";
 export type { ButtonNode, ButtonProps } from "./primitives/button";
 export { Button } from "./primitives/button";
+export type { CalloutNode, CalloutProps } from "./primitives/callout";
+export { Callout } from "./primitives/callout";
+export type {
+  CapacityCard,
+  CapacityCardsData,
+  CapacityCardsProps,
+} from "./primitives/capacity-cards";
+export { CapacityCards } from "./primitives/capacity-cards";
 export type {
   CardBadgeTone,
   CardNode,
@@ -47,6 +55,24 @@ export type {
   ColumnsProps,
 } from "./primitives/columns";
 export { Columns } from "./primitives/columns";
+export {
+  ColumnsPanel,
+  type ColumnsPanelProps,
+} from "./primitives/columns-panel";
+export type { CommandBarNode, CommandBarProps } from "./primitives/command-bar";
+export { CommandBar } from "./primitives/command-bar";
+export { DataPreview, type DataPreviewProps } from "./primitives/data-preview";
+export {
+  ExpandableList,
+  type ExpandableListProps,
+} from "./primitives/expandable-list";
+export type {
+  FailureCard,
+  FailureCardsData,
+  FailureCardsProps,
+} from "./primitives/failure-cards";
+export { FailureCards } from "./primitives/failure-cards";
+export { FileImport, type FileImportProps } from "./primitives/file-import";
 export type {
   FlexAlign,
   FlexDirection,
@@ -66,10 +92,18 @@ export {
 } from "./primitives/gauge";
 export type { GridNode, GridProps } from "./primitives/grid";
 export { Grid } from "./primitives/grid";
+export type { HourlyBarsData, HourlyBarsProps } from "./primitives/hourly-bars";
+export { HourlyBars } from "./primitives/hourly-bars";
 export type { IconNode, IconProps } from "./primitives/icon";
 export { Icon } from "./primitives/icon";
 export type { KeyValueNode, KeyValueProps } from "./primitives/key-value";
 export { KeyValue } from "./primitives/key-value";
+export type {
+  LineageData,
+  LineageNode,
+  LineageProps,
+} from "./primitives/lineage";
+export { Lineage } from "./primitives/lineage";
 export type { LinkNode, LinkProps } from "./primitives/link";
 export { Link } from "./primitives/link";
 export type {
@@ -89,18 +123,7 @@ export type {
 } from "./primitives/meter";
 export { Meter } from "./primitives/meter";
 export type {
-  NotebookBlock,
-  NotebookNode,
-  NotebookProps,
-} from "./primitives/notebook";
-export { Notebook } from "./primitives/notebook";
-export type {
-  NotebookCatalogItem,
-  NotebookCatalogNode,
-  NotebookCatalogProps,
-} from "./primitives/notebook-catalog";
-export { NotebookCatalog } from "./primitives/notebook-catalog";
-export type {
+  HeaderFact,
   PageHeaderAction,
   PageHeaderBadge,
   PageHeaderNode,
@@ -124,6 +147,15 @@ export type {
 } from "./primitives/resource-tree";
 export { ResourceTree } from "./primitives/resource-tree";
 export type {
+  RunGridCell,
+  RunGridData,
+  RunGridLinks,
+  RunGridProps,
+  RunGridRun,
+  RunGridTask,
+} from "./primitives/run-grid";
+export { RunGrid } from "./primitives/run-grid";
+export type {
   PageSectionLink,
   SectionLink,
   SectionNode,
@@ -138,8 +170,26 @@ export type {
 export { Select } from "./primitives/select";
 export type { SplitPaneNode, SplitPaneProps } from "./primitives/split-pane";
 export { SplitPane } from "./primitives/split-pane";
+export type {
+  SqlWorkbenchNode,
+  SqlWorkbenchProps,
+  WorkbenchRelation,
+  WorkbenchSchema,
+} from "./primitives/sql-workbench";
+export { SqlWorkbench } from "./primitives/sql-workbench";
 export type { LayoutGap, StackNode, StackProps } from "./primitives/stack";
 export { Stack } from "./primitives/stack";
+export {
+  type StatTile,
+  StatTiles,
+  type StatTilesProps,
+} from "./primitives/stat-tiles";
+export type {
+  SummaryData,
+  SummaryItem,
+  SummaryListProps,
+} from "./primitives/summary-list";
+export { SummaryList } from "./primitives/summary-list";
 export type {
   PageTableRowAction,
   PageTableRowLink,
@@ -157,6 +207,11 @@ export { Tabs } from "./primitives/tabs";
 export { Target, type TargetProps } from "./primitives/target";
 export type { TextInputNode, TextInputProps } from "./primitives/text-input";
 export { TextInput } from "./primitives/text-input";
+export {
+  UsageBreakdown,
+  type UsageBreakdownData,
+  type UsageBreakdownProps,
+} from "./primitives/usage-breakdown";
 export type { ValueFormat, ValueNode, ValueProps } from "./primitives/value";
 export { Value } from "./primitives/value";
 export {

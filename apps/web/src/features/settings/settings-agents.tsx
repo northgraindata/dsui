@@ -213,63 +213,65 @@ export function AgentSettings() {
       title="DSUI Agents"
       description="Agents run inside your network and carry traffic to sources DSUI cannot reach directly. They only make outbound connections."
     >
-      {loadError && (
-        <p className="agent-error" role="alert">
-          {loadError}
-        </p>
-      )}
-      {issued && (
-        <div className="agent-row">
-          <strong>{issued.connector.name}</strong>
-          <AgentSetup connector={issued.connector} token={issued.token} />
-          <div className="agent-row-actions">
-            <Button type="button" onClick={() => setIssued(undefined)}>
-              I saved the token
-            </Button>
-          </div>
-        </div>
-      )}
-      <ul className="agent-list">
-        {connectors?.map((connector) => (
-          <AgentRow
-            key={connector.id}
-            connector={connector}
-            onChange={() => void reload()}
-            onToken={setIssued}
-          />
-        ))}
-        {connectors?.length === 0 && (
-          <li className="agent-row-meta">No agents yet.</li>
-        )}
-      </ul>
-      <div className="agent-field">
-        <label htmlFor="new-agent-name">New agent</label>
-        <div className="agent-row-actions">
-          <Input
-            id="new-agent-name"
-            value={name}
-            placeholder="Production network"
-            onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                void create();
-              }
-            }}
-          />
-          <Button
-            type="button"
-            onClick={create}
-            disabled={busy || !name.trim()}
-          >
-            Create agent
-          </Button>
-        </div>
-        {createError && (
+      <div className="settings-panel-body">
+        {loadError && (
           <p className="agent-error" role="alert">
-            {createError}
+            {loadError}
           </p>
         )}
+        {issued && (
+          <div className="agent-row">
+            <strong>{issued.connector.name}</strong>
+            <AgentSetup connector={issued.connector} token={issued.token} />
+            <div className="agent-row-actions">
+              <Button type="button" onClick={() => setIssued(undefined)}>
+                I saved the token
+              </Button>
+            </div>
+          </div>
+        )}
+        <ul className="agent-list">
+          {connectors?.map((connector) => (
+            <AgentRow
+              key={connector.id}
+              connector={connector}
+              onChange={() => void reload()}
+              onToken={setIssued}
+            />
+          ))}
+          {connectors?.length === 0 && (
+            <li className="agent-row-meta">No agents yet.</li>
+          )}
+        </ul>
+        <div className="agent-field">
+          <label htmlFor="new-agent-name">New agent</label>
+          <div className="agent-row-actions">
+            <Input
+              id="new-agent-name"
+              value={name}
+              placeholder="Production network"
+              onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void create();
+                }
+              }}
+            />
+            <Button
+              type="button"
+              onClick={create}
+              disabled={busy || !name.trim()}
+            >
+              Create agent
+            </Button>
+          </div>
+          {createError && (
+            <p className="agent-error" role="alert">
+              {createError}
+            </p>
+          )}
+        </div>
       </div>
     </SettingsPanel>
   );

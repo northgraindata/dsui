@@ -1,4 +1,3 @@
-/* Connection reference: 912 × 776 dialog, 200 / 440 / 272 columns. */
 .adapter-marketplace {
   padding: var(--app-page-padding);
 }
@@ -15,9 +14,10 @@
 }
 .connection-dialog {
   position: fixed;
-  inset: 88px 0 0 90px;
+  /* Centred in the window: any offset pushes a tall dialog out of it. */
+  inset: 0;
   margin: auto;
-  width: min(914px, calc(100vw - 48px));
+  width: min(720px, calc(100vw - 48px));
   height: min(776px, calc(100dvh - 48px));
   max-width: none;
   max-height: none;
@@ -49,12 +49,12 @@
   width: 58px;
   height: 58px;
   border: 1px solid var(--color-border);
-  border-radius: 50%;
+  border-radius: 12px;
   background: var(--color-surface-raised);
   flex-shrink: 0;
 }
 .connection-header h2 {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.8px;
@@ -83,7 +83,7 @@
 .connection-body {
   min-height: 0;
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 270px;
+  grid-template-columns: 200px minmax(0, 1fr);
 }
 .connection-steps {
   border-right: 1px solid var(--color-border);
@@ -166,7 +166,8 @@
 }
 .connection-method-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Side by side only while each one has room for its description. */
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
   gap: 11px;
 }
 .connection-method {
@@ -349,79 +350,6 @@
 .connection-toggle-field input:checked::before {
   transform: translateX(14px);
 }
-.connection-about {
-  padding: 18px 21px;
-  border-left: 1px solid var(--color-border);
-  overflow-y: auto;
-}
-.connection-about h3 {
-  font-size: 13px;
-  font-weight: 500;
-  margin: 0 0 7px;
-}
-.connection-about > p {
-  font-size: 11.5px;
-  line-height: 1.65;
-  color: var(--color-secondary);
-  margin: 0;
-  letter-spacing: 0.1px;
-}
-.connection-about ul {
-  list-style: none;
-  margin: 26px 0 28px;
-  padding: 0;
-  display: grid;
-  gap: 17px;
-}
-.connection-about li {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-.connection-feature-icon {
-  display: grid;
-  place-items: center;
-  width: 39px;
-  height: 39px;
-  flex-shrink: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-surface-raised);
-}
-.connection-about h4 {
-  font-size: 11px;
-  line-height: 1.4;
-  font-weight: 500;
-  margin: 0 0 4px;
-}
-.connection-about li p {
-  color: var(--color-secondary);
-  font-size: 10px;
-  line-height: 1.5;
-  margin: 0;
-}
-.connection-learn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 12px 13px;
-  background: linear-gradient(120deg, var(--color-surface-raised), #0a1427);
-  text-decoration: none;
-  font-size: 11.5px;
-  color: var(--color-secondary);
-}
-.connection-learn strong {
-  display: block;
-  color: #43a0ff;
-  font-weight: 400;
-  margin-top: 3px;
-}
-.connection-learn > span:last-child {
-  color: #43a0ff;
-}
 .connection-footer {
   display: flex;
   align-items: center;
@@ -498,14 +426,9 @@
   color: var(--color-unavailable);
   margin-top: 20px;
 }
-@media (max-width: 1199px) {
-  .connection-dialog {
-    inset: 0;
-  }
-}
 @media (max-width: 950px) {
   .connection-body {
-    grid-template-columns: 165px minmax(0, 1fr) 230px;
+    grid-template-columns: 165px minmax(0, 1fr);
   }
   .connection-steps {
     padding-inline: 12px;
@@ -513,11 +436,9 @@
   .connection-steps small {
     white-space: normal;
   }
-  .connection-about {
-    padding-inline: 16px;
-  }
 }
-@media (max-width: 760px) {
+/* The steps move above the form when the two would squeeze it. */
+@media (max-width: 900px) {
   .connection-dialog {
     width: calc(100vw - 24px);
     height: calc(100dvh - 24px);
@@ -556,15 +477,6 @@
     overflow: visible;
     padding: 22px 18px;
   }
-  .connection-about {
-    overflow: visible;
-    border-left: 0;
-    border-top: 1px solid var(--color-border);
-    padding: 22px 18px;
-  }
-  .connection-about ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .connection-footer {
     padding: 14px 18px;
   }
@@ -579,15 +491,13 @@
     width: 48px;
     height: 48px;
   }
+}
+@media (max-width: 760px) {
   .adapter-marketplace {
     padding: 22px 18px;
   }
 }
 @media (max-width: 380px) {
-  .connection-method-grid,
-  .connection-about ul {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .connection-header h2 {
     font-size: 17px;
   }
@@ -606,11 +516,21 @@
     padding-inline: 10px;
   }
 }
-.connection-method small {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+/* A short window gives its height to the form. */
+@media (max-height: 700px) {
+  .connection-dialog[open] {
+    grid-template-rows: 74px minmax(0, 1fr) 64px;
+  }
+  .connection-header {
+    padding-block: 12px;
+  }
+  .connection-brand {
+    width: 46px;
+    height: 46px;
+  }
+  .connection-footer {
+    padding-block: 10px;
+  }
 }
 .connection-toggle-field small {
   display: block;
@@ -619,11 +539,10 @@
   color: var(--color-secondary);
 }
 .connection-brand .service-mark {
-  border-radius: 50%;
   background: transparent;
 }
 .connection-brand img {
-  border-radius: 50%;
+  object-fit: contain;
 }
 
 .connection-footer > button {
@@ -632,41 +551,30 @@
 }
 
 /* Dropdowns in this dialog follow its own palette instead of the shared blue. */
-.connection-dialog .dsui-option-select .dsui-option-select-trigger {
+.connection-dialog .dsui-select .dsui-select-trigger {
   border-color: var(--color-border-strong);
   background: linear-gradient(110deg, #0b1426, #0a1221);
   color: inherit;
 }
-.connection-dialog
-  .dsui-option-select
-  .dsui-option-select-trigger:hover:not(:disabled),
-.connection-dialog
-  .dsui-option-select
-  .dsui-option-select-trigger[aria-expanded="true"] {
+.connection-dialog .dsui-select .dsui-select-trigger:hover:not(:disabled),
+.connection-dialog .dsui-select .dsui-select-trigger[data-state="open"] {
   border-color: var(--color-accent);
   background: linear-gradient(110deg, #0b1426, #0a1221);
 }
-.connection-dialog .dsui-option-select-menu:popover-open {
+.connection-dialog .dsui-select-menu {
   border-color: var(--color-border-strong);
   background: linear-gradient(115deg, #080f1d, #070e1a 50%, #090f1c);
   box-shadow: 0 24px 90px #0006;
 }
-.connection-dialog
-  .dsui-option-select-menu
-  .dsui-option-select-option:hover:not(:disabled),
-.connection-dialog
-  .dsui-option-select-menu
-  .dsui-option-select-option:focus-visible {
+.connection-dialog .dsui-select-menu .dsui-select-option[data-highlighted] {
   border-color: var(--color-border-strong);
   background: #ffffff0a;
 }
-.connection-dialog
-  .dsui-option-select-menu
-  .dsui-option-select-option[aria-selected="true"] {
+.connection-dialog .dsui-select-menu .dsui-select-option[data-state="checked"] {
   border-color: #147cff;
   background: linear-gradient(120deg, #081327, #07152e);
 }
-.connection-dialog .dsui-option-select-icon {
+.connection-dialog .dsui-select-icon {
   border-color: var(--color-border);
   background: #ffffff0a;
 }

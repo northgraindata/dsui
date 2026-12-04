@@ -1,0 +1,34 @@
+seoTitle: "What changed before your pipeline broke | DSUI"
+description: "One chronological view of pipeline runs, failed queries, code changes and actions across your data stack, with a lane for every service."
+heading: "See what changed before it broke."
+intro: "Timeline puts runs, failed queries, code changes and the actions people ran on one time axis, so you stop piecing it together from every tool."
+preview:
+  kind: events
+  title: "Timeline"
+  badge: "Last 24 hours"
+  events:
+    - { time: "08:12", title: "Code change synced", detail: "dbt models repository", tone: info }
+    - { time: "08:55", title: "dbt run succeeded", detail: "dbt", tone: ok }
+    - { time: "09:20", title: "Action run from DSUI", detail: "PostgreSQL", tone: muted }
+    - { time: "09:41", title: "DAG run failed", detail: "Airflow, daily_revenue", tone: bad }
+flow:
+  inputs: ["Airflow and dbt run signals", "Query failures from PostgreSQL, ClickHouse and DuckDB", "Code changes and actions run from DSUI"]
+  action: "Keeps an indexed copy of the signals DSUI records"
+  outputs: ["A lane for every service", "Details of each event and who caused it", "What happened before a failure"]
+capabilities:
+  - { icon: history, title: "One axis", text: "Notable events are marked one by one and routine ones show as density." }
+  - { icon: search, title: "Focus a window", text: "Drag across the chart to narrow the list to that stretch of time." }
+  - { icon: graph, title: "Context for a failure", text: "See what else happened on the service in the two hours before." }
+  - { icon: search, title: "Filter and share", text: "Filter by time, service, category or failure. The view lives in the address." }
+notes:
+  - { icon: shield, title: "It shows signals DSUI records", text: "Queries that other clients run, and successful queries by default, are not on it." }
+  - { icon: file, title: "Deployments are not there yet", text: "Pull requests, builds and deployments are planned." }
+  - { icon: shield, title: "Access applies", text: "Each person sees only events for services they can inspect." }
+worksWith:
+  - { slug: code-repository, text: "Supplies the code changes that appear on the timeline." }
+  - { slug: incidents, text: "Check what happened around the moment an incident opened." }
+  - { slug: team-access, text: "With sign-in, events show who ran an action." }
+faq:
+  - { question: "How is this different from logs?", answer: "It shows events across tools, such as runs, failed queries and code changes. It does not collect raw logs." }
+  - { question: "How long are events kept?", answer: "90 days by default. The first run reads back up to 30 days of saved signals." }
+  - { question: "Does it show deployments from GitHub or GitLab?", answer: "Not yet. Code changes from connected repositories appear when they sync." }

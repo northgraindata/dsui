@@ -1,0 +1,166 @@
+---
+import FeatureIcon from "@/components/feature-icon.astro";
+
+const columns = [
+  {
+    title: "Platform",
+    links: [
+      {
+        label: "Overview",
+        icon: "grid",
+        text: "What you can add to DSUI",
+        href: "/product/",
+      },
+      {
+        label: "Plugins",
+        icon: "spark",
+        text: "Monitoring, response, AI and access",
+        href: "/product/#all-plugins",
+      },
+    ],
+  },
+  {
+    title: "Deployment",
+    links: [
+      {
+        label: "Compare options",
+        icon: "graph",
+        text: "Where DSUI can run",
+        href: "/deployments/",
+      },
+      {
+        label: "DSUI Cloud",
+        icon: "server",
+        text: "Managed for you",
+        href: "/cloud/",
+      },
+      {
+        label: "Self-hosted",
+        icon: "code",
+        text: "Run it on your infrastructure",
+        href: "/deployments/#self-hosted",
+      },
+    ],
+  },
+] as const;
+const current = ["/product", "/deployments"].some((path) =>
+  Astro.url.pathname.startsWith(path),
+);
+---
+
+<div class="menu" data-menu>
+  <button
+    type="button"
+    class:list={["trigger", current && "current"]}
+    aria-expanded="false"
+    aria-controls="product-menu"
+  >
+    Product
+    <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg>
+  </button>
+  <div id="product-menu" class="panel" data-open="false">
+    <div class="sheet">
+      <a class="feature" href="/product/">
+        <span class="feature-copy"><span class="feature-eyebrow">EXPLORE DSUI</span><strong>Your stack.<br />One workspace.</strong><span class="feature-link">Discover the product <i aria-hidden="true">↗</i></span></span>
+        <span class="art" aria-hidden="true"><img class="preview-screen" src="/assets/nav-workspace-test.png" alt="" width="1440" height="900" loading="lazy" /></span>
+      </a>
+      {columns.map((column) => (
+        <div class="column">
+          <p>{column.title}</p>
+          <ul>
+            {column.links.map((link) => (
+              <li><a href={link.href}><FeatureIcon name={link.icon} /><div><strong>{link.label}</strong><span>{link.text}</span></div></a></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .trigger { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-copy); cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
+  .trigger svg { transition: transform 200ms cubic-bezier(.23,1,.32,1); }
+  .trigger.current, .trigger:hover, .trigger[aria-expanded="true"] { color: var(--ds-color-foreground); background: color-mix(in srgb, var(--ds-color-foreground) 8%, transparent); }
+  .trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .trigger:focus-visible, .panel a:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+
+  /* The top padding keeps the pointer inside the menu on its way down. */
+  .panel { position: absolute; top: 100%; left: 50%; width: min(840px, calc(100vw - 32px)); padding-top: 20px; transform: translateX(-50%) translateY(-6px) scale(.98); transform-origin: top center; opacity: 0; visibility: hidden; transition: opacity 180ms ease, transform 220ms cubic-bezier(.23,1,.32,1), visibility 0s 220ms; }
+  .panel[data-open="true"] { transform: translateX(-50%); opacity: 1; visibility: visible; transition: opacity 180ms ease, transform 220ms cubic-bezier(.23,1,.32,1); }
+  .sheet { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 8px; padding: 10px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 18%, transparent); background: var(--ds-color-canvas); box-shadow: 0 28px 70px rgb(0 0 0 / 55%); }
+
+  .feature { position: relative; isolation: isolate; display: block; min-height: 260px; overflow: hidden; padding: 21px; border-radius: 10px; border: 1px solid color-mix(in srgb,var(--ds-color-brand-muted) 16%,transparent); background: var(--ds-color-canvas); }
+  .feature::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg,var(--ds-color-canvas),transparent 80%),url('/assets/nav-product-background.png') center / cover; opacity: .8; }
+  .feature-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; }
+  .feature-eyebrow { font: 500 9px ui-monospace,monospace; letter-spacing: .16em; color: var(--ds-color-copy-muted); }
+  .feature strong { margin-top: 12px; font-size: 25px; font-weight: 500; line-height: 1.08; letter-spacing: -.055em; color: var(--ds-color-foreground); }
+  .feature-link { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 11px; font-weight: 500; color: var(--ds-color-copy-subtle); }
+  .feature i { font-style: normal; }
+  /* Straight product capture, clipped by the card rather than distorted. */
+  .art { position: absolute; top: 154px; left: 42px; width: 360px; overflow: hidden; border: 1px solid color-mix(in srgb,var(--ds-color-brand-muted) 24%,transparent); border-radius: 8px; background: var(--ds-color-canvas); box-shadow: -16px -12px 40px rgb(0 0 0 / 65%),0 -5px 35px color-mix(in srgb,var(--ds-color-brand) 12%,transparent); mask-image: linear-gradient(120deg,black 30%,rgb(0 0 0 / 60%) 70%,transparent); transition: transform 450ms cubic-bezier(.23,1,.32,1); }
+  .preview-screen { display: block; width: 100%; height: auto; filter: brightness(.68) saturate(.6); }
+  .art::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg,transparent,rgb(2 6 23 / 75%)); }
+
+  .column { padding: 8px 2px; }
+  .column > p { padding-inline: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ds-color-copy-muted); }
+  .column ul { display: grid; gap: 2px; margin-top: 8px; }
+  .column a { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 9px; transition: background-color 150ms ease; }
+  .column a div { min-width: 0; display: grid; gap: 3px; }
+  .column a :global(.feature-icon) { width: 20px; height: 20px; margin-top: 1px; border: 0; border-radius: 0; background: none; color: var(--ds-color-copy-muted); }
+  .column a :global(svg) { width: 17px; height: 17px; }
+  .column a strong { font-size: 13.5px; font-weight: 600; }
+  .column a span { font-size: 12px; line-height: 1.5; color: var(--ds-color-copy-subtle); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .column a:hover { background: color-mix(in srgb, var(--ds-color-brand) 14%, transparent); }
+    .feature:hover .art { transform: translateY(-3px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel, .panel[data-open="true"], .trigger svg, .art { transition: none; }
+  }
+</style>
+
+<script>
+  const menu = document.querySelector<HTMLElement>("[data-menu]");
+  const trigger = menu?.querySelector<HTMLButtonElement>("button");
+  const panel = menu?.querySelector<HTMLElement>(".panel");
+
+  if (menu && trigger && panel) {
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+    let closing: number | undefined;
+
+    const set = (open: boolean) => {
+      window.clearTimeout(closing);
+      panel.dataset.open = String(open);
+      trigger.setAttribute("aria-expanded", String(open));
+    };
+    const isOpen = () => panel.dataset.open === "true";
+
+    // With a mouse the menu is already open on hover, so a click keeps it open.
+    // Touch and keyboard (a click with no pointer detail) toggle it.
+    trigger.addEventListener("click", (event) => {
+      set(finePointer.matches && event.detail > 0 ? true : !isOpen());
+    });
+    menu.addEventListener("pointerenter", () => {
+      if (finePointer.matches) set(true);
+    });
+    menu.addEventListener("pointerleave", () => {
+      if (finePointer.matches) closing = window.setTimeout(() => set(false), 140);
+    });
+    menu.addEventListener("focusout", (event) => {
+      if (!menu.contains(event.relatedTarget as Node | null)) set(false);
+    });
+    menu.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !isOpen()) return;
+      set(false);
+      trigger.focus();
+    });
+    panel.addEventListener("click", (event) => {
+      if ((event.target as Element).closest("a")) set(false);
+    });
+    document.addEventListener("click", (event) => {
+      if (!menu.contains(event.target as Node)) set(false);
+    });
+  }
+</script>

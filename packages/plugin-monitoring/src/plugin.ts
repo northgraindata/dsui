@@ -19,10 +19,8 @@ import {
   hostCpu,
   hostDisk,
   hostMemory,
-  hostOverview,
   hostRuntime,
 } from "./resources/host.js";
-import { incidentHistory } from "./resources/incidents.js";
 import {
   hostCpuSeries,
   hostDiskSeries,
@@ -30,6 +28,7 @@ import {
   LIVE_INTERVAL_MS,
   sampleAll,
 } from "./resources/series.js";
+import { hostSnapshot } from "./resources/snapshot.js";
 import { stopRuntimeMetrics } from "./runtime-metrics.js";
 
 /**
@@ -102,7 +101,7 @@ export function createMonitoringPlugin() {
 
       // Declared so the host can refresh them on their own intervals; the page
       // reads them through its render context.
-      registry.resource(hostOverview);
+      registry.resource(hostSnapshot);
       registry.resource(hostCpu);
       registry.resource(hostMemory);
       registry.resource(hostRuntime);
@@ -110,7 +109,6 @@ export function createMonitoringPlugin() {
 
       // The historical series behind the charts, read independently of the
       // sampler so history accumulates even when nobody opens the page.
-      registry.resource(incidentHistory);
       registry.resource(hostCpuSeries);
       registry.resource(hostMemorySeries);
       registry.resource(hostDiskSeries);
@@ -155,6 +153,7 @@ export function createMonitoringPlugin() {
         id: "overview",
         title: "Host resources",
         description: "CPU load, memory and disk for the machine running DSUI.",
+        ownHeading: true,
       });
 
       registry.page(

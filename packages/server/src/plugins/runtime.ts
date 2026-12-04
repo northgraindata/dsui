@@ -601,7 +601,10 @@ export class PluginRuntime {
           built?.browserBundlePath ??
           ("browserBundle" in source && source.browserBundle
             ? resolveInstalledBundle(source.browserBundle)
-            : undefined);
+            : "package" in source &&
+                source.package === "@northgraindata/dsui-plugin-monitoring"
+              ? resolveInstalledBundle(`${source.package}/browser`)
+              : undefined);
         requests.push({
           id,
           definition,
@@ -996,6 +999,7 @@ export class PluginRuntime {
             description,
             public: isPublic,
             shell,
+            ownHeading,
             settings,
           }) => ({
             id,
@@ -1004,6 +1008,7 @@ export class PluginRuntime {
             ...(description ? { description } : {}),
             ...(isPublic ? { public: true } : {}),
             ...(shell && shell !== "app" ? { shell } : {}),
+            ...(ownHeading ? { ownHeading: true } : {}),
             ...(settings ? { settings } : {}),
             pluginId,
           }),
@@ -1378,6 +1383,7 @@ export class PluginRuntime {
         ).map((action) => ({
           id: action.id,
           permission: action.permission,
+          ...(action.safe ? { safe: true } : {}),
           ...(action.input
             ? { inputSchema: zodToJsonSchema(action.input) }
             : {}),

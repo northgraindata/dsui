@@ -1,115 +1,81 @@
 import {
-  Button,
-  Card,
+  Collection,
   Columns,
   definePage,
-  Grid,
-  List,
-  Section,
-  Stack,
-  Value,
+  FailureCards,
+  HourlyBars,
+  PageHeader,
+  SummaryList,
 } from "@northgraindata/dsui-adapter-sdk";
-import { overview, overviewDags } from "../resources/overview.js";
-import { dagActions } from "./dags.js";
+import { retryDagRun } from "../actions/dags.js";
+import { art } from "../art.js";
+import {
+  homeChanges,
+  homeFailures,
+  homeHealth,
+  homeHours,
+  homePools,
+  homeRunning,
+} from "../resources/home.js";
 
 export const overviewPage = definePage({
   path: "/",
   render: () => [
-    Grid({
-      columns: 4,
-      content: [
-        Card({
-          variant: "metric",
-          icon: "grid",
-          title: "Total DAGs",
-          content: Value({
-            source: overview(),
-            field: "totalDags",
-            format: "number",
+    Collection({
+      source: homeHealth(),
+      content: PageHeader({
+        title: "Overview",
+        art: art.home,
+        facts: { field: "facts" },
+      }),
+    }),
+    FailureCards({
+      source: homeFailures(),
+      action: {
+        label: "Retry",
+        icon: "retry",
+        action: retryDagRun,
+        input: { dagId: "dagId", dagRunId: "dagRunId" },
+        confirmation: {
+          title: "Retry the failed tasks of {dagId}?",
+          description:
+            "Clears only the failed task instances of the latest failed run, so Airflow runs them again.",
+          confirmLabel: "Retry failed tasks",
+        },
+      },
+    }),
+    Columns({
+      columns: [
+        {
+          weight: 5,
+          content: HourlyBars({ title: "Runs per hour", source: homeHours() }),
+        },
+        {
+          weight: 3,
+          content: SummaryList({
+            title: "Pools",
+            source: homePools(),
+            link: { label: "Manage", path: "/pools" },
           }),
-        }),
-        Card({
-          variant: "metric",
-          icon: "play",
-          title: "Active",
-          content: Value({
-            source: overview(),
-            field: "activeDags",
-            format: "number",
-          }),
-        }),
-        Card({
-          variant: "metric",
-          icon: "pause",
-          title: "Paused",
-          content: Value({
-            source: overview(),
-            field: "pausedDags",
-            format: "number",
-          }),
-        }),
-        Card({
-          variant: "metric",
-          icon: "warning",
-          title: "Stale",
-          content: Value({
-            source: overview(),
-            field: "staleDags",
-            format: "number",
-          }),
-        }),
+        },
       ],
     }),
     Columns({
       columns: [
         {
-          weight: 2,
-          content: Section({
-            title: "DAGs",
-            description: "Monitor schedules and trigger workflows.",
-            link: { label: "View all", path: "/dags" },
-            content: List({
-              source: overviewDags(),
-              noun: "DAG",
-              searchable: true,
-              item: {
-                icon: "network",
-                title: "name",
-                badge: "schedule",
-                description: "description",
-                status: {
-                  label: "lastRunState",
-                  tone: "lastRunTone",
-                  detail: "lastRunLabel",
-                },
-              },
-              rowLink: { path: "/dags/:dagId", params: { dagId: "dagId" } },
-              rowActions: dagActions,
-            }),
+          weight: 5,
+          content: SummaryList({
+            title: "Running now",
+            source: homeRunning(),
+            link: { label: "View all", path: "/runs?state=running" },
           }),
         },
         {
-          content: Section({
-            title: "Quick actions",
-            content: Stack({
-              gap: "sm",
-              content: [
-                Button({
-                  variant: "list-item",
-                  icon: "grid",
-                  label: "Manage DAGs",
-                  description: "Browse workflows and trigger a run",
-                  link: "/dags",
-                }),
-                Button({
-                  variant: "list-item",
-                  icon: "layers",
-                  label: "Browse assets",
-                  description: "Inspect Airflow assets and events",
-                  link: "/assets",
-                }),
-              ],
-            }),
+          weight: 3,
+          content: SummaryList({
+            title: "Changes by people",
+            source: homeChanges(),
+            link: { label: "All activity", path: "/event-logs" },
           }),
         },
       ],

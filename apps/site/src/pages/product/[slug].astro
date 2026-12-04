@@ -1,0 +1,319 @@
+---
+import { Code } from "astro:components";
+import { getCollection, getEntry } from "astro:content";
+import Faq from "@/components/faq.astro";
+import FeatureIcon from "@/components/feature-icon.astro";
+import Footer from "@/components/footer.astro";
+import PluginPreview from "@/components/product/plugin-preview.astro";
+import SiteCta from "@/components/site-cta.astro";
+import SiteNav from "@/components/site-nav.astro";
+import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
+import Base from "@/layouts/Base.astro";
+import { docsBaseUrl } from "@/lib/docs-url";
+import { pluginGroups } from "@/lib/plugin-schema";
+
+export async function getStaticPaths() {
+  const pages = await getCollection("pluginPages");
+  return Promise.all(
+    pages.map(async (page) => {
+      const plugin = await getEntry("plugins", page.id);
+      if (!plugin) throw new Error(`Page "${page.id}" has no plugin entry`);
+      return { params: { slug: page.id }, props: { page, plugin } };
+    }),
+  );
+}
+
+const { page, plugin } = Astro.props;
+const content = page.data;
+const { name, icon, plan, group, link } = plugin.data;
+const cloud = plan === "cloud";
+
+const all = (await getCollection("plugins")).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const position = all.findIndex(({ id }) => id === page.id);
+const previous = all[(position - 1 + all.length) % all.length];
+const next = all[(position + 1) % all.length];
+const related = content.worksWith.flatMap((item) => {
+  const other = all.find(({ id }) => id === item.slug);
+  return other ? [{ ...item, data: other.data }] : [];
+});
+
+/** The plugin's own documentation, where an open-source one has it. */
+function guideFor() {
+  if (link.kind === "docs")
+    return { href: `${docsBaseUrl}${link.href}`, label: "Read the guide" };
+  if (link.kind === "source")
+    return { href: link.href, label: "View on GitHub" };
+  return undefined;
+}
+const guide = guideFor();
+const quickstart = `${docsBaseUrl}/getting-started/quickstart`;
+const primary = cloud
+  ? { href: "/#pricing", label: "Compare plans" }
+  : { href: "#setup", label: `Turn on ${name}` };
+const secondary = cloud
+  ? { href: "https://dsui.northgraindata.com/demo", label: "Explore live demo" }
+  : guide;
+
+const structuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: content.faq.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  },
+];
+---
+
+<Base title={content.seoTitle} description={content.description}>
+  {structuredData.map((data) => (
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(data).replaceAll("<", "\\u003c")} />
+  ))}
+  <main class="min-h-screen bg-canvas text-foreground">
+    <SiteNav />
+
+    <section id="overview" class="hero">
+      <div class="pointer-events-none absolute inset-0 overflow-hidden" style="-webkit-mask-image: var(--ds-mask-hero); mask-image: var(--ds-mask-hero);">
+        <ShaderBackground class="pointer-events-none absolute inset-0 size-full" />
+      </div>
+      <div class="wrap">
+        <div class="intro">
+          <div class="words">
+            <div class="identity">
+              <img src={icon} alt="" width="56" height="56" />
+              <div>
+                <strong>{name}</strong>
+                <span>{pluginGroups[group]}</span>
+              </div>
+              <em class:list={[cloud && "cloud"]}>{cloud ? "Cloud" : "Open source"}</em>
+            </div>
+            <h1>{content.heading}</h1>
+            <p>{content.intro}</p>
+            <div class="actions">
+              <a class="hero-action action action-primary" href={primary.href}>
+                {primary.label} <span class="hero-action-icon ml-2 text-brand-softest" aria-hidden="true">→</span>
+              </a>
+              {secondary && (
+                <a class="hero-action hero-action--external action action-secondary" href={secondary.href}>
+                  {secondary.label} <span class="hero-action-icon ml-2 text-brand-muted" aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
+          </div>
+          <PluginPreview preview={content.preview} icon={icon} />
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="band">
+      <h2>How it works</h2>
+      <div class="flow">
+        <div class="side">
+          <h3>Goes in</h3>
+          <ul>{content.flow.inputs.map((item) => <li>{item}</li>)}</ul>
+        </div>
+        <div class="wire" aria-hidden="true"><i /></div>
+        <div class="core">
+          <img src={icon} alt="" width="72" height="72" loading="lazy" />
+          <strong>{name}</strong><p>{content.flow.action}</p>
+        </div>
+        <div class="wire" aria-hidden="true"><i /></div>
+        <div class="side">
+          <h3>Comes out</h3>
+          <ul>{content.flow.outputs.map((item) => <li>{item}</li>)}</ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="band">
+      <h2>What you get</h2>
+      <ol class="features">
+        {content.capabilities.map((capability) => (
+          <li>
+            <FeatureIcon name={capability.icon} />
+            <div>
+              <h3>{capability.title}</h3>
+              <p>{capability.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section id="notes" class="band">
+      <div class="notes">
+        <div>
+          <h2>Worth knowing</h2>
+          <p class="lead">Requirements, scope and availability.</p>
+        </div>
+        <dl>
+          {content.notes.map((note) => (
+            <div><FeatureIcon name={note.icon} /><dt>{note.title}</dt><dd>{note.text}</dd></div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
+    {content.setup && (
+      <section id="setup" class="band">
+        <div class="setup">
+          <div>
+            <h2>Turn on {name}</h2>
+            <p class="lead">{content.setup.intro} Add it to <code>dsui.yaml</code> and restart DSUI.</p>
+            <p class="guides">
+              {guide && <a href={guide.href}>{guide.label}</a>}
+              <a href={quickstart}>Quickstart</a>
+            </p>
+          </div>
+          <figure class="config">
+            <figcaption>dsui.yaml</figcaption>
+            <Code code={content.setup.config.trimEnd()} lang="yaml" theme="github-dark" />
+          </figure>
+        </div>
+      </section>
+    )}
+
+    <section id="works-with" class="band">
+      <h2>Works with</h2>
+      <ul class="related">
+        {related.map((item) => (
+          <li>
+            <a href={`/product/${item.slug}/`}>
+              <img src={item.data.icon} alt="" width="44" height="44" loading="lazy" />
+              <span>
+                <strong>{item.data.name}{item.data.plan === "cloud" && <em>Cloud</em>}</strong>
+                <span>{item.text}</span>
+              </span>
+              <i aria-hidden="true">→</i>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="faq" class="band">
+      <Faq items={content.faq} />
+    </section>
+
+    <section id="start" class="band">
+      <SiteCta title={`Put ${name} to work.`} description={cloud ? "A managed workspace with your tools and team connected." : "Your infrastructure. Your tools. Connected through DSUI."} primaryLabel={cloud ? "Explore Cloud" : "Get started"} primaryHref={cloud ? "/cloud/" : quickstart} secondaryLabel="All plugins" secondaryHref="/product/#all-plugins" />
+      <nav class="pager" aria-label="More plugins">
+        <a href={`/product/${previous.id}/`}><span><i aria-hidden="true">←</i> Previous</span><strong>{previous.data.name}</strong></a>
+        <a href={`/product/${next.id}/`}><span>Next <i aria-hidden="true">→</i></span><strong>{next.data.name}</strong></a>
+      </nav>
+    </section>
+
+    <Footer />
+  </main>
+</Base>
+
+<style>
+  .hero { position: relative; overflow: hidden; padding: 112px 0 72px; }
+  .wrap { position: relative; z-index: 1; max-width: 1152px; margin-inline: auto; padding-inline: 24px; }
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; margin-top: 12px; }
+  /* The words sit on the moving shader, so they get their own ground. */
+  .words { min-width: 0; padding: 28px; border-radius: 20px; background: color-mix(in srgb, var(--ds-color-canvas) 72%, transparent); backdrop-filter: blur(14px); }
+  .identity { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .identity img { width: 56px; height: 56px; object-fit: contain; }
+  .identity div { display: grid; }
+  .identity strong { font-size: 16px; font-weight: 600; }
+  .identity div span { font-size: 12px; color: var(--ds-color-copy-subtle); }
+  .identity em { margin-left: 4px; padding: 3px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ds-teal-200) 55%, transparent); font-size: 11.5px; font-style: normal; font-weight: 600; color: var(--ds-teal-200); }
+  .identity em.cloud { border-color: color-mix(in srgb, var(--ds-color-brand-muted) 65%, transparent); background: color-mix(in srgb, var(--ds-color-brand) 18%, transparent); color: var(--ds-color-brand-soft); }
+  h1 { margin-top: 22px; font-size: clamp(34px, 4.6vw, 54px); font-weight: 600; line-height: 1.06; letter-spacing: -.045em; text-wrap: balance; }
+  .words > p { margin-top: 18px; font-size: 15.5px; line-height: 1.75; color: var(--ds-color-copy); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .actions.centered { justify-content: center; }
+
+  .band { max-width: 1152px; margin-inline: auto; padding: 72px 24px 0; scroll-margin-top: 96px; }
+  .band h2 { font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -.03em; text-wrap: balance; }
+  .lead { margin-top: 12px; font-size: 14.5px; line-height: 1.7; color: var(--ds-color-copy); }
+
+  .flow { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr) 40px minmax(0, 1fr); align-items: stretch; margin-top: 28px; }
+  .side { padding: 20px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); }
+  .side h3 { font: 500 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ds-color-brand-muted); }
+  .side ul { display: grid; gap: 10px; margin-top: 16px; }
+  .side li { padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--ds-color-surface) 70%, var(--ds-color-canvas)); font-size: 13px; line-height: 1.55; color: var(--ds-color-copy); }
+  .core { display: grid; place-content: center; justify-items: center; gap: 16px; padding: 28px 22px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--ds-color-brand) 65%, transparent); background: radial-gradient(90% 90% at 50% 20%, rgb(var(--ds-shader-rgb) / 30%), transparent 75%), var(--ds-color-canvas); box-shadow: 0 0 60px color-mix(in srgb, var(--ds-color-brand) 28%, transparent); text-align: center; }
+  .core img { width: 72px; height: 72px; object-fit: contain; }
+  .core p { font-size: 14.5px; font-weight: 600; line-height: 1.55; text-wrap: balance; }
+  .wire { position: relative; align-self: center; height: 1px; background: repeating-linear-gradient(to right, color-mix(in srgb, var(--ds-color-brand-muted) 70%, transparent) 0 3px, transparent 3px 8px); }
+  .wire i { position: absolute; top: -2.5px; left: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--ds-color-brand-muted); box-shadow: 0 0 10px var(--ds-color-brand); animation: travel 2.6s linear infinite; }
+  @keyframes travel { from { transform: translateX(0); opacity: 0; } 15%, 85% { opacity: 1; } to { transform: translateX(34px); opacity: 0; } }
+
+  .features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; margin-top: 20px; }
+  .features li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; padding: 22px 0; border-top: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); }
+  .features li > span { font: 12px/1.9 ui-monospace, monospace; color: var(--ds-color-brand-hover); }
+  .features h3 { font-size: 16px; font-weight: 600; }
+  .features p { margin-top: 6px; font-size: 13.5px; line-height: 1.7; color: var(--ds-color-copy-subtle); }
+
+  .notes { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 40px; padding: 36px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 13%, transparent); background: color-mix(in srgb, var(--ds-color-surface) 45%, var(--ds-color-canvas)); }
+  .notes dl > div { padding: 14px 0; border-top: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); }
+  .notes dl > div:first-child { padding-top: 0; border-top: 0; }
+  .notes dt { font-size: 14px; font-weight: 600; }
+  .notes dd { margin-top: 5px; font-size: 13.5px; line-height: 1.7; color: var(--ds-color-copy-subtle); }
+
+  .setup { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: start; }
+  .setup code { font-size: .92em; color: var(--ds-color-brand-soft); }
+  .guides { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 20px; font-size: 13px; font-weight: 600; color: var(--ds-color-brand-muted); }
+  .config { min-width: 0; overflow: hidden; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 18%, transparent); background: #050b17; }
+  .config figcaption { padding: 11px 20px; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 12%, transparent); font: 12px ui-monospace, monospace; color: var(--ds-color-copy-subtle); }
+  .config :global(pre) { margin: 0; overflow-x: auto; padding: 20px; background: transparent !important; font-size: 12.5px; line-height: 1.75; }
+
+  .related { display: grid; gap: 10px; margin-top: 24px; }
+  .related a { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 18px 22px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 13%, transparent); background: color-mix(in srgb, var(--ds-color-surface) 40%, var(--ds-color-canvas)); transition: border-color 180ms ease; }
+  .related img { width: 44px; height: 44px; object-fit: contain; }
+  .related a > span { display: grid; gap: 3px; }
+  .related strong { display: flex; align-items: center; gap: 9px; font-size: 15px; }
+  .related em { padding: 1px 7px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 55%, transparent); font-size: 10.5px; font-style: normal; color: var(--ds-color-brand-soft); }
+  .related a > span > span { font-size: 13px; line-height: 1.6; color: var(--ds-color-copy-subtle); }
+  .related i { font-style: normal; color: var(--ds-color-brand-muted); }
+
+
+  .start { padding: 52px 24px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); background: radial-gradient(70% 120% at 50% 130%, rgb(var(--ds-shader-rgb) / 26%), transparent 70%); text-align: center; }
+  .pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 96px; }
+  .pager a { display: grid; gap: 4px; padding: 16px 20px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 13%, transparent); }
+  .pager a:last-child { text-align: right; }
+  .pager span { font-size: 12px; color: var(--ds-color-copy-subtle); }
+  .pager i { font-style: normal; }
+  .pager strong { font-size: 14px; }
+
+  .guides a:focus-visible, .related a:focus-visible, .pager a:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .related a:hover, .pager a:hover { border-color: color-mix(in srgb, var(--ds-color-brand) 75%, transparent); }
+    .guides a:hover { color: var(--ds-color-foreground); }
+  }
+  @media (max-width: 960px) {
+    .intro, .setup, .notes { grid-template-columns: minmax(0, 1fr); }
+    .intro { gap: 28px; }
+    /* The flow turns downwards when its three parts no longer fit side by side. */
+    .flow { grid-template-columns: minmax(0, 1fr); }
+    .wire { justify-self: center; width: 1px; height: 32px; background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--ds-color-brand-muted) 70%, transparent) 0 3px, transparent 3px 8px); }
+    .wire i { top: 0; left: -2.5px; animation-name: travel-down; }
+    .features { grid-template-columns: minmax(0, 1fr); }
+  }
+  @keyframes travel-down { from { transform: translateY(0); opacity: 0; } 15%, 85% { opacity: 1; } to { transform: translateY(26px); opacity: 0; } }
+  @media (max-width: 640px) {
+    .hero { padding: 96px 0 40px; }
+    .wrap, .band { padding-inline: 16px; }
+    .band { padding-top: 56px; }
+    .band h2 { font-size: 26px; }
+    .words { padding: 18px 4px; background: color-mix(in srgb, var(--ds-color-canvas) 60%, transparent); }
+    .words { padding-inline: 14px; }
+    .actions { flex-direction: column; }
+    .notes { padding: 22px 18px; }
+    .related a { grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding: 16px; }
+    .related img { width: 36px; height: 36px; }
+    .related i { display: none; }
+    .pager { margin-bottom: 64px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wire i { display: none; }
+    .related a { transition: none; }
+  }
+.flow {grid-template-columns:minmax(0,1fr) 40px minmax(0,.8fr) 40px minmax(0,1fr);align-items:center;} .core {padding:24px 18px;gap:12px;box-shadow:none;} .core img {width:52px;height:52px;} .core strong {font-size:16px;} .core p {font-weight:400;color:var(--ds-color-copy);font-size:13px;} .features li {grid-template-columns:44px minmax(0,1fr);} .notes {background:transparent;padding:0;border:0;} .notes dl {display:grid;gap:16px;} .notes dl > div,.notes dl > div:first-child {padding:20px;border:1px solid color-mix(in srgb,var(--ds-color-brand-muted) 16%,transparent);border-radius:14px;display:grid;grid-template-columns:44px 1fr;column-gap:16px;} .notes dt {align-self:center;} .notes dd {grid-column:2;} .notes :global(.feature-icon) {grid-row:1 / 3;} @media(max-width:700px){.flow{grid-template-columns:minmax(0,1fr);}}
+</style>

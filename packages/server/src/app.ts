@@ -417,8 +417,9 @@ export function createRuntime(options: CreateRuntimeOptions = {}) {
         if (!source) return null;
         return registry
           .get(source.service.adapter)
-          .catalog.actions.map(({ id, inputSchema, description }) => ({
+          .catalog.actions.map(({ id, inputSchema, description, safe }) => ({
             id,
+            ...(safe ? { safe: true } : {}),
             ...(description !== undefined ? { description } : {}),
             ...(inputSchema ? { inputSchema } : {}),
           }));

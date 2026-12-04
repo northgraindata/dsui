@@ -1,8 +1,27 @@
 import type { ActionRuntimeContext } from "@northgraindata/dsui-adapter-sdk";
-import { artifactNames, readArtifactDetail } from "../artifacts.js";
+import {
+  artifactNames,
+  readArtifactDetail,
+  readRunResults,
+} from "../artifacts.js";
 import type { DbtContext } from "../context.js";
 import type { DbtLocalExecution } from "../local.js";
+import { archiveRun } from "../run-history.js";
 import { dbtRunStore } from "../stores/runs.js";
+
+/**
+ * Keeps the run in the target directory before the next command replaces it,
+ * such as one made in a terminal.
+ */
+export async function keepTargetRun(
+  config: Extract<DbtContext["config"], { method: "local" }>,
+  blobs: ActionRuntimeContext["blobs"],
+) {
+  const found = await readRunResults(config);
+  if (!found.data) return;
+  const bytes = new TextEncoder().encode(JSON.stringify(found.data));
+  await archiveRun(blobs, found.data, bytes);
+}
 
 export async function archiveLocalRun(
   config: Extract<DbtContext["config"], { method: "local" }>,
@@ -22,6 +41,8 @@ export async function archiveLocalRun(
       };
     }),
   );
+  // The pages read history from the run results themselves.
+  await keepTargetRun(config, ctx.blobs);
   const store = ctx.stores.get(dbtRunStore);
   store.actions.addRun({
     id,

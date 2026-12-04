@@ -96,6 +96,12 @@ export type ActionResult<TOutput> = ActionSuccess<TOutput> | ActionFailure;
  */
 export interface ActionDefinition<TInput, TOutput, TContext = unknown> {
   readonly description?: string;
+  /**
+   * True only when running this loses nothing and can be undone, such as a
+   * statistics refresh or an export. An assistant treats every other action as
+   * irreversible and asks before running it.
+   */
+  readonly safe?: boolean;
   /** Discriminant: always `"action"`. */
   readonly kind: "action";
   /** Unique within the adapter, e.g. `"suspend-warehouse"`. */
@@ -157,6 +163,8 @@ export interface ActionExecutionWithSignals<TOutput> {
  */
 export interface AnyActionDefinition {
   readonly description?: string;
+  /** See {@link ActionDefinition.safe}. */
+  readonly safe?: boolean;
   /** Discriminant: always `"action"`. */
   readonly kind: "action";
   /** Unique within the adapter. */

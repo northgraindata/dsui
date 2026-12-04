@@ -1,0 +1,16 @@
+{
+  "name": "AI diagnostics",
+  "group": "ai",
+  "plan": "cloud",
+  "order": 9,
+  "tagline": "Go from a failed run to a proposed fix.",
+  "features": [
+    "Investigations triggered by signals",
+    "Reports that show their evidence",
+    "Draft pull and merge requests"
+  ],
+  "icon": "/assets/ai-diagnostics-icon.webp",
+  "link": {
+    "kind": "pricing"
+  }
+}

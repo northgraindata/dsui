@@ -1,0 +1,1687 @@
+{
+  "child_map": {
+    "exposure.shop.finance_dashboard": [],
+    "model.shop.dim_customers": [
+      "exposure.shop.finance_dashboard",
+      "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+      "test.shop.unique_dim_customers_email.0472f7c2e8"
+    ],
+    "model.shop.fct_invoices": ["model.shop.rpt_invoice_totals"],
+    "model.shop.fct_orders": [
+      "exposure.shop.finance_dashboard",
+      "model.shop.dim_customers",
+      "model.shop.fct_invoices",
+      "test.shop.assert_amount_not_negative",
+      "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+      "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+      "test.shop.unique_fct_orders_order_id.523ddb6ce5"
+    ],
+    "model.shop.rpt_invoice_totals": [],
+    "model.shop.stg_customers": [
+      "model.shop.dim_customers",
+      "model.shop.fct_orders"
+    ],
+    "model.shop.stg_orders": [
+      "model.shop.fct_orders",
+      "snapshot.shop.orders_snapshot"
+    ],
+    "seed.shop.raw_customers": ["model.shop.stg_customers"],
+    "seed.shop.raw_orders": [],
+    "snapshot.shop.orders_snapshot": [],
+    "source.shop.app.raw_orders": ["model.shop.stg_orders"],
+    "test.shop.assert_amount_not_negative": [],
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0": [],
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4": [],
+    "test.shop.unique_dim_customers_email.0472f7c2e8": [],
+    "test.shop.unique_fct_orders_order_id.523ddb6ce5": []
+  },
+  "disabled": {},
+  "docs": {
+    "doc.shop.__overview__": {
+      "block_contents": "# Shop\nThe shop's models.",
+      "name": "__overview__",
+      "original_file_path": "models/docs.md",
+      "package_name": "shop",
+      "path": "docs.md",
+      "resource_type": "doc",
+      "unique_id": "doc.shop.__overview__"
+    },
+    "doc.shop.paid": {
+      "block_contents": "An order counts once it is paid.",
+      "name": "paid",
+      "original_file_path": "models/docs.md",
+      "package_name": "shop",
+      "path": "docs.md",
+      "resource_type": "doc",
+      "unique_id": "doc.shop.paid"
+    }
+  },
+  "exposures": {
+    "exposure.shop.finance_dashboard": {
+      "config": {
+        "enabled": true,
+        "meta": {},
+        "tags": []
+      },
+      "created_at": 1795992991.655871,
+      "depends_on": {
+        "macros": [],
+        "nodes": ["model.shop.fct_orders", "model.shop.dim_customers"]
+      },
+      "description": "Weekly revenue.",
+      "fqn": ["shop", "marts", "finance_dashboard"],
+      "label": null,
+      "maturity": null,
+      "meta": {},
+      "metrics": [],
+      "name": "finance_dashboard",
+      "original_file_path": "models/marts/schema.yml",
+      "owner": {
+        "email": "finance@example.com",
+        "name": "Finance"
+      },
+      "package_name": "shop",
+      "path": "marts/schema.yml",
+      "refs": [
+        {
+          "name": "fct_orders",
+          "package": null,
+          "version": null
+        },
+        {
+          "name": "dim_customers",
+          "package": null,
+          "version": null
+        }
+      ],
+      "resource_type": "exposure",
+      "sources": [],
+      "tags": [],
+      "type": "dashboard",
+      "unique_id": "exposure.shop.finance_dashboard",
+      "unrendered_config": {},
+      "url": null
+    }
+  },
+  "functions": {},
+  "group_map": {},
+  "groups": {},
+  "macros": {},
+  "metadata": {
+    "adapter_type": "duckdb",
+    "dbt_schema_version": "https://schemas.getdbt.com/dbt/manifest/v12.json",
+    "dbt_version": "1.12.7",
+    "generated_at": "2026-11-29T22:56:35.874760Z",
+    "invocation_id": "39f35ba2-6142-4e86-8572-ec60e3e0a7b1",
+    "invocation_started_at": "2026-11-29T22:56:30.606124+00:00",
+    "project_id": "fb54f3c5992b96d001bb16e8e92d968d",
+    "project_name": "shop",
+    "quoting": {
+      "column": null,
+      "database": true,
+      "identifier": true,
+      "schema": true
+    },
+    "run_started_at": "2026-11-29T22:56:30.606376+00:00",
+    "send_anonymous_usage_stats": false,
+    "user_id": null
+  },
+  "metrics": {},
+  "nodes": {
+    "model.shop.dim_customers": {
+      "access": "protected",
+      "alias": "dim_customers",
+      "checksum": {
+        "checksum": "29dd61518a0a322130db2580faca3cc258114e5e1ad04be040f3e31a1a3a5e13",
+        "name": "sha256"
+      },
+      "columns": {
+        "email": {
+          "config": {
+            "meta": {},
+            "tags": []
+          },
+          "constraints": [],
+          "data_type": null,
+          "description": "",
+          "dimension": null,
+          "doc_blocks": [],
+          "entity": null,
+          "granularity": null,
+          "meta": {},
+          "name": "email",
+          "quote": null,
+          "tags": []
+        }
+      },
+      "compiled": true,
+      "compiled_code": "select c.customer_id, c.email, count(o.order_id) as orders\nfrom \"shop\".\"main\".\"stg_customers\" c left join \"shop\".\"main\".\"fct_orders\" o using (customer_id) group by 1, 2",
+      "compiled_path": "target/compiled/shop/models/marts/dim_customers.sql",
+      "config": {
+        "access": "protected",
+        "alias": null,
+        "batch_size": null,
+        "begin": null,
+        "column_types": {},
+        "concurrent_batches": null,
+        "contract": {
+          "alias_types": true,
+          "enforced": false
+        },
+        "database": null,
+        "docs": {
+          "node_color": null,
+          "show": true
+        },
+        "enabled": true,
+        "event_time": null,
+        "freshness": null,
+        "full_refresh": null,
+        "grants": {},
+        "group": null,
+        "incremental_strategy": null,
+        "latest_version_pointer": {
+          "alias": null,
+          "enabled": null
+        },
+        "lookback": 1,
+        "materialized": "table",
+        "meta": {},
+        "on_configuration_change": "apply",
+        "on_error": null,
+        "on_schema_change": "ignore",
+        "packages": [],
+        "persist_docs": {},
+        "post-hook": [],
+        "pre-hook": [],
+        "quoting": {},
+        "schema": null,
+        "static_analysis": null,
+        "tags": ["finance"],
+        "unique_key": null
+      },
+      "constraints": [],
+      "contract": {
+        "alias_types": true,
+        "checksum": null,
+        "enforced": false
+      },
+      "created_at": 1795992991.6013749,
+      "database": "shop",
+      "depends_on": {
+        "macros": [],
+        "nodes": ["model.shop.stg_customers", "model.shop.fct_orders"]
+      },
+      "deprecation_date": null,
+      "description": "One row per customer.",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "extra_ctes": [],
+      "extra_ctes_injected": true,
+      "fqn": ["shop", "marts", "dim_customers"],
+      "functions": [],
+      "group": null,
+      "language": "sql",
+      "latest_version": null,
+      "meta": {},
+      "metrics": [],
+      "name": "dim_customers",
+      "original_file_path": "models/marts/dim_customers.sql",
+      "package_name": "shop",
+      "patch_path": "shop://models/marts/schema.yml",
+      "path": "marts/dim_customers.sql",
+      "primary_key": ["email"],
+      "raw_code": "select c.customer_id, c.email, count(o.order_id) as orders\nfrom {{ ref('stg_customers') }} c left join {{ ref('fct_orders') }} o using (customer_id) group by 1, 2",
+      "refs": [
+        {
+          "name": "stg_customers",
+          "package": null,
+          "version": null
+        },
+        {
+          "name": "fct_orders",
+          "package": null,
+          "version": null
+        }
+      ],
+      "relation_name": "\"shop\".\"main\".\"dim_customers\"",
+      "resource_type": "model",
+      "schema": "main",
+      "sources": [],
+      "tags": ["finance"],
+      "time_spine": null,
+      "unique_id": "model.shop.dim_customers",
+      "unrendered_config": {
+        "materialized": "table",
+        "tags": ["finance"]
+      },
+      "version": null
+    },
+    "model.shop.fct_invoices": {
+      "access": "protected",
+      "alias": "fct_invoices",
+      "checksum": {
+        "checksum": "7b32c9626e5cc71b70f1354f0dd5cbd01a934d2045a68b6a8f4fa352a718980c",
+        "name": "sha256"
+      },
+      "columns": {},
+      "compiled": true,
+      "compiled_code": "select order_id, coupon_percent_off from \"shop\".\"main\".\"fct_orders\"",
+      "compiled_path": "target/compiled/shop/models/marts/fct_invoices.sql",
+      "config": {
+        "access": "protected",
+        "alias": null,
+        "batch_size": null,
+        "begin": null,
+        "column_types": {},
+        "concurrent_batches": null,
+        "contract": {
+          "alias_types": true,
+          "enforced": false
+        },
+        "database": null,
+        "docs": {
+          "node_color": null,
+          "show": true
+        },
+        "enabled": true,
+        "event_time": null,
+        "freshness": null,
+        "full_refresh": null,
+        "grants": {},
+        "group": null,
+        "incremental_strategy": null,
+        "latest_version_pointer": {
+          "alias": null,
+          "enabled": null
+        },
+        "lookback": 1,
+        "materialized": "table",
+        "meta": {},
+        "on_configuration_change": "apply",
+        "on_error": null,
+        "on_schema_change": "ignore",
+        "packages": [],
+        "persist_docs": {},
+        "post-hook": [],
+        "pre-hook": [],
+        "quoting": {},
+        "schema": null,
+        "static_analysis": null,
+        "tags": ["finance"],
+        "unique_key": null
+      },
+      "constraints": [],
+      "contract": {
+        "alias_types": true,
+        "checksum": null,
+        "enforced": false
+      },
+      "created_at": 1795992991.274218,
+      "database": "shop",
+      "depends_on": {
+        "macros": [],
+        "nodes": ["model.shop.fct_orders"]
+      },
+      "deprecation_date": null,
+      "description": "",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "extra_ctes": [],
+      "extra_ctes_injected": true,
+      "fqn": ["shop", "marts", "fct_invoices"],
+      "functions": [],
+      "group": null,
+      "language": "sql",
+      "latest_version": null,
+      "meta": {},
+      "metrics": [],
+      "name": "fct_invoices",
+      "original_file_path": "models/marts/fct_invoices.sql",
+      "package_name": "shop",
+      "patch_path": null,
+      "path": "marts/fct_invoices.sql",
+      "primary_key": [],
+      "raw_code": "select order_id, coupon_percent_off from {{ ref('fct_orders') }}",
+      "refs": [
+        {
+          "name": "fct_orders",
+          "package": null,
+          "version": null
+        }
+      ],
+      "relation_name": "\"shop\".\"main\".\"fct_invoices\"",
+      "resource_type": "model",
+      "schema": "main",
+      "sources": [],
+      "tags": ["finance"],
+      "time_spine": null,
+      "unique_id": "model.shop.fct_invoices",
+      "unrendered_config": {
+        "materialized": "table",
+        "tags": ["finance"]
+      },
+      "version": null
+    },
+    "model.shop.fct_orders": {
+      "access": "protected",
+      "alias": "fct_orders",
+      "checksum": {
+        "checksum": "a22677a03d356705ce77426733226eef4b470c1fc8c1e69ff43136bfdd449f17",
+        "name": "sha256"
+      },
+      "columns": {
+        "amount": {
+          "config": {
+            "meta": {},
+            "tags": []
+          },
+          "constraints": [],
+          "data_type": null,
+          "description": "In euros.",
+          "dimension": null,
+          "doc_blocks": [],
+          "entity": null,
+          "granularity": null,
+          "meta": {},
+          "name": "amount",
+          "quote": null,
+          "tags": []
+        },
+        "customer_id": {
+          "config": {
+            "meta": {},
+            "tags": []
+          },
+          "constraints": [],
+          "data_type": null,
+          "description": "",
+          "dimension": null,
+          "doc_blocks": [],
+          "entity": null,
+          "granularity": null,
+          "meta": {},
+          "name": "customer_id",
+          "quote": null,
+          "tags": []
+        },
+        "order_id": {
+          "config": {
+            "meta": {},
+            "tags": []
+          },
+          "constraints": [],
+          "data_type": null,
+          "description": "The order's id.",
+          "dimension": null,
+          "doc_blocks": [],
+          "entity": null,
+          "granularity": null,
+          "meta": {},
+          "name": "order_id",
+          "quote": null,
+          "tags": []
+        }
+      },
+      "compiled": true,
+      "compiled_code": "\nselect o.order_id, o.customer_id, o.amount, o.ordered_at, c.email\nfrom \"shop\".\"main\".\"stg_orders\" o left join \"shop\".\"main\".\"stg_customers\" c using (customer_id)\nwhere o.status = 'paid'",
+      "compiled_path": "target/compiled/shop/models/marts/fct_orders.sql",
+      "config": {
+        "access": "protected",
+        "alias": null,
+        "batch_size": null,
+        "begin": null,
+        "column_types": {},
+        "concurrent_batches": null,
+        "contract": {
+          "alias_types": true,
+          "enforced": false
+        },
+        "database": null,
+        "docs": {
+          "node_color": null,
+          "show": true
+        },
+        "enabled": true,
+        "event_time": null,
+        "freshness": null,
+        "full_refresh": null,
+        "grants": {},
+        "group": null,
+        "incremental_strategy": null,
+        "latest_version_pointer": {
+          "alias": null,
+          "enabled": null
+        },
+        "lookback": 1,
+        "materialized": "incremental",
+        "meta": {
+          "owner": "finance"
+        },
+        "on_configuration_change": "apply",
+        "on_error": null,
+        "on_schema_change": "ignore",
+        "packages": [],
+        "persist_docs": {},
+        "post-hook": [],
+        "pre-hook": [],
+        "quoting": {},
+        "schema": null,
+        "static_analysis": null,
+        "tags": ["finance"],
+        "unique_key": "order_id"
+      },
+      "constraints": [],
+      "contract": {
+        "alias_types": true,
+        "checksum": null,
+        "enforced": false
+      },
+      "created_at": 1795992991.600843,
+      "database": "shop",
+      "depends_on": {
+        "macros": [],
+        "nodes": ["model.shop.stg_orders", "model.shop.stg_customers"]
+      },
+      "deprecation_date": null,
+      "description": "Paid orders, one row each. See An order counts once it is paid..",
+      "doc_blocks": ["doc.shop.paid"],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "extra_ctes": [],
+      "extra_ctes_injected": true,
+      "fqn": ["shop", "marts", "fct_orders"],
+      "functions": [],
+      "group": null,
+      "language": "sql",
+      "latest_version": null,
+      "meta": {
+        "owner": "finance"
+      },
+      "metrics": [],
+      "name": "fct_orders",
+      "original_file_path": "models/marts/fct_orders.sql",
+      "package_name": "shop",
+      "patch_path": "shop://models/marts/schema.yml",
+      "path": "marts/fct_orders.sql",
+      "primary_key": ["order_id"],
+      "raw_code": "{{ config(materialized='incremental', unique_key='order_id') }}\nselect o.order_id, o.customer_id, o.amount, o.ordered_at, c.email\nfrom {{ ref('stg_orders') }} o left join {{ ref('stg_customers') }} c using (customer_id)\nwhere o.status = 'paid'",
+      "refs": [
+        {
+          "name": "stg_orders",
+          "package": null,
+          "version": null
+        },
+        {
+          "name": "stg_customers",
+          "package": null,
+          "version": null
+        }
+      ],
+      "relation_name": "\"shop\".\"main\".\"fct_orders\"",
+      "resource_type": "model",
+      "schema": "main",
+      "sources": [],
+      "tags": ["finance"],
+      "time_spine": null,
+      "unique_id": "model.shop.fct_orders",
+      "unrendered_config": {
+        "materialized": "incremental",
+        "meta": {
+          "owner": "finance"
+        },
+        "tags": ["finance"],
+        "unique_key": "order_id"
+      },
+      "version": null
+    },
+    "model.shop.rpt_invoice_totals": {
+      "access": "protected",
+      "alias": "rpt_invoice_totals",
+      "checksum": {
+        "checksum": "d85d97f06a85497ce65071d79eeb365f8c5c563daafb2ffe8cb5d1ef599e9075",
+        "name": "sha256"
+      },
+      "columns": {},
+      "compiled": true,
+      "compiled_code": "select count(*) as invoices from \"shop\".\"main\".\"fct_invoices\"",
+      "compiled_path": "target/compiled/shop/models/marts/rpt_invoice_totals.sql",
+      "config": {
+        "access": "protected",
+        "alias": null,
+        "batch_size": null,
+        "begin": null,
+        "column_types": {},
+        "concurrent_batches": null,
+        "contract": {
+          "alias_types": true,
+          "enforced": false
+        },
+        "database": null,
+        "docs": {
+          "node_color": null,
+          "show": true
+        },
+        "enabled": true,
+        "event_time": null,
+        "freshness": null,
+        "full_refresh": null,
+        "grants": {},
+        "group": null,
+        "incremental_strategy": null,
+        "latest_version_pointer": {
+          "alias": null,
+          "enabled": null
+        },
+        "lookback": 1,
+        "materialized": "table",
+        "meta": {},
+        "on_configuration_change": "apply",
+        "on_error": null,
+        "on_schema_change": "ignore",
+        "packages": [],
+        "persist_docs": {},
+        "post-hook": [],
+        "pre-hook": [],
+        "quoting": {},
+        "schema": null,
+        "static_analysis": null,
+        "tags": ["finance"],
+        "unique_key": null
+      },
+      "constraints": [],
+      "contract": {
+        "alias_types": true,
+        "checksum": null,
+        "enforced": false
+      },
+      "created_at": 1795992991.277875,
+      "database": "shop",
+      "depends_on": {
+        "macros": [],
+        "nodes": ["model.shop.fct_invoices"]
+      },
+      "deprecation_date": null,
+      "description": "",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "extra_ctes": [],
+      "extra_ctes_injected": true,
+      "fqn": ["shop", "marts", "rpt_invoice_totals"],
+      "functions": [],
+      "group": null,
+      "language": "sql",
+      "latest_version": null,
+      "meta": {},
+      "metrics": [],
+      "name": "rpt_invoice_totals",
+      "original_file_path": "models/marts/rpt_invoice_totals.sql",
+      "package_name": "shop",
+      "patch_path": null,
+      "path": "marts/rpt_invoice_totals.sql",
+      "primary_key": [],
+      "raw_code": "select count(*) as invoices from {{ ref('fct_invoices') }}",
+      "refs": [
+        {
+          "name": "fct_invoices",
+          "package": null,
+          "version": null
+        }
+      ],
+      "relation_name": "\"shop\".\"main\".\"rpt_invoice_totals\"",
+      "resource_type": "model",
+      "schema": "main",
+      "sources": [],
+      "tags": ["finance"],
+      "time_spine": null,
+      "unique_id": "model.shop.rpt_invoice_totals",
+      "unrendered_config": {
+        "materialized": "table",
+        "tags": ["finance"]
+      },
+      "version": null
+    },
+    "model.shop.stg_customers": {
+      "access": "protected",
+      "alias": "stg_customers",
+      "checksum": {
+        "checksum": "37deaf2d7304a92680e97766e4d3bd67d1e3a6f5e99914947eab94d337556072",
+        "name": "sha256"
+      },
+      "columns": {},
+      "compiled": true,
+      "compiled_code": "select id as customer_id, email, created_at from \"shop\".\"main\".\"raw_customers\"",
+      "compiled_path": "target/compiled/shop/models/staging/stg_customers.sql",
+      "config": {
+        "access": "protected",
+        "alias": null,
+        "batch_size": null,
+        "begin": null,
+        "column_types": {},
+        "concurrent_batches": null,
+        "contract": {
+          "alias_types": true,
+          "enforced": false
+        },
+        "database": null,
+        "docs": {
+          "node_color": null,
+          "show": true
+        },
+        "enabled": true,
+        "event_time": null,
+        "freshness": null,
+        "full_refresh": null,
+        "grants": {},
+        "group": null,
+        "incremental_strategy": null,
+        "latest_version_pointer": {
+          "alias": null,
+          "enabled": null
+        },
+        "lookback": 1,
+        "materialized": "view",
+        "meta": {},
+        "on_configuration_change": "apply",
+        "on_error": null,
+        "on_schema_change": "ignore",
+        "packages": [],
+        "persist_docs": {},
+        "post-hook": [],
+        "pre-hook": [],
+        "quoting": {},
+        "schema": null,
+        "static_analysis": null,
+        "tags": ["staging"],
+        "unique_key": null
+      },
+      "constraints": [],
+      "contract": {
+        "alias_types": true,
+        "checksum": null,
+        "enforced": false
+      },
+      "created_at": 1795992991.261622,
+      "database": "shop",
+      "depends_on": {
+        "macros": [],
+        "nodes": ["seed.shop.raw_customers"]
+      },
+      "deprecation_date": null,
+      "description": "",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "extra_ctes": [],
+      "extra_ctes_injected": true,
+      "fqn": ["shop", "staging", "stg_customers"],
+      "functions": [],
+      "group": null,
+      "language": "sql",
+      "latest_version": null,
+      "meta": {},
+      "metrics": [],
+      "name": "stg_customers",
+      "original_file_path": "models/staging/stg_customers.sql",
+      "package_name": "shop",
+      "patch_path": null,
+      "path": "staging/stg_customers.sql",
+      "primary_key": [],
+      "raw_code": "select id as customer_id, email, created_at from {{ ref('raw_customers') }}",
+      "refs": [
+        {
+          "name": "raw_customers",
+          "package": null,
+          "version": null
+        }
+      ],
+      "relation_name": "\"shop\".\"main\".\"stg_customers\"",
+      "resource_type": "model",
+      "schema": "main",
+      "sources": [],
+      "tags": ["staging"],
+      "time_spine": null,
+      "unique_id": "model.shop.stg_customers",
+      "unrendered_config": {
+        "materialized": "view",
+        "tags": ["staging"]
+      },
+      "version": null
+    },
+    "model.shop.stg_orders": {
+      "access": "protected",
+      "alias": "stg_orders",
+      "checksum": {
+        "checksum": "e7840a98a5d018f51bc8c1bf0c68a0ce47617b2f36a9a7e73dec792fe4917235",
+        "name": "sha256"
+      },
+      "columns": {},
+      "compiled": true,
+      "compiled_code": "select id as order_id, customer_id, status, amount, cast(ordered_at as timestamp) as ordered_at\nfrom \"shop\".\"main\".\"raw_orders\"",
+      "compiled_path": "target/compiled/shop/models/staging/stg_orders.sql",
+      "config": {
+        "access": "protected",
+        "alias": null,
+        "batch_size": null,
+        "begin": null,
+        "column_types": {},
+        "concurrent_batches": null,
+        "contract": {
+          "alias_types": true,
+          "enforced": false
+        },
+        "database": null,
+        "docs": {
+          "node_color": null,
+          "show": true
+        },
+        "enabled": true,
+        "event_time": null,
+        "freshness": null,
+        "full_refresh": null,
+        "grants": {},
+        "group": null,
+        "incremental_strategy": null,
+        "latest_version_pointer": {
+          "alias": null,
+          "enabled": null
+        },
+        "lookback": 1,
+        "materialized": "view",
+        "meta": {},
+        "on_configuration_change": "apply",
+        "on_error": null,
+        "on_schema_change": "ignore",
+        "packages": [],
+        "persist_docs": {},
+        "post-hook": [],
+        "pre-hook": [],
+        "quoting": {},
+        "schema": null,
+        "static_analysis": null,
+        "tags": ["staging"],
+        "unique_key": null
+      },
+      "constraints": [],
+      "contract": {
+        "alias_types": true,
+        "checksum": null,
+        "enforced": false
+      },
+      "created_at": 1795992991.2729862,
+      "database": "shop",
+      "depends_on": {
+        "macros": [],
+        "nodes": ["source.shop.app.raw_orders"]
+      },
+      "deprecation_date": null,
+      "description": "",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "extra_ctes": [],
+      "extra_ctes_injected": true,
+      "fqn": ["shop", "staging", "stg_orders"],
+      "functions": [],
+      "group": null,
+      "language": "sql",
+      "latest_version": null,
+      "meta": {},
+      "metrics": [],
+      "name": "stg_orders",
+      "original_file_path": "models/staging/stg_orders.sql",
+      "package_name": "shop",
+      "patch_path": null,
+      "path": "staging/stg_orders.sql",
+      "primary_key": [],
+      "raw_code": "select id as order_id, customer_id, status, amount, cast(ordered_at as timestamp) as ordered_at\nfrom {{ source('app', 'raw_orders') }}",
+      "refs": [],
+      "relation_name": "\"shop\".\"main\".\"stg_orders\"",
+      "resource_type": "model",
+      "schema": "main",
+      "sources": [["app", "raw_orders"]],
+      "tags": ["staging"],
+      "time_spine": null,
+      "unique_id": "model.shop.stg_orders",
+      "unrendered_config": {
+        "materialized": "view",
+        "tags": ["staging"]
+      },
+      "version": null
+    },
+    "seed.shop.raw_customers": {
+      "alias": "raw_customers",
+      "checksum": {
+        "checksum": "3db5b8895f9587ffcb1e3a60014f39de094de26f0e224dc468289847a303975b",
+        "name": "sha256"
+      },
+      "columns": {},
+      "config": {
+        "alias": null,
+        "batch_size": null,
+        "begin": null,
+        "column_types": {},
+        "concurrent_batches": null,
+        "contract": {
+          "alias_types": true,
+          "enforced": false
+        },
+        "database": null,
+        "delimiter": ",",
+        "docs": {
+          "node_color": null,
+          "show": true
+        },
+        "enabled": true,
+        "event_time": null,
+        "full_refresh": null,
+        "grants": {},
+        "group": null,
+        "incremental_strategy": null,
+        "lookback": 1,
+        "materialized": "seed",
+        "meta": {},
+        "on_configuration_change": "apply",
+        "on_schema_change": "ignore",
+        "packages": [],
+        "persist_docs": {},
+        "post-hook": [],
+        "pre-hook": [],
+        "quote_columns": null,
+        "quoting": {},
+        "schema": null,
+        "static_analysis": null,
+        "tags": [],
+        "unique_key": null
+      },
+      "created_at": 1795992991.385806,
+      "database": "shop",
+      "depends_on": {
+        "macros": []
+      },
+      "description": "",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "fqn": ["shop", "raw_customers"],
+      "group": null,
+      "meta": {},
+      "name": "raw_customers",
+      "original_file_path": "seeds/raw_customers.csv",
+      "package_name": "shop",
+      "patch_path": null,
+      "path": "raw_customers.csv",
+      "raw_code": "",
+      "relation_name": "\"shop\".\"main\".\"raw_customers\"",
+      "resource_type": "seed",
+      "schema": "main",
+      "tags": [],
+      "unique_id": "seed.shop.raw_customers",
+      "unrendered_config": {}
+    },
+    "seed.shop.raw_orders": {
+      "alias": "raw_orders",
+      "checksum": {
+        "checksum": "99dadc0025fa5e3eeed32e20a17d8ba689dba1d475bfc933c56fb8932feefa20",
+        "name": "sha256"
+      },
+      "columns": {},
+      "config": {
+        "alias": null,
+        "batch_size": null,
+        "begin": null,
+        "column_types": {},
+        "concurrent_batches": null,
+        "contract": {
+          "alias_types": true,
+          "enforced": false
+        },
+        "database": null,
+        "delimiter": ",",
+        "docs": {
+          "node_color": null,
+          "show": true
+        },
+        "enabled": true,
+        "event_time": null,
+        "full_refresh": null,
+        "grants": {},
+        "group": null,
+        "incremental_strategy": null,
+        "lookback": 1,
+        "materialized": "seed",
+        "meta": {},
+        "on_configuration_change": "apply",
+        "on_schema_change": "ignore",
+        "packages": [],
+        "persist_docs": {},
+        "post-hook": [],
+        "pre-hook": [],
+        "quote_columns": null,
+        "quoting": {},
+        "schema": null,
+        "static_analysis": null,
+        "tags": [],
+        "unique_key": null
+      },
+      "created_at": 1795992991.387258,
+      "database": "shop",
+      "depends_on": {
+        "macros": []
+      },
+      "description": "",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "fqn": ["shop", "raw_orders"],
+      "group": null,
+      "meta": {},
+      "name": "raw_orders",
+      "original_file_path": "seeds/raw_orders.csv",
+      "package_name": "shop",
+      "patch_path": null,
+      "path": "raw_orders.csv",
+      "raw_code": "",
+      "relation_name": "\"shop\".\"main\".\"raw_orders\"",
+      "resource_type": "seed",
+      "schema": "main",
+      "tags": [],
+      "unique_id": "seed.shop.raw_orders",
+      "unrendered_config": {}
+    },
+    "snapshot.shop.orders_snapshot": {
+      "alias": "orders_snapshot",
+      "checksum": {
+        "checksum": "08f2fa96e0380026a1823c9fbd097086d4cf7a84e513422a532320cf38ffc8ac",
+        "name": "sha256"
+      },
+      "columns": {},
+      "compiled": true,
+      "compiled_code": "select * from \"shop\".\"main\".\"stg_orders\"",
+      "compiled_path": "target/compiled/shop/snapshots/orders_snapshot.yml/orders_snapshot.sql",
+      "config": {
+        "alias": null,
+        "batch_size": null,
+        "begin": null,
+        "check_cols": ["status"],
+        "column_types": {},
+        "concurrent_batches": null,
+        "contract": {
+          "alias_types": true,
+          "enforced": false
+        },
+        "database": null,
+        "dbt_valid_to_current": null,
+        "docs": {
+          "node_color": null,
+          "show": true
+        },
+        "enabled": true,
+        "event_time": null,
+        "full_refresh": null,
+        "grants": {},
+        "group": null,
+        "incremental_strategy": null,
+        "lookback": 1,
+        "materialized": "snapshot",
+        "meta": {},
+        "on_configuration_change": "apply",
+        "on_schema_change": "ignore",
+        "packages": [],
+        "persist_docs": {},
+        "post-hook": [],
+        "pre-hook": [],
+        "quoting": {},
+        "schema": "snapshots",
+        "snapshot_meta_column_names": {
+          "dbt_is_deleted": null,
+          "dbt_scd_id": null,
+          "dbt_updated_at": null,
+          "dbt_valid_from": null,
+          "dbt_valid_to": null
+        },
+        "static_analysis": null,
+        "strategy": "check",
+        "tags": [],
+        "target_database": null,
+        "target_schema": null,
+        "unique_key": "order_id",
+        "updated_at": null
+      },
+      "contract": {
+        "alias_types": true,
+        "checksum": null,
+        "enforced": false
+      },
+      "created_at": 1795992991.4913762,
+      "database": "shop",
+      "depends_on": {
+        "macros": [],
+        "nodes": ["model.shop.stg_orders"]
+      },
+      "description": "",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "extra_ctes": [],
+      "extra_ctes_injected": true,
+      "fqn": ["shop", "orders_snapshot"],
+      "functions": [],
+      "group": null,
+      "language": "sql",
+      "meta": {},
+      "metrics": [],
+      "name": "orders_snapshot",
+      "original_file_path": "snapshots/orders_snapshot.yml",
+      "package_name": "shop",
+      "patch_path": "shop://snapshots/orders_snapshot.yml",
+      "path": "orders_snapshot.sql",
+      "raw_code": "select * from {{ ref('stg_orders') }}",
+      "refs": [
+        {
+          "name": "stg_orders",
+          "package": null,
+          "version": null
+        }
+      ],
+      "relation_name": "\"shop\".\"main_snapshots\".\"orders_snapshot\"",
+      "resource_type": "snapshot",
+      "schema": "main_snapshots",
+      "sources": [],
+      "tags": [],
+      "unique_id": "snapshot.shop.orders_snapshot",
+      "unrendered_config": {
+        "check_cols": ["status", "status"],
+        "schema": "snapshots",
+        "strategy": "check",
+        "unique_key": "order_id"
+      }
+    },
+    "test.shop.assert_amount_not_negative": {
+      "alias": "assert_amount_not_negative",
+      "checksum": {
+        "checksum": "7916c3f65551b9b3a9f596edc0a5c019471bcfde9c22e9001d319e69c890e8bc",
+        "name": "sha256"
+      },
+      "columns": {},
+      "compiled": true,
+      "compiled_code": "select * from \"shop\".\"main\".\"fct_orders\" where amount < 0",
+      "compiled_path": "target/compiled/shop/tests/assert_amount_not_negative.sql",
+      "config": {
+        "alias": null,
+        "database": null,
+        "enabled": true,
+        "error_if": "!= 0",
+        "fail_calc": "count(*)",
+        "group": null,
+        "limit": null,
+        "materialized": "test",
+        "meta": {},
+        "schema": "dbt_test__audit",
+        "severity": "ERROR",
+        "sql_header": null,
+        "static_analysis": null,
+        "store_failures": null,
+        "store_failures_as": null,
+        "tags": [],
+        "warn_if": "!= 0",
+        "where": null
+      },
+      "contract": {
+        "alias_types": true,
+        "checksum": null,
+        "enforced": false
+      },
+      "created_at": 1795992991.31884,
+      "database": "shop",
+      "depends_on": {
+        "macros": [],
+        "nodes": ["model.shop.fct_orders"]
+      },
+      "description": "",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "extra_ctes": [],
+      "extra_ctes_injected": true,
+      "fqn": ["shop", "assert_amount_not_negative"],
+      "functions": [],
+      "group": null,
+      "language": "sql",
+      "meta": {},
+      "metrics": [],
+      "name": "assert_amount_not_negative",
+      "original_file_path": "tests/assert_amount_not_negative.sql",
+      "package_name": "shop",
+      "patch_path": null,
+      "path": "assert_amount_not_negative.sql",
+      "raw_code": "select * from {{ ref('fct_orders') }} where amount < 0",
+      "refs": [
+        {
+          "name": "fct_orders",
+          "package": null,
+          "version": null
+        }
+      ],
+      "relation_name": null,
+      "resource_type": "test",
+      "schema": "main_dbt_test__audit",
+      "sources": [],
+      "tags": [],
+      "unique_id": "test.shop.assert_amount_not_negative",
+      "unrendered_config": {}
+    },
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0": {
+      "alias": "not_null_fct_orders_order_id",
+      "attached_node": "model.shop.fct_orders",
+      "checksum": {
+        "checksum": "",
+        "name": "none"
+      },
+      "column_name": "order_id",
+      "columns": {},
+      "compiled": true,
+      "compiled_code": "\n    \n    \n\n\n\nselect order_id\nfrom \"shop\".\"main\".\"fct_orders\"\nwhere order_id is null\n\n\n",
+      "compiled_path": "target/compiled/shop/models/marts/schema.yml/not_null_fct_orders_order_id.sql",
+      "config": {
+        "alias": null,
+        "database": null,
+        "enabled": true,
+        "error_if": "!= 0",
+        "fail_calc": "count(*)",
+        "group": null,
+        "limit": null,
+        "materialized": "test",
+        "meta": {},
+        "schema": "dbt_test__audit",
+        "severity": "ERROR",
+        "sql_header": null,
+        "static_analysis": null,
+        "store_failures": null,
+        "store_failures_as": null,
+        "tags": [],
+        "warn_if": "!= 0",
+        "where": null
+      },
+      "contract": {
+        "alias_types": true,
+        "checksum": null,
+        "enforced": false
+      },
+      "created_at": 1795992991.63445,
+      "database": "shop",
+      "depends_on": {
+        "macros": ["macro.dbt.test_not_null", "macro.dbt.get_where_subquery"],
+        "nodes": ["model.shop.fct_orders"]
+      },
+      "description": "",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "extra_ctes": [],
+      "extra_ctes_injected": true,
+      "file_key_name": "models.fct_orders",
+      "fqn": ["shop", "marts", "not_null_fct_orders_order_id"],
+      "functions": [],
+      "group": null,
+      "language": "sql",
+      "meta": {},
+      "metrics": [],
+      "name": "not_null_fct_orders_order_id",
+      "original_file_path": "models/marts/schema.yml",
+      "package_name": "shop",
+      "patch_path": null,
+      "path": "not_null_fct_orders_order_id.sql",
+      "raw_code": "{{ test_not_null(**_dbt_generic_test_kwargs) }}",
+      "refs": [
+        {
+          "name": "fct_orders",
+          "package": null,
+          "version": null
+        }
+      ],
+      "relation_name": null,
+      "resource_type": "test",
+      "schema": "main_dbt_test__audit",
+      "sources": [],
+      "tags": [],
+      "test_metadata": {
+        "kwargs": {
+          "column_name": "order_id",
+          "model": "{{ get_where_subquery(ref('fct_orders')) }}"
+        },
+        "name": "not_null",
+        "namespace": null
+      },
+      "unique_id": "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+      "unrendered_config": {}
+    },
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4": {
+      "alias": "relationships_fct_orders_0c6c6d9e6f30dfb9b653557ebf38e47c",
+      "attached_node": "model.shop.fct_orders",
+      "checksum": {
+        "checksum": "",
+        "name": "none"
+      },
+      "column_name": "customer_id",
+      "columns": {},
+      "compiled": true,
+      "compiled_code": "\n    \n    \n\nwith child as (\n    select customer_id as from_field\n    from \"shop\".\"main\".\"fct_orders\"\n    where customer_id is not null\n),\n\nparent as (\n    select customer_id as to_field\n    from \"shop\".\"main\".\"dim_customers\"\n)\n\nselect\n    from_field\n\nfrom child\nleft join parent\n    on child.from_field = parent.to_field\n\nwhere parent.to_field is null\n\n\n",
+      "compiled_path": "target/compiled/shop/models/marts/schema.yml/relationships_fct_orders_0c6c6d9e6f30dfb9b653557ebf38e47c.sql",
+      "config": {
+        "alias": "relationships_fct_orders_0c6c6d9e6f30dfb9b653557ebf38e47c",
+        "database": null,
+        "enabled": true,
+        "error_if": "!= 0",
+        "fail_calc": "count(*)",
+        "group": null,
+        "limit": null,
+        "materialized": "test",
+        "meta": {},
+        "schema": "dbt_test__audit",
+        "severity": "ERROR",
+        "sql_header": null,
+        "static_analysis": null,
+        "store_failures": null,
+        "store_failures_as": null,
+        "tags": [],
+        "warn_if": "!= 0",
+        "where": null
+      },
+      "contract": {
+        "alias_types": true,
+        "checksum": null,
+        "enforced": false
+      },
+      "created_at": 1795992991.6352158,
+      "database": "shop",
+      "depends_on": {
+        "macros": [
+          "macro.dbt.test_relationships",
+          "macro.dbt.get_where_subquery"
+        ],
+        "nodes": ["model.shop.dim_customers", "model.shop.fct_orders"]
+      },
+      "description": "",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "extra_ctes": [],
+      "extra_ctes_injected": true,
+      "file_key_name": "models.fct_orders",
+      "fqn": [
+        "shop",
+        "marts",
+        "relationships_fct_orders_customer_id__customer_id__ref_dim_customers_"
+      ],
+      "functions": [],
+      "group": null,
+      "language": "sql",
+      "meta": {},
+      "metrics": [],
+      "name": "relationships_fct_orders_customer_id__customer_id__ref_dim_customers_",
+      "original_file_path": "models/marts/schema.yml",
+      "package_name": "shop",
+      "patch_path": null,
+      "path": "relationships_fct_orders_0c6c6d9e6f30dfb9b653557ebf38e47c.sql",
+      "raw_code": "{{ test_relationships(**_dbt_generic_test_kwargs) }}{{ config(alias=\"relationships_fct_orders_0c6c6d9e6f30dfb9b653557ebf38e47c\") }}",
+      "refs": [
+        {
+          "name": "dim_customers",
+          "package": null,
+          "version": null
+        },
+        {
+          "name": "fct_orders",
+          "package": null,
+          "version": null
+        }
+      ],
+      "relation_name": null,
+      "resource_type": "test",
+      "schema": "main_dbt_test__audit",
+      "sources": [],
+      "tags": [],
+      "test_metadata": {
+        "kwargs": {
+          "column_name": "customer_id",
+          "field": "customer_id",
+          "model": "{{ get_where_subquery(ref('fct_orders')) }}",
+          "to": "ref('dim_customers')"
+        },
+        "name": "relationships",
+        "namespace": null
+      },
+      "unique_id": "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+      "unrendered_config": {
+        "alias": "relationships_fct_orders_0c6c6d9e6f30dfb9b653557ebf38e47c"
+      }
+    },
+    "test.shop.unique_dim_customers_email.0472f7c2e8": {
+      "alias": "unique_dim_customers_email",
+      "attached_node": "model.shop.dim_customers",
+      "checksum": {
+        "checksum": "",
+        "name": "none"
+      },
+      "column_name": "email",
+      "columns": {},
+      "compiled": true,
+      "compiled_code": "\n    \n    \n\nselect\n    email as unique_field,\n    count(*) as n_records\n\nfrom \"shop\".\"main\".\"dim_customers\"\nwhere email is not null\ngroup by email\nhaving count(*) > 1\n\n\n",
+      "compiled_path": "target/compiled/shop/models/marts/schema.yml/unique_dim_customers_email.sql",
+      "config": {
+        "alias": null,
+        "database": null,
+        "enabled": true,
+        "error_if": "!= 0",
+        "fail_calc": "count(*)",
+        "group": null,
+        "limit": null,
+        "materialized": "test",
+        "meta": {},
+        "schema": "dbt_test__audit",
+        "severity": "warn",
+        "sql_header": null,
+        "static_analysis": null,
+        "store_failures": null,
+        "store_failures_as": null,
+        "tags": [],
+        "warn_if": "!= 0",
+        "where": null
+      },
+      "contract": {
+        "alias_types": true,
+        "checksum": null,
+        "enforced": false
+      },
+      "created_at": 1795992991.642835,
+      "database": "shop",
+      "depends_on": {
+        "macros": ["macro.dbt.test_unique", "macro.dbt.get_where_subquery"],
+        "nodes": ["model.shop.dim_customers"]
+      },
+      "description": "",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "extra_ctes": [],
+      "extra_ctes_injected": true,
+      "file_key_name": "models.dim_customers",
+      "fqn": ["shop", "marts", "unique_dim_customers_email"],
+      "functions": [],
+      "group": null,
+      "language": "sql",
+      "meta": {},
+      "metrics": [],
+      "name": "unique_dim_customers_email",
+      "original_file_path": "models/marts/schema.yml",
+      "package_name": "shop",
+      "patch_path": null,
+      "path": "unique_dim_customers_email.sql",
+      "raw_code": "{{ test_unique(**_dbt_generic_test_kwargs) }}{{ config(severity=\"warn\") }}",
+      "refs": [
+        {
+          "name": "dim_customers",
+          "package": null,
+          "version": null
+        }
+      ],
+      "relation_name": null,
+      "resource_type": "test",
+      "schema": "main_dbt_test__audit",
+      "sources": [],
+      "tags": [],
+      "test_metadata": {
+        "kwargs": {
+          "column_name": "email",
+          "model": "{{ get_where_subquery(ref('dim_customers')) }}"
+        },
+        "name": "unique",
+        "namespace": null
+      },
+      "unique_id": "test.shop.unique_dim_customers_email.0472f7c2e8",
+      "unrendered_config": {
+        "severity": "warn"
+      }
+    },
+    "test.shop.unique_fct_orders_order_id.523ddb6ce5": {
+      "alias": "unique_fct_orders_order_id",
+      "attached_node": "model.shop.fct_orders",
+      "checksum": {
+        "checksum": "",
+        "name": "none"
+      },
+      "column_name": "order_id",
+      "columns": {},
+      "compiled": true,
+      "compiled_code": "\n    \n    \n\nselect\n    order_id as unique_field,\n    count(*) as n_records\n\nfrom \"shop\".\"main\".\"fct_orders\"\nwhere order_id is not null\ngroup by order_id\nhaving count(*) > 1\n\n\n",
+      "compiled_path": "target/compiled/shop/models/marts/schema.yml/unique_fct_orders_order_id.sql",
+      "config": {
+        "alias": null,
+        "database": null,
+        "enabled": true,
+        "error_if": "!= 0",
+        "fail_calc": "count(*)",
+        "group": null,
+        "limit": null,
+        "materialized": "test",
+        "meta": {},
+        "schema": "dbt_test__audit",
+        "severity": "ERROR",
+        "sql_header": null,
+        "static_analysis": null,
+        "store_failures": null,
+        "store_failures_as": null,
+        "tags": [],
+        "warn_if": "!= 0",
+        "where": null
+      },
+      "contract": {
+        "alias_types": true,
+        "checksum": null,
+        "enforced": false
+      },
+      "created_at": 1795992991.6334028,
+      "database": "shop",
+      "depends_on": {
+        "macros": ["macro.dbt.test_unique", "macro.dbt.get_where_subquery"],
+        "nodes": ["model.shop.fct_orders"]
+      },
+      "description": "",
+      "doc_blocks": [],
+      "docs": {
+        "node_color": null,
+        "show": true
+      },
+      "extra_ctes": [],
+      "extra_ctes_injected": true,
+      "file_key_name": "models.fct_orders",
+      "fqn": ["shop", "marts", "unique_fct_orders_order_id"],
+      "functions": [],
+      "group": null,
+      "language": "sql",
+      "meta": {},
+      "metrics": [],
+      "name": "unique_fct_orders_order_id",
+      "original_file_path": "models/marts/schema.yml",
+      "package_name": "shop",
+      "patch_path": null,
+      "path": "unique_fct_orders_order_id.sql",
+      "raw_code": "{{ test_unique(**_dbt_generic_test_kwargs) }}",
+      "refs": [
+        {
+          "name": "fct_orders",
+          "package": null,
+          "version": null
+        }
+      ],
+      "relation_name": null,
+      "resource_type": "test",
+      "schema": "main_dbt_test__audit",
+      "sources": [],
+      "tags": [],
+      "test_metadata": {
+        "kwargs": {
+          "column_name": "order_id",
+          "model": "{{ get_where_subquery(ref('fct_orders')) }}"
+        },
+        "name": "unique",
+        "namespace": null
+      },
+      "unique_id": "test.shop.unique_fct_orders_order_id.523ddb6ce5",
+      "unrendered_config": {}
+    }
+  },
+  "parent_map": {
+    "exposure.shop.finance_dashboard": [
+      "model.shop.dim_customers",
+      "model.shop.fct_orders"
+    ],
+    "model.shop.dim_customers": [
+      "model.shop.fct_orders",
+      "model.shop.stg_customers"
+    ],
+    "model.shop.fct_invoices": ["model.shop.fct_orders"],
+    "model.shop.fct_orders": [
+      "model.shop.stg_customers",
+      "model.shop.stg_orders"
+    ],
+    "model.shop.rpt_invoice_totals": ["model.shop.fct_invoices"],
+    "model.shop.stg_customers": ["seed.shop.raw_customers"],
+    "model.shop.stg_orders": ["source.shop.app.raw_orders"],
+    "seed.shop.raw_customers": [],
+    "seed.shop.raw_orders": [],
+    "snapshot.shop.orders_snapshot": ["model.shop.stg_orders"],
+    "source.shop.app.raw_orders": [],
+    "test.shop.assert_amount_not_negative": ["model.shop.fct_orders"],
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0": [
+      "model.shop.fct_orders"
+    ],
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4": [
+      "model.shop.dim_customers",
+      "model.shop.fct_orders"
+    ],
+    "test.shop.unique_dim_customers_email.0472f7c2e8": [
+      "model.shop.dim_customers"
+    ],
+    "test.shop.unique_fct_orders_order_id.523ddb6ce5": ["model.shop.fct_orders"]
+  },
+  "saved_queries": {},
+  "selectors": {},
+  "semantic_models": {},
+  "sources": {
+    "source.shop.app.raw_orders": {
+      "columns": {},
+      "config": {
+        "enabled": true,
+        "event_time": null,
+        "freshness": {
+          "error_after": {
+            "count": 12,
+            "period": "hour"
+          },
+          "filter": null,
+          "warn_after": {
+            "count": 6,
+            "period": "hour"
+          }
+        },
+        "loaded_at_field": "ordered_at::timestamp",
+        "loaded_at_query": null,
+        "meta": {},
+        "static_analysis": null,
+        "tags": []
+      },
+      "created_at": 1795992991.700759,
+      "database": "shop",
+      "description": "One row per order.",
+      "doc_blocks": [],
+      "external": null,
+      "fqn": ["shop", "staging", "app", "raw_orders"],
+      "freshness": {
+        "error_after": {
+          "count": 12,
+          "period": "hour"
+        },
+        "filter": null,
+        "warn_after": {
+          "count": 6,
+          "period": "hour"
+        }
+      },
+      "identifier": "raw_orders",
+      "loaded_at_field": "ordered_at::timestamp",
+      "loaded_at_query": null,
+      "loader": "",
+      "meta": {},
+      "name": "raw_orders",
+      "original_file_path": "models/staging/sources.yml",
+      "package_name": "shop",
+      "patch_path": null,
+      "path": "models/staging/sources.yml",
+      "quoting": {
+        "column": null,
+        "database": null,
+        "identifier": null,
+        "schema": null
+      },
+      "relation_name": "\"shop\".\"main\".\"raw_orders\"",
+      "resource_type": "source",
+      "schema": "main",
+      "source_description": "The application database.",
+      "source_meta": {},
+      "source_name": "app",
+      "tags": [],
+      "unique_id": "source.shop.app.raw_orders",
+      "unrendered_config": {
+        "freshness": {
+          "error_after": {
+            "count": 12,
+            "period": "hour"
+          },
+          "filter": null,
+          "warn_after": {
+            "count": 6,
+            "period": "hour"
+          }
+        },
+        "loaded_at_field": "ordered_at::timestamp",
+        "loaded_at_query": null,
+        "meta": {},
+        "tags": []
+      },
+      "unrendered_database": null,
+      "unrendered_schema": "main"
+    }
+  },
+  "unit_tests": {}
+}

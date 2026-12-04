@@ -1,0 +1,16 @@
+{
+  "name": "S3 or MinIO",
+  "category": "storage",
+  "tier": "official",
+  "order": 8,
+  "tagline": "Work with objects in AWS S3 or any compatible store.",
+  "features": [
+    "Browse buckets and object versions",
+    "Preview text and images",
+    "Upload, copy, move and delete"
+  ],
+  "logo": "/assets/logos/s3.svg",
+  "docs": "/integrations/s3",
+  "source": "https://github.com/northgraindata/dsui/tree/main/packages/adapter-s3",
+  "picker": true
+}

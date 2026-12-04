@@ -1,0 +1,13 @@
+{
+  "name": "FailureCards",
+  "description": "One card of what is failing now, or a calm card when nothing is.",
+  "props": {
+    "source": {
+      "description": "Resource binding that returns the failures"
+    },
+    "action": {
+      "description": "Action offered on each failure, such as Retry"
+    }
+  },
+  "example": "FailureCards({ source: failures() })"
+}

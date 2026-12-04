@@ -19,7 +19,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "typecheck": "astro check",
-    "lint": "biome check ."
+    "lint": "biome check .",
+    "test": "bun test test"
   },
   "type": "module",
   "devDependencies": {

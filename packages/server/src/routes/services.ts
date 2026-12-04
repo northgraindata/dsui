@@ -429,8 +429,13 @@ export function registerServiceRoutes(
           ))
         )
           visible.push(id);
+      // A person's refresh waits for a new measurement; other reads are quick
+      // and may repeat a recent one.
+      const waitForHealth = context.req.query("refresh") === "true";
       return context.json(
-        await Promise.all(visible.map((id) => publicService(deps, id))),
+        await Promise.all(
+          visible.map((id) => publicService(deps, id, { waitForHealth })),
+        ),
       );
     } catch (error) {
       return context.json({ message: errorMessage(error) }, httpStatus(error));
@@ -597,7 +602,12 @@ export function registerServiceRoutes(
       );
       if (!source) throw new Error("Service not found");
       const adapter = deps.registry.get(source.service.adapter);
-      return context.json({ pages: adapter.catalog.pages });
+      return context.json({
+        pages: adapter.catalog.pages,
+        ...(adapter.metadata.navigation
+          ? { navigation: adapter.metadata.navigation }
+          : {}),
+      });
     } catch (error) {
       return context.json({ message: errorMessage(error) }, httpStatus(error));
     }

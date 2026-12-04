@@ -1,0 +1,15 @@
+{
+  "name": "ClickHouse",
+  "category": "databases",
+  "tier": "official",
+  "order": 7,
+  "tagline": "Browse tables, run SQL and keep an eye on the server.",
+  "features": [
+    "Columns, DDL and row previews",
+    "Watch and cancel running queries",
+    "System tables for parts, merges and mutations"
+  ],
+  "logo": "/assets/logos/clickhouse.png",
+  "docs": "/integrations/clickhouse",
+  "source": "https://github.com/northgraindata/dsui/tree/main/packages/adapter-clickhouse"
+}

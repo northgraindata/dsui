@@ -1,0 +1,13 @@
+{
+  "name": "CommandBar",
+  "description": "The command a run was, with a button to copy it and how its results divided.",
+  "props": {
+    "command": {
+      "description": "The command as it was typed"
+    },
+    "outcome": {
+      "description": "A field holding `{ label, segments }`, drawn as one divided bar"
+    }
+  },
+  "example": "Collection({\n  source: runHeader({ id }),\n  content: CommandBar({\n    command: { field: \"command\" },\n    outcome: { field: \"outcome\" },\n  }),\n})"
+}

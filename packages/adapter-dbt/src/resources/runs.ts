@@ -3,7 +3,7 @@ import {
   poll,
   type ResourceRuntimeContext,
 } from "@northgraindata/dsui-adapter-sdk";
-import { artifactSource, readArtifact } from "../artifacts.js";
+import { artifactSource, readRunResults } from "../artifacts.js";
 import type { DbtContext } from "../context.js";
 import { listRuns } from "../run-history.js";
 
@@ -24,10 +24,7 @@ export const runs = defineResource({
         status: run.status,
       }));
     }
-    const artifact = await readArtifact(
-      artifactSource(ctx),
-      "run_results.json",
-    );
+    const artifact = await readRunResults(artifactSource(ctx));
     if (!artifact.data) return [];
     const rows = Array.isArray(artifact.data?.results)
       ? artifact.data.results

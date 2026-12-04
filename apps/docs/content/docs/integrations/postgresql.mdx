@@ -1,6 +1,6 @@
 ---
 title: PostgreSQL
-description: Connect DSUI to a PostgreSQL server to browse databases, schemas, and tables, run SQL, and watch and cancel running queries.
+description: Connect DSUI to a PostgreSQL server to browse its catalog, run SQL, watch sessions and statements, and check replication, storage, and settings.
 contentType: reference
 ---
 
@@ -53,14 +53,21 @@ The certificate fields take the certificate text itself, not a file path.
 
 ## What you can do
 
-- **Overview**: database size, and counts of schemas, tables, views, indexes, and active connections
-- **Data**: browse databases, schemas, and relations, and open a relation to see its columns, indexes, constraints, and a preview of its rows
-- **Query**: write and run SQL against any database that the scope allows. A query returns at most 1,000 rows by default, and never more than 10,000
-- **Activity**: see running queries and connection usage, and cancel a query after you confirm
+- **Overview**: connections, cache hits, size on disk, the oldest transaction, what has been running longest, and which statements take the most server time
+- **Queries**: see sessions and what blocks them, then cancel a query or terminate a session after you confirm. The **Statements** view ranks statements by total time, mean time, calls, cache hits, and temporary files, from `pg_stat_statements`
+- **Catalog**: search tables, views, materialized views, foreign tables, sequences, and functions across schemas. Open one to see its columns, data, indexes, constraints, and DDL, and to analyze it, vacuum it, or rebuild an index
+- **SQL**: write and run SQL against any database that the scope allows. A query returns at most 1,000 rows by default, and never more than 10,000
+- **Replication**: standbys with their lag, and replication slots with the WAL they keep. You can drop a slot
+- **Storage**: the size of each database, the largest objects, and indexes with no scans
+- **Access**: roles, their attributes, memberships, and connection limits
+- **Extensions**: create and drop extensions
+- **Settings**: browse server settings by category, change one, or reset it
+
+What you see and can change depends on the privileges of the role you sign in with.
 
 ## Signals
 
-Running a query in DSUI emits the signal `query-succeeded` or `query-failed`. The payload holds the operation, the database, the duration in milliseconds, and the row count or the error code. It never includes the query text. Plugins can react to these signals. Queries that other clients run don't emit signals, although **Activity** can show some of them while they run.
+Running a query in DSUI emits the signal `query-succeeded` or `query-failed`. The payload holds the operation, the database, the duration in milliseconds, and the row count or the error code. It never includes the query text. Plugins can react to these signals. Queries that other clients run don't emit signals, although **Queries** can show some of them while they run.
 
 ## Use with a DSUI Agent
 

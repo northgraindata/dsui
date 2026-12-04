@@ -1,0 +1,235 @@
+/* The query profile: operators on the left, figures on the right. */
+.pf-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+}
+.pf-graph {
+  padding: 4px 4px 8px;
+  overflow-x: auto;
+}
+.pf-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  margin: 0 auto;
+}
+.ax-app .pf-operator {
+  display: grid;
+  gap: 6px;
+  width: 204px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: #0d1527;
+  text-align: left;
+}
+.ax-app .pf-operator:hover {
+  border-color: var(--color-border-strong);
+}
+.ax-app .pf-operator[aria-pressed="true"] {
+  border-color: #4d8dff;
+  box-shadow: 0 0 0 1px #4d8dff;
+}
+.pf-operator > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.pf-operator b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pf-operator code,
+.pf-operator small {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-inputs {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+.pf-input {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 8px;
+}
+/* The bar that gathers two inputs into one operator. */
+.pf-inputs[data-forked="true"] > .pf-input::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  border-top: 2px solid var(--color-border-strong);
+  content: "";
+}
+.pf-inputs[data-forked="true"] > .pf-input:first-child::before {
+  left: 50%;
+}
+.pf-inputs[data-forked="true"] > .pf-input:last-child::before {
+  right: 50%;
+}
+.pf-edge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 38px;
+}
+.pf-edge::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: var(--color-border-strong);
+  content: "";
+}
+.pf-edge[data-heavy="true"]::before {
+  left: calc(50% - 3px);
+  width: 6px;
+}
+.pf-edge small {
+  position: relative;
+  padding: 1px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-secondary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.pf-profile-side {
+  display: grid;
+  /* A long operator name is cut off instead of widening the column. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+.pf-profile-side section {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.pf-profile-side section {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.ax-app .pf-profile-side h3 {
+  font-size: 12.5px;
+}
+.pf-profile-side dl {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+}
+.pf-profile-side dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.pf-profile-side dt {
+  color: var(--color-muted);
+}
+.pf-profile-side dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ax-app .pf-costliest {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  text-align: left;
+}
+.pf-costliest span {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-costliest small {
+  color: var(--color-muted);
+}
+.ax-app .pf-costliest[aria-pressed="true"] {
+  color: var(--color-text-link);
+}
+.pf-step {
+  display: grid;
+  gap: 4px;
+}
+.pf-step > span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.pf-step small,
+.pf-step code {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .pf-profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pf-operator[data-warning="true"] {
+  border-style: dashed;
+}
+.ax-app .pf-operator em {
+  color: #f0b35d;
+  font-size: 11px;
+  font-style: normal;
+  line-height: 1.4;
+}
+.pf-breakdown {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--color-control);
+}
+.pf-breakdown i {
+  display: block;
+  height: 100%;
+}
+.pf-key {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+:is(.pf-breakdown i, .pf-key)[data-part="0"] {
+  background: #4d8dff;
+}
+:is(.pf-breakdown i, .pf-key)[data-part="1"] {
+  background: #f2637e;
+}
+:is(.pf-breakdown i, .pf-key)[data-part="2"] {
+  background: #4fc1c1;
+}
+:is(.pf-breakdown i, .pf-key)[data-part="3"] {
+  background: #a98bf5;
+}
+:is(.pf-breakdown i, .pf-key)[data-part="4"] {
+  background: #f0b35d;
+}
+:is(.pf-breakdown i, .pf-key)[data-part="5"] {
+  background: #7f8aa3;
+}

@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { type DatasetsCapability, defineDatasets } from "../dataset/index";
 import { InvalidDefinitionError } from "../shared/errors";
-import { adapterPresentationSchema } from "./presentation";
+import {
+  adapterNavigationSchema,
+  adapterPresentationSchema,
+} from "./presentation";
 import {
   ADAPTER_API_VERSION,
   ADAPTER_SDK_VERSION,
@@ -56,9 +59,43 @@ export function defineAdapter<TContext, TConfig = Record<string, never>>(
       `Invalid adapter presentation: ${presentation.error.message}`,
     );
 
+  const navigation = adapterNavigationSchema
+    .optional()
+    .safeParse(metadata.navigation);
+  if (!navigation.success)
+    throw new InvalidDefinitionError(
+      `Invalid adapter navigation: ${navigation.error.message}`,
+    );
+  // A link to a page the adapter does not have would lead nowhere.
+  const known = new Set((options.pages ?? []).map((page) => page.path));
+  const unknown = navigation.data
+    ?.flatMap((group) => group.items)
+    .find((item) => !known.has(item.path));
+  if (unknown)
+    throw new InvalidDefinitionError(
+      `Adapter navigation names a page that does not exist: ${unknown.path}`,
+    );
+
+  const counted = new Set((options.resources ?? []).map((item) => item.id));
+  const missing = navigation.data
+    ?.flatMap((group) => group.items)
+    .find((item) => item.count && !counted.has(item.count.resource));
+  if (missing)
+    throw new InvalidDefinitionError(
+      `Adapter navigation counts a resource that does not exist: ${missing.count?.resource}`,
+    );
+
   if (typeof options.health !== "function")
     throw new InvalidDefinitionError(
       `Adapter "${metadata.id}" must declare a health function so it can state what healthy means for the system it integrates with`,
+    );
+
+  const unshown = navigation.data
+    ?.flatMap((group) => group.items)
+    .find((item) => item.shownWhen && !counted.has(item.shownWhen));
+  if (unshown)
+    throw new InvalidDefinitionError(
+      `Adapter navigation asks a resource that does not exist: ${unshown.shownWhen}`,
     );
 
   const stores = options.stores ? [...options.stores] : [];

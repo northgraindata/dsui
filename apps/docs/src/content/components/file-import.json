@@ -1,0 +1,16 @@
+{
+  "name": "FileImport",
+  "description": "Choose and preview a file before loading it into a table.",
+  "props": {
+    "preview": {
+      "description": "Action receiving source and format and returning query columns and rows"
+    },
+    "load": {
+      "description": "Action receiving source, format and destination table"
+    },
+    "browse": {
+      "description": "Optional action returning directories and files for a directory"
+    }
+  },
+  "example": "FileImport({ preview: previewFile, load: loadFile, browse: browseFiles })"
+}

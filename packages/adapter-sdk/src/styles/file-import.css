@@ -1,0 +1,136 @@
+.dsui-file-import {
+  display: grid;
+  gap: 16px;
+}
+.dsui-file-import ol {
+  display: flex;
+  gap: 20px;
+  list-style-position: inside;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.dsui-file-import li[aria-current="step"] {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.dsui-file-import label {
+  display: grid;
+  gap: 7px;
+  color: var(--color-secondary);
+  font-size: 12px;
+}
+.dsui-file-import :is(input, select) {
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+.dsui-file-import p {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+.dsui-file-import p small {
+  color: var(--color-muted);
+}
+.dsui-file-preview {
+  height: 240px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+.dsui-file-import-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.dsui-file-import pre {
+  color: var(--color-unavailable);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dsui-file-import footer {
+  display: flex;
+  justify-content: space-between;
+}
+.dsui-file-browser > div:first-child {
+  display: flex;
+  gap: 8px;
+}
+.dsui-file-browser > div:first-child input {
+  flex: 1;
+}
+.dsui-file-browser-list {
+  display: grid;
+  max-height: 190px;
+  overflow: auto;
+  margin-top: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+.dsui-file-browser-list button {
+  padding: 7px 10px;
+  text-align: left;
+  color: var(--color-secondary);
+}
+.dsui-file-browser-list button:hover {
+  background: var(--color-surface-hover);
+}
+.dsui-modal:has(.dsui-file-import) {
+  width: min(780px, calc(100vw - 32px));
+}
+.dsui-file-import footer {
+  justify-content: flex-end;
+  gap: 12px;
+}
+.dsui-file-browser {
+  min-height: 300px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+.dsui-file-browser-heading {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 12px;
+}
+.dsui-file-browser-heading button {
+  margin-right: 8px;
+}
+.dsui-file-browser-list {
+  max-height: 260px;
+  margin: 0;
+  border: 0;
+}
+.dsui-file-browser-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dsui-file-import ol {
+  counter-reset: import-step;
+  list-style: none;
+}
+.dsui-file-import li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  counter-increment: import-step;
+}
+.dsui-file-import li::before {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  content: counter(import-step);
+  font-size: 10px;
+}
+.dsui-file-import li[aria-current="step"]::before {
+  border-color: var(--color-action);
+  background: var(--color-action);
+  color: var(--color-accent-foreground);
+}

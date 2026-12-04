@@ -1,4 +1,4 @@
-import { defineAdapter } from "@northgraindata/dsui-adapter-sdk";
+import { defineAdapter, pageArtwork } from "@northgraindata/dsui-adapter-sdk";
 import { resetSetting, setSetting } from "./actions/config.js";
 import {
   installExtension,
@@ -8,17 +8,16 @@ import {
   unloadExtension,
 } from "./actions/extensions.js";
 import {
-  closeNotebook,
-  createNotebook,
-  deleteNotebook,
-  duplicateNotebook,
-  importNotebook,
-  saveNotebook,
-  selectNotebook,
-} from "./actions/notebooks.js";
-import { cancelQuery, runQuery } from "./actions/run-query.js";
+  analyzeQuery,
+  cancelQuery,
+  enableQuackLog,
+  explainQuery,
+  runQuery,
+} from "./actions/run-query.js";
 import {
   attachDatabase,
+  browseImportFiles,
+  checkpointDatabase,
   createIndex,
   createSchema,
   createTable,
@@ -29,6 +28,9 @@ import {
   dropTable,
   dropView,
   importData,
+  loadData,
+  previewData,
+  summarizeTable,
 } from "./actions/schema.js";
 import { createSecret, dropSecret } from "./actions/secrets.js";
 import {
@@ -41,15 +43,13 @@ import {
 import { createDuckDbClient } from "./duckdb-client.js";
 import { duckdbHealth } from "./health.js";
 import { duckdbIconUrl } from "./logo.js";
-import { activityPage } from "./pages/activity.js";
-import { dataPage } from "./pages/data.js";
-import { databasePage } from "./pages/database.js";
+import { activityPage, queryHistoryEntryPage } from "./pages/activity.js";
+import { catalogPage } from "./pages/catalog.js";
+import { settingsPage } from "./pages/config.js";
 import { extensionPage, extensionsPage } from "./pages/extensions.js";
-import { filesPage } from "./pages/files.js";
-import { notebooksIndexPage, notebooksPage } from "./pages/notebooks.js";
 import { overviewPage } from "./pages/overview.js";
 import { queryPage } from "./pages/query.js";
-import { schemaPage } from "./pages/schema.js";
+import { storagePage } from "./pages/storage.js";
 import { relationPage } from "./pages/table.js";
 import { presentation } from "./presentation";
 import {
@@ -58,6 +58,7 @@ import {
   databaseDetails,
   databaseSize,
   databaseStats,
+  databaseStorage,
   databases,
   extensionCards,
   functions,
@@ -70,8 +71,10 @@ import {
   schemas,
   sequences,
   storageMeter,
+  tableColumnList,
   tableColumns,
   tableDdl,
+  tableIndexes,
   tablePreview,
   tableRowCounts,
   tables,
@@ -80,21 +83,37 @@ import {
   viewDdl,
   views,
 } from "./resources/catalog.js";
-import { settings } from "./resources/config.js";
+import { catalogItem, catalogPageItems } from "./resources/catalog-page.js";
+import { settings, settingsPageItems } from "./resources/config.js";
 import {
   extensionCatalog,
   extensionDetails,
+  extensionPageItems,
   extensionProfileResource,
   extensions,
 } from "./resources/extensions.js";
-import { queryHistory } from "./resources/history.js";
+import {
+  quackLogPrompt,
+  queryFailureCards,
+  queryHealth,
+  queryHistory,
+  queryHistoryEntry,
+  queryOverview,
+  slowestQueries,
+  slowestQuerySummary,
+} from "./resources/history.js";
+import {
+  memorySummary,
+  memoryUsage,
+  temporaryFiles,
+  temporaryFilesPresent,
+} from "./resources/runtime.js";
 import { secrets } from "./resources/secrets.js";
+import { analyzeAvailable, workbenchSchema } from "./resources/workbench.js";
 import { duckdbSignals } from "./signals.js";
 import {
   activityFiltersStore,
-  dataExplorerStore,
   fileBrowserStore,
-  notebookStore,
   queryEditorStore,
   queryHistoryStore,
   sessionStore,
@@ -121,6 +140,36 @@ export function createDuckDbAdapter(
       description: "Browse DuckDB catalogs, run SQL, and manage extensions.",
       iconUrl: duckdbIconUrl,
       presentation,
+      navigation: [
+        {
+          items: [
+            { path: "/", label: "Overview", art: pageArtwork("home") },
+            {
+              path: "/activity",
+              label: "Queries",
+              art: pageArtwork("performance"),
+            },
+            { path: "/catalog", label: "Catalog", art: pageArtwork("tables") },
+            { path: "/query", label: "SQL", art: pageArtwork("query") },
+          ],
+        },
+        {
+          group: "Instance",
+          items: [
+            { path: "/storage", label: "Storage", art: pageArtwork("storage") },
+            {
+              path: "/extensions",
+              label: "Extensions",
+              art: pageArtwork("artifacts"),
+            },
+            {
+              path: "/settings",
+              label: "Settings",
+              art: pageArtwork("deployment"),
+            },
+          ],
+        },
+      ],
     },
     connectionMethods: duckdbConnectionMethods,
     context: async (config: DuckDbConfig): Promise<DuckDbContext> => {
@@ -142,9 +191,7 @@ export function createDuckDbAdapter(
     stores: [
       sessionStore,
       queryEditorStore,
-      dataExplorerStore,
       fileBrowserStore,
-      notebookStore,
       activityFiltersStore,
       settingsFilterStore,
       queryHistoryStore,
@@ -153,10 +200,13 @@ export function createDuckDbAdapter(
       version,
       overview,
       databases,
+      catalogPageItems,
+      catalogItem,
       databaseCards,
       databaseDetails,
       databaseSize,
       databaseStats,
+      databaseStorage,
       schemas,
       tables,
       tableRowCounts,
@@ -165,6 +215,8 @@ export function createDuckDbAdapter(
       storageMeter,
       relations,
       tableColumns,
+      tableColumnList,
+      tableIndexes,
       tablePreview,
       tableDdl,
       viewDdl,
@@ -178,16 +230,36 @@ export function createDuckDbAdapter(
       extensions,
       extensionCards,
       extensionDetails,
+      extensionPageItems,
       extensionCatalog,
       extensionProfileResource,
       settings,
+      settingsPageItems,
       secrets,
       queryHistory,
+      queryHistoryEntry,
+      queryHealth,
+      queryFailureCards,
+      queryOverview,
+      quackLogPrompt,
+      slowestQueries,
+      slowestQuerySummary,
+      memorySummary,
+      memoryUsage,
+      temporaryFiles,
+      temporaryFilesPresent,
+      workbenchSchema,
+      analyzeAvailable,
     ],
     actions: [
       runQuery,
+      explainQuery,
+      analyzeQuery,
+      enableQuackLog,
       cancelQuery,
       attachDatabase,
+      checkpointDatabase,
+      browseImportFiles,
       detachDatabase,
       createSchema,
       dropSchema,
@@ -198,6 +270,9 @@ export function createDuckDbAdapter(
       createIndex,
       dropIndex,
       importData,
+      loadData,
+      previewData,
+      summarizeTable,
       installExtension,
       loadExtension,
       unloadExtension,
@@ -207,27 +282,18 @@ export function createDuckDbAdapter(
       resetSetting,
       createSecret,
       dropSecret,
-      saveNotebook,
-      createNotebook,
-      closeNotebook,
-      selectNotebook,
-      deleteNotebook,
-      duplicateNotebook,
-      importNotebook,
     ],
     pages: [
       overviewPage,
-      dataPage,
-      databasePage,
-      schemaPage,
+      catalogPage,
       relationPage,
       queryPage,
-      notebooksPage,
-      notebooksIndexPage,
-      filesPage,
+      storagePage,
+      settingsPage,
       extensionsPage,
       extensionPage,
       activityPage,
+      queryHistoryEntryPage,
     ],
   });
 }

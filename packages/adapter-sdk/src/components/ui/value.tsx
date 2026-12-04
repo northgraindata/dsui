@@ -1,11 +1,14 @@
 import { Surface } from "@northgraindata/dsui-ui";
+import NumberFlow from "@number-flow/react";
 import { useEffect, useState } from "react";
 import type { ValueProps } from "../primitives/value";
 import { type ComponentProps, componentProps } from "../runtime";
+import { LiveDuration } from "./live-duration";
 
 export function Value({ client, node, context }: ComponentProps) {
   const props = componentProps<ValueProps>(node);
-  const [value, setValue] = useState<unknown>();
+  // Boxed, so a loaded result without the field differs from not loaded yet.
+  const [loaded, setLoaded] = useState<{ value: unknown }>();
   const [error, setError] = useState<string>();
   useEffect(() => {
     if (!props?.source) return;
@@ -15,7 +18,9 @@ export function Value({ client, node, context }: ComponentProps) {
       .then((result) => {
         if (!active) return;
         if (result && typeof result === "object" && !Array.isArray(result))
-          setValue((result as Record<string, unknown>)[props.field]);
+          setLoaded({
+            value: (result as Record<string, unknown>)[props.field],
+          });
         else setError("Could not load value");
       })
       .catch(
@@ -40,7 +45,7 @@ export function Value({ client, node, context }: ComponentProps) {
             : undefined,
         context,
       );
-    return <span>{formatValue(resolved ?? props.fallback, props.format)}</span>;
+    return renderValue(resolved, props.format, props.fallback);
   }
   if (error)
     return (
@@ -48,13 +53,39 @@ export function Value({ client, node, context }: ComponentProps) {
         {error}
       </span>
     );
-  if (value === undefined)
+  if (!loaded)
     return (
       <Surface className="p-0 text-[12px] text-secondary" aria-busy="true">
         Loading…
       </Surface>
     );
-  return <span>{formatValue(value, props.format)}</span>;
+  return renderValue(loaded.value, props.format, props.fallback);
+}
+
+function renderValue(
+  value: unknown,
+  format: ValueProps["format"],
+  fallback: string | undefined,
+) {
+  if (format === "duration") {
+    if (typeof value === "string" && Number.isFinite(Date.parse(value)))
+      return <LiveDuration startedAt={value} active />;
+    return <span>{fallback ?? "None"}</span>;
+  }
+  const effective = value ?? fallback;
+  if (
+    typeof effective === "number" &&
+    Number.isFinite(effective) &&
+    format !== "bytes"
+  ) {
+    return (
+      <NumberFlow
+        value={effective}
+        transformTiming={{ duration: 220, easing: "ease-out" }}
+      />
+    );
+  }
+  return <span>{formatValue(effective, format)}</span>;
 }
 
 export default Value;
@@ -63,7 +94,15 @@ function formatValue(value: unknown, format: ValueProps["format"]): string {
   if (value === null || value === undefined) return "—";
   if (format === "number" && typeof value === "number")
     return value.toLocaleString("en-US");
-  if (format === "bytes" && typeof value === "number")
-    return `${value.toLocaleString("en-US")} B`;
+  if (format === "bytes" && typeof value === "number") {
+    const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
+    let size = value;
+    let unit = 0;
+    while (size >= 1024 && unit < units.length - 1) {
+      size /= 1024;
+      unit += 1;
+    }
+    return `${unit && size < 100 ? size.toFixed(1) : Math.round(size)} ${units[unit]}`;
+  }
   return String(value);
 }

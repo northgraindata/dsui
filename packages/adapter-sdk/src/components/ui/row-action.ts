@@ -1,5 +1,6 @@
 import type { TableRowAction, TableRowMenuAction } from "../primitives/table";
 import type { ComponentProps } from "../runtime";
+import { saveFile } from "./files";
 
 type Client = ComponentProps["client"];
 type Row = Record<string, unknown>;
@@ -16,6 +17,17 @@ export function resolveLink(
     resolved = resolved.replace(`:${param}`, encodeURIComponent(String(value)));
   }
   return resolved;
+}
+
+/** Where a row leads: its own ready path, or the link's with its values. */
+export function rowHref(
+  link: { path: string; params: Record<string, string>; field?: string },
+  row: Row,
+): string | null {
+  if (!link.field) return resolveLink(link.path, link.params, row);
+  const ready = String(row[link.field] ?? "");
+  // Only a path inside the adapter is followed.
+  return ready.startsWith("/") && !ready.startsWith("//") ? ready : null;
 }
 
 export function matchesWhen(
@@ -74,6 +86,7 @@ export async function performRowAction(
       input,
     });
     if (result.status !== "success") return result.message ?? "Action failed";
+    if ("download" in spec && spec.download) saveFile(result.data);
     onSuccess?.();
     if (!spec.successLink) return undefined;
     const resultData =

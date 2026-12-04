@@ -50,8 +50,16 @@ export default definePlugin({
     registry.action(postStatusNotice);
     registry.action(updateStatusNotice);
     registry.action(resolveStatusNotice);
-    registry.page(statusPagesPage, { id: "overview", title: "Status pages" });
-    registry.page(statusPageView, { id: "page", title: "Status pages" });
+    registry.page(statusPagesPage, {
+      id: "overview",
+      title: "Status pages",
+      ownHeading: true,
+    });
+    registry.page(statusPageView, {
+      id: "page",
+      title: "Status pages",
+      ownHeading: true,
+    });
     registry.navigation({
       id: "status-pages",
       area: "secondary",

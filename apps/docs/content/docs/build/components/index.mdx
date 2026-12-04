@@ -1,12 +1,55 @@
 ---
 title: Builtin components
-description: Reference for the 33 builtin components that adapters and plugins use to build pages, grouped by purpose.
+description: Reference for the 40 builtin components that adapters and plugins use to build pages, grouped by purpose.
 contentType: reference
 ---
 
-DSUI ships 33 builtin components. You compose them on the server when you build a page, so no React, HTML, or CSS crosses the server boundary. The Plugin SDK re-exports most of them. Each page below lists the component's props, with an example.
+DSUI ships 40 builtin components. You compose them on the server when you build a page, so no React, HTML, or CSS crosses the server boundary. The Plugin SDK re-exports most of them. Each page below lists the component's props, with an example.
 
 To build something that these components can't draw, see [custom components](/docs/build/custom-components).
+
+## Dialogs and confirmations
+
+A `Button` or a table or list row action can declare a `dialog`, which opens a modal with the content you give it. Use it to create or edit a record with a `Form`.
+
+```ts
+Button({
+  label: "Create database",
+  dialog: {
+    title: "Create database",
+    content: Form({
+      schema: createDatabaseInput,
+      fields: [TextInput({ name: "name", label: "Database name" })],
+      onSubmit: createDatabase,
+    }),
+  },
+});
+```
+
+In a row action's dialog, `{field}` in the title reads from the row. A field with `value: { field: "name" }` starts with the row's value. The submit button stays disabled until a value changes. Closing with unsaved input asks first. A click outside closes the modal only if you set `closeOnOutsideClick`.
+
+Add a `confirmation` to an action that deletes, stops, or changes something. DSUI shows its own dialog. Its title and description can use `{field}` placeholders, so name the object there.
+
+## Long lists
+
+A `List` or `Table` that can grow without limit must set `paged`. The browser then asks for one page at a time.
+
+```ts
+export const connections = defineResource({
+  id: "connections",
+  input: pageInput,
+  query: ({ limit, offset, search }, ctx: Context) =>
+    ctx.client.listConnectionPage({ limit, offset, search }),
+});
+
+List({
+  source: connections({}),
+  paged: { search: "Search by connection ID" },
+  item: { title: "connectionId" },
+});
+```
+
+The resource returns `{ items, total }`, where `total` counts every match. For each entry in `paged.filters`, add an input field named by its `param`. Browser sorting and filtering are off on a paged view, because they would cover only the current page.
 
 ## Layout
 
@@ -24,6 +67,8 @@ To build something that these components can't draw, see [custom components](/do
 | Component | Purpose |
 | --- | --- |
 | [Card](/docs/build/components/card) | Versatile container with title, badge, and link |
+| [CommandBar](/docs/build/components/command-bar) | A run's command, copyable, with how its results divided |
+| [Callout](/docs/build/components/callout) | What went wrong, said in full above the details, with a way to read more |
 | [Section](/docs/build/components/section) | Titled content block |
 | [PageHeader](/docs/build/components/page-header) | Page-level header with title, badge, and actions |
 | [Resource](/docs/build/components/resource) | Data-binding wrapper |
@@ -43,6 +88,18 @@ To build something that these components can't draw, see [custom components](/do
 | [Badge](/docs/build/components/badge) | Status indicator with label and tone |
 | [Icon](/docs/build/components/icon) | Named icon renderer |
 | [ResourceTree](/docs/build/components/resource-tree) | Hierarchical tree navigator |
+| [RunGrid](/docs/build/components/run-grid) | A pipeline's latest runs against its tasks, with timeline, graph and task logs |
+| [CapacityCards](/docs/build/components/capacity-cards) | Cards for things with a fixed number of slots, such as pools |
+| [Lineage](/docs/build/components/lineage) | What makes a thing and what waits for it |
+| [FailureCards](/docs/build/components/failure-cards) | What is failing now, with each log one press away |
+| [HourlyBars](/docs/build/components/hourly-bars) | Successes and failures for each recent hour |
+| [SummaryList](/docs/build/components/summary-list) | The first few rows or meters on an overview |
+| [SqlWorkbench](/docs/build/components/sql-workbench) | Schema, SQL editor and result in one frame |
+| [ColumnsPanel](/docs/build/components/columns-panel) | Columns with sample values, optional storage details and an on-demand summary |
+| [DataPreview](/docs/build/components/data-preview) | A panel containing sample rows and a link to the SQL editor |
+| [ExpandableList](/docs/build/components/expandable-list) | A paged list whose rows expand to show facts and secondary actions |
+| [StatTiles](/docs/build/components/stat-tiles) | A compact strip of labeled values from the surrounding resource |
+| [UsageBreakdown](/docs/build/components/usage-breakdown) | Current usage against a limit, with bars for its components |
 
 ## Input
 
@@ -53,6 +110,7 @@ To build something that these components can't draw, see [custom components](/do
 | [Select](/docs/build/components/select) | Dropdown input |
 | [TextInput](/docs/build/components/text-input) | Text input field |
 | [Link](/docs/build/components/link) | Navigational link |
+| [FileImport](/docs/build/components/file-import) | Choose and preview a file before loading it into a table |
 
 ## Code
 
@@ -62,13 +120,6 @@ To build something that these components can't draw, see [custom components](/do
 | [CodeEditor](/docs/build/components/code-editor) | Editable code editor (browser only) |
 | [QueryEditor](/docs/build/components/query-editor) | Query editor with explorer sidebar |
 | [CodeExplorer](/docs/build/components/code-explorer) | Read-only source browser with file search, breadcrumbs, and a Monaco preview |
-
-## Notebooks
-
-| Component | Purpose |
-| --- | --- |
-| [Notebook](/docs/build/components/notebook) | Full notebook with markdown and code blocks |
-| [NotebookCatalog](/docs/build/components/notebook-catalog) | Notebook listing view |
 
 ## Overlays
 

@@ -35,20 +35,20 @@ Connect with **Key pair authentication (JWT)** (a private key file on the DSUI s
 
 This adapter is in preview.
 
-- **Overview** with session, warehouses and databases.
-- **Data** explorer for databases, schemas and relations, with preview, columns,
-  details and DDL tabs.
-- **Query** editor with a catalog explorer; pick the warehouse to run on.
-- **Activity** lists recent queries for the current user, refreshed every few
-  seconds, with a detail page and a cancel action for running statements.
-- **Warehouses** with status and size filters, suspend and resume, and a detail
-  page with 24-hour load charts, resize and auto suspend.
-- **Cost & usage** with credits per day and per warehouse, storage per database
-  and the slowest queries of the last seven days.
+- **Overview**: compute credits for the last 30 days, running and queued queries, and today's slowest queries
+- **Queries**: recent queries, filtered by state, user, and warehouse, with each statement and its summary. You can cancel a running one
+- **Catalog**: databases, schemas, and objects, with columns, data, details, and DDL
+- **Ingestion**: copy history by file, and pipes that you can pause and resume
+- **Transformation**: tasks that you can run, suspend, and resume, and dynamic tables that you can refresh
+- **SQL**: a query editor. Pick the warehouse to run on
+- **Compute**: warehouses with their load for the last 24 hours, which you can suspend, resume, resize, and set to suspend automatically, and compute pools
+- **Cost & usage**: credits, resource monitors, credits by warehouse, storage by database, and the slowest queries
+- **Governance**: users, with their default role, MFA, and last sign-in, and roles
+- **Settings**: parameters with their value, default, and level
 
 ## Privileges
 
-Activity shows the current user's queries plus others the role may monitor. Warehouse changes need `OPERATE` (suspend, resume) or `MODIFY` (resize, auto suspend) on the warehouse. Cost & usage reads `SNOWFLAKE.ACCOUNT_USAGE`, which lags by up to about three hours and needs:
+**Queries** shows the current user's queries plus others the role may monitor. Warehouse changes need `OPERATE` (suspend, resume) or `MODIFY` (resize, auto suspend) on the warehouse. Cost & usage reads `SNOWFLAKE.ACCOUNT_USAGE`, which lags by up to about three hours and needs:
 
 ```sql
 GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE TO ROLE <role>;

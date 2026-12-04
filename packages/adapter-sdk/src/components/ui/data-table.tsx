@@ -7,6 +7,7 @@ import {
 } from "./preferences";
 import {
   columnProfiles,
+  PROFILE_LIMIT,
   type QuerySortDirection,
   sortQueryRows,
 } from "./query-editor/column-profile";
@@ -21,10 +22,13 @@ export function DataTable({
   columns,
   rows,
   className = "",
+  rowNumbers = false,
 }: {
   columns: readonly DataTableColumn[];
   rows: readonly Record<string, unknown>[];
   className?: string;
+  /** Numbers the rows in the order shown. */
+  rowNumbers?: boolean;
 }) {
   const preferences = useDisplayPreferences();
   const profiles = useMemo(
@@ -37,6 +41,8 @@ export function DataTable({
     direction: QuerySortDirection;
   }>();
   const sort = sortState?.rows === rows ? sortState : undefined;
+  const summarised = rows.length <= PROFILE_LIMIT;
+  const span = (columns.length || 1) + (rowNumbers ? 1 : 0);
   const sortProfile = profiles.find((profile) => profile.name === sort?.name);
   const visibleRows = useMemo(
     () =>
@@ -60,20 +66,23 @@ export function DataTable({
   const lastRow = virtualRows[virtualRows.length - 1];
   const paddingBottom = lastRow ? virtualizer.getTotalSize() - lastRow.end : 0;
   return (
-    <div className={`data-table-scroll ${className}`} ref={scrollRef}>
-      <table className="data-table">
+    <div className={`dsui-table-scroll ${className}`} ref={scrollRef}>
+      <table className="dsui-table" data-summarised={summarised}>
         <thead>
           <tr>
+            {rowNumbers ? <th className="dsui-table-number" /> : null}
             {profiles.map((profile) => (
               <th
                 key={profile.name}
                 className="query-profile-header"
+                data-kind={profile.kind}
                 aria-sort={ariaSort(
                   sort?.name === profile.name ? sort.direction : undefined,
                 )}
               >
                 <ColumnProfileHeader
                   profile={profile}
+                  summary={summarised}
                   sortDirection={
                     sort?.name === profile.name ? sort.direction : undefined
                   }
@@ -95,22 +104,26 @@ export function DataTable({
         </thead>
         <tbody>
           {paddingTop > 0 ? (
-            <tr className="data-table-virtual-spacer">
-              <td
-                colSpan={columns.length || 1}
-                style={{ height: paddingTop }}
-              />
+            <tr className="dsui-table-virtual-spacer">
+              <td colSpan={span} style={{ height: paddingTop }} />
             </tr>
           ) : null}
           {virtualRows.map((virtualRow) => {
             const row = visibleRows[virtualRow.index];
             return (
               <tr
-                key={`${virtualRow.index}:${JSON.stringify(row)}`}
+                key={virtualRow.index}
+                // The virtualizer reads this to know which row it measured.
+                data-index={virtualRow.index}
                 ref={virtualizer.measureElement}
               >
-                {columns.map((column) => (
-                  <td key={column.name}>
+                {rowNumbers ? (
+                  <th scope="row" className="dsui-table-number">
+                    {virtualRow.index + 1}
+                  </th>
+                ) : null}
+                {columns.map((column, at) => (
+                  <td key={column.name} data-kind={profiles[at]?.kind}>
                     {cellContent(row[column.name], column.type, preferences)}
                   </td>
                 ))}
@@ -118,11 +131,8 @@ export function DataTable({
             );
           })}
           {paddingBottom > 0 ? (
-            <tr className="data-table-virtual-spacer">
-              <td
-                colSpan={columns.length || 1}
-                style={{ height: paddingBottom }}
-              />
+            <tr className="dsui-table-virtual-spacer">
+              <td colSpan={span} style={{ height: paddingBottom }} />
             </tr>
           ) : null}
         </tbody>
@@ -147,7 +157,7 @@ function cellContent(
   type: string | undefined,
   preferences: DisplayPreferences,
 ) {
-  if (value === null) return <span className="data-table-null">NULL</span>;
+  if (value === null) return <span className="dsui-table-null">NULL</span>;
   if (/TIMESTAMP|DATETIME/i.test(type ?? "") && typeof value === "string")
     return formatDisplayDate(value, preferences);
   return cellText(value);

@@ -1,0 +1,16 @@
+{
+  "name": "MCP",
+  "group": "ai",
+  "plan": "cloud",
+  "order": 10,
+  "tagline": "Use your connected stack from your own AI client.",
+  "features": [
+    "OAuth or personal tokens",
+    "Access limited to the services you choose",
+    "Connections you can revoke"
+  ],
+  "icon": "/assets/mcp-icon.webp",
+  "link": {
+    "kind": "pricing"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "SummaryList",
+  "description": "The first few of something on an overview, with the way to the rest.",
+  "props": {
+    "title": {
+      "description": "Section title"
+    },
+    "source": {
+      "description": "Resource binding that returns the rows or meters"
+    },
+    "link": {
+      "description": "Where the whole list is"
+    }
+  },
+  "example": "SummaryList({ title: \"Pools\", source: pools(), link: { label: \"Manage\", path: \"/pools\" } })"
+}

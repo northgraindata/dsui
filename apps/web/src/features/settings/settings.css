@@ -1,3 +1,14 @@
+/* As wide and as far from the edges as the other pages of the application. */
+.settings-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding: var(--app-page-padding);
+}
+.settings-page code {
+  font-family: var(--font-mono);
+}
 .settings-layout {
   display: grid;
   grid-template-columns: 184px minmax(0, 1fr);
@@ -45,7 +56,7 @@
 .settings-panel {
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--color-surface);
 }
 .settings-panel-heading {
@@ -227,4 +238,22 @@
   .settings-extension {
     flex-wrap: wrap;
   }
+}
+/* A panel whose content is not a list of rows keeps the rows' margins. */
+.settings-panel-body {
+  display: grid;
+  gap: 14px;
+  padding: 18px 22px;
+}
+.settings-control input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  color-scheme: dark;
+}
+.settings-panel-body .agent-field .agent-row-actions > input {
+  flex: 1;
+  width: auto;
+  min-width: min(200px, 100%);
 }

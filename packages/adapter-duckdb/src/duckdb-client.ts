@@ -2,7 +2,13 @@ import { statfsSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { DuckDBInstance } from "@duckdb/node-api";
-import type { DuckDbClient, DuckDbConfig, QueryResult } from "./context.js";
+import type {
+  CatalogItem,
+  DuckDbClient,
+  DuckDbConfig,
+  QueryResult,
+} from "./context.js";
+import { onServer, QUACK_ALIAS } from "./quack.js";
 
 // Table previews take an explicit LIMIT from the caller; clamp it so a bad
 // input can't request an unbounded preview. Ad-hoc reads are intentionally
@@ -47,6 +53,23 @@ function formatBytes(bytes: number): string {
   return `${value.toFixed(1)} ${units[unit]}`;
 }
 
+function parseBytes(value: string): number {
+  const match = /([\d.]+)\s*(bytes?|KiB|MiB|GiB|TiB)/i.exec(value);
+  if (!match) return 0;
+  const unit = match[2]?.toLocaleLowerCase();
+  const factor =
+    unit === "kib"
+      ? 1024
+      : unit === "mib"
+        ? 1024 ** 2
+        : unit === "gib"
+          ? 1024 ** 3
+          : unit === "tib"
+            ? 1024 ** 4
+            : 1;
+  return Number(match[1]) * factor;
+}
+
 /**
  * Real DuckDB client over `@duckdb/node-api`. Each instance owns one
  * `DuckDBInstance` and one connection; `dispose` closes both. Results are
@@ -61,6 +84,8 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
   const loadedAt = new Map<string, string>();
   const startupExtensions = new Set<string>();
   let disableAutoload = false;
+  /** The database is a Quack server's, and statements run there. */
+  const served = config.method === "quack";
 
   const qualifier = (database: string, schema: string): string =>
     `${quote(database)}.${quote(schema)}`;
@@ -91,8 +116,18 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
       if (guidance) throw new Error(guidance);
       throw error;
     }
-    if (config.method === "quack") await attachQuack(connection);
-    else if (config.url) await attachRemote(connection);
+    if (served) {
+      try {
+        await attachQuack(connection);
+      } catch (error) {
+        // A kept connection without the server would answer for an empty one.
+        connection.closeSync();
+        connection = undefined;
+        instance?.closeSync();
+        instance = undefined;
+        throw error;
+      }
+    } else if (config.url) await attachRemote(connection);
     return connection;
   }
 
@@ -132,7 +167,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
         `CONNECTION_STRING '${escapeString(config.connectionString)}'`,
       );
     const createSecret = secretClauses.length
-      ? `CREATE OR REPLACE SECRET dsui_remote (TYPE ${method === "azure" ? "AZURE" : secretType} ${secretClauses.join(" ")});`
+      ? `CREATE OR REPLACE SECRET dsui_remote ${secretOptions(method === "azure" ? "AZURE" : secretType, secretClauses)};`
       : "";
     if (createSecret) await conn.run(createSecret);
   }
@@ -145,7 +180,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
       "TYPE quack",
     ].filter(Boolean);
     await conn.run(
-      `ATTACH '${escapeString(uri)}' AS ${quote("remote")} (${options.join(", ")})`,
+      `ATTACH '${escapeString(uri)}' AS ${quote(QUACK_ALIAS)} (${options.join(", ")})`,
     );
   }
 
@@ -154,7 +189,9 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
     values?: (string | number | boolean | null)[],
   ): Promise<QueryResult> {
     const conn = await connect();
-    const reader = await conn.runAndReadAll(sql, values);
+    const reader = served
+      ? await conn.runAndReadAll(onServer(sql, values))
+      : await conn.runAndReadAll(sql, values);
     await reader.readAll();
     const rows = reader.getRowObjectsJson() as Record<string, unknown>[];
     return {
@@ -166,7 +203,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
 
   async function run(sql: string): Promise<number> {
     const conn = await connect();
-    const result = await conn.run(sql);
+    const result = await conn.run(served ? onServer(sql) : sql);
     return result.rowsChanged;
   }
 
@@ -300,34 +337,40 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
           freeBytes: 0,
           free: "—",
           diskBytes: 0,
+          walBytes: 0,
+          wal: "0 B",
         };
       const result = await read(
-        `SELECT used_blocks, block_size FROM pragma_database_size() WHERE database_name = ?`,
+        `SELECT used_blocks, free_blocks, block_size, wal_size FROM pragma_database_size() WHERE database_name = ?`,
         [target.name],
       );
       const row = result.rows[0] ?? {};
       const sizeBytes =
         Number(row.used_blocks ?? 0) * Number(row.block_size ?? 0);
-      let freeBytes = 0;
+      const freeBytes =
+        Number(row.free_blocks ?? 0) * Number(row.block_size ?? 0);
+      const walBytes = parseBytes(String(row.wal_size ?? "0 bytes"));
       let diskBytes = 0;
-      try {
-        const stats = statfsSync(
-          target.path ? dirname(target.path) : process.cwd(),
-        );
-        freeBytes = stats.bfree * stats.bsize;
-        diskBytes = stats.blocks * stats.bsize;
-      } catch {
-        freeBytes = 0;
-        diskBytes = 0;
-      }
+      // A server's path names a file on its machine, so this disk says nothing.
+      if (!served)
+        try {
+          const stats = statfsSync(
+            target.path ? dirname(target.path) : process.cwd(),
+          );
+          diskBytes = stats.blocks * stats.bsize;
+        } catch {
+          diskBytes = 0;
+        }
       return {
         database: target.name,
         path: target.path,
         sizeBytes,
         size: formatBytes(sizeBytes),
         freeBytes,
-        free: target.path ? formatBytes(freeBytes) : "—",
+        free: formatBytes(freeBytes),
         diskBytes,
+        walBytes,
+        wal: formatBytes(walBytes),
       };
     },
     async listDatabases() {
@@ -384,15 +427,91 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
         name: String(row.view_name),
       }));
     },
+    async listCatalogItems() {
+      const result = await read(`
+        SELECT database_name, schema_name, table_name AS name,
+          'table' AS kind, estimated_size AS rows, column_count AS columns,
+          index_count AS indexes, NULL::VARCHAR AS parameters,
+          sql AS definition, NULL::BIGINT AS last_value,
+          NULL::BIGINT AS start_value, NULL::BIGINT AS increment_by
+        FROM duckdb_tables()
+        WHERE NOT internal AND database_name NOT IN ('system', 'temp')
+        UNION ALL
+        SELECT database_name, schema_name, view_name AS name,
+          'view' AS kind, NULL::BIGINT AS rows, column_count AS columns,
+          NULL::BIGINT AS indexes, NULL::VARCHAR AS parameters,
+          sql AS definition, NULL::BIGINT AS last_value,
+          NULL::BIGINT AS start_value, NULL::BIGINT AS increment_by
+        FROM duckdb_views()
+        WHERE NOT internal AND database_name NOT IN ('system', 'temp')
+        UNION ALL
+        SELECT database_name, schema_name, function_name AS name,
+          'macro' AS kind, NULL::BIGINT AS rows, NULL::BIGINT AS columns,
+          NULL::BIGINT AS indexes, parameters::VARCHAR AS parameters,
+          macro_definition AS definition, NULL::BIGINT AS last_value,
+          NULL::BIGINT AS start_value, NULL::BIGINT AS increment_by
+        FROM duckdb_functions()
+        WHERE function_type IN ('macro', 'table_macro') AND NOT internal
+          AND database_name NOT IN ('system', 'temp')
+        UNION ALL
+        SELECT database_name, schema_name, sequence_name AS name,
+          'sequence' AS kind, NULL::BIGINT AS rows, NULL::BIGINT AS columns,
+          NULL::BIGINT AS indexes, NULL::VARCHAR AS parameters,
+          sql AS definition, last_value, start_value, increment_by
+        FROM duckdb_sequences()
+        WHERE NOT temporary AND database_name NOT IN ('system', 'temp')
+        ORDER BY database_name, schema_name, name
+      `);
+      return result.rows.map((row): CatalogItem => {
+        const item: CatalogItem = {
+          database: String(row.database_name ?? ""),
+          schema: String(row.schema_name ?? ""),
+          name: String(row.name ?? ""),
+          kind: row.kind as CatalogItem["kind"],
+        };
+        if (row.rows !== null && row.rows !== undefined)
+          item.rows = Number(row.rows);
+        if (row.columns !== null && row.columns !== undefined)
+          item.columns = Number(row.columns);
+        if (row.indexes !== null && row.indexes !== undefined)
+          item.indexes = Number(row.indexes);
+        if (row.parameters !== null && row.parameters !== undefined)
+          item.parameters = String(row.parameters);
+        if (row.definition !== null && row.definition !== undefined)
+          item.definition = String(row.definition);
+        if (row.start_value !== null && row.start_value !== undefined)
+          item.sequence = {
+            last:
+              row.last_value === null || row.last_value === undefined
+                ? null
+                : Number(row.last_value),
+            start: Number(row.start_value),
+            increment: Number(row.increment_by),
+          };
+        return item;
+      });
+    },
     async getColumns(database, schema, table) {
       const result = await read(
-        `SELECT column_name, data_type, is_nullable FROM duckdb_columns() WHERE database_name = ? AND schema_name = ? AND table_name = ? ORDER BY column_index`,
+        `SELECT c.column_name, c.data_type, c.is_nullable,
+          EXISTS (
+            SELECT 1 FROM duckdb_constraints() AS constraint_info
+            WHERE constraint_info.database_name = c.database_name
+              AND constraint_info.schema_name = c.schema_name
+              AND constraint_info.table_name = c.table_name
+              AND constraint_info.constraint_type = 'PRIMARY KEY'
+              AND list_contains(constraint_info.constraint_column_names, c.column_name)
+          ) AS is_primary
+        FROM duckdb_columns() AS c
+        WHERE c.database_name = ? AND c.schema_name = ? AND c.table_name = ?
+        ORDER BY c.column_index`,
         [database, schema, table],
       );
       return result.rows.map((row) => ({
         name: String(row.column_name),
         type: String(row.data_type),
         nullable: row.is_nullable !== false,
+        primary: row.is_primary === true,
       }));
     },
     async previewTable(database, schema, table, limit = 100) {
@@ -486,6 +605,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
       return result.rows.map((row) => {
         let sizeBytes: number | undefined;
         if (
+          !served &&
           row.installed &&
           typeof row.install_path === "string" &&
           row.install_path.startsWith("/")
@@ -508,7 +628,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
             ? "This built-in extension is part of DuckDB and cannot be unloaded or reloaded."
             : startupExtensions.has(name)
               ? "DuckDB loads this extension at startup; restarting would load it again."
-              : config.url
+              : config.url || served
                 ? "Restart extension actions require a local database connection."
                 : undefined;
         return {
@@ -541,7 +661,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
         throw new Error(
           "DuckDB loads this extension at startup; restarting would load it again",
         );
-      if (config.url)
+      if (config.url || served)
         throw new Error(
           "Restart extension actions require a local database connection",
         );
@@ -593,8 +713,8 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
     },
     async listSettings(search) {
       const sql = search
-        ? `SELECT name, value, description, input_type FROM duckdb_settings() WHERE name ILIKE ? ORDER BY name LIMIT 500`
-        : `SELECT name, value, description, input_type FROM duckdb_settings() ORDER BY name LIMIT 500`;
+        ? `SELECT name, value, description, input_type, scope FROM duckdb_settings() WHERE name ILIKE ? ORDER BY name`
+        : `SELECT name, value, description, input_type, scope FROM duckdb_settings() ORDER BY name`;
       const values = search ? [`%${search}%`] : [];
       const result = await read(sql, values);
       return result.rows.map((row) => ({
@@ -605,6 +725,7 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
             : String(row.value),
         description: String(row.description ?? ""),
         inputType: String(row.input_type ?? ""),
+        scope: String(row.scope ?? ""),
       }));
     },
     async setSetting(name, value) {
@@ -625,14 +746,16 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
       }));
     },
     async createSecret(input) {
-      const parts = [`TYPE ${input.type}`];
+      const parts: string[] = [];
       if (input.keyId) parts.push(`KEY_ID '${escapeString(input.keyId)}'`);
       parts.push(`SECRET '${escapeString(input.secret)}'`);
       if (input.region) parts.push(`REGION '${escapeString(input.region)}'`);
       if (input.endpoint)
         parts.push(`ENDPOINT '${escapeString(input.endpoint)}'`);
       if (input.scope) parts.push(`SCOPE '${escapeString(input.scope)}'`);
-      await run(`CREATE SECRET (${parts.join(" ")})`);
+      await run(
+        `CREATE SECRET ${input.name ? `${quote(input.name)} ` : ""}${secretOptions(input.type, parts)}`,
+      );
     },
     async dropSecret(name) {
       await run(`DROP SECRET ${quote(name)}`).catch((error) => {
@@ -672,12 +795,16 @@ export function createDuckDbClient(config: DuckDbConfig): DuckDbClient {
       return read(sql);
     },
     async version() {
-      const result = await read(`SELECT version()`);
-      return String(
-        result.rows[0]?.["version()"] ?? result.rows[0]?.version ?? "",
-      );
+      const result = await read(`SELECT version() AS version`);
+      return String(result.rows[0]?.version ?? "");
     },
   };
+}
+
+/** The bracketed part of `CREATE SECRET`, whose options need commas. */
+export function secretOptions(type: string, clauses: readonly string[]) {
+  if (!/^[a-z][a-z0-9_]*$/i.test(type)) throw new Error("Invalid secret type");
+  return `(${[`TYPE ${type}`, ...clauses].join(", ")})`;
 }
 
 function quote(identifier: string): string {

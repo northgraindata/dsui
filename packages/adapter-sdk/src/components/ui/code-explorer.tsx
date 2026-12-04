@@ -93,7 +93,8 @@ function CodePreview({
           lineHeight: 20,
           ariaLabel: `Contents of ${path}`,
           theme: "dsui-code",
-          fontFamily: "JetBrains Mono, ui-monospace, monospace",
+          fontFamily:
+            "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
           padding: { top: 16, bottom: 16 },
           lineNumbersMinChars: 4,
           renderLineHighlight: "none",

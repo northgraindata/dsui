@@ -138,3 +138,37 @@ export interface DagsterSensor extends DagsterRepository {
   stateId: string;
   lastTick: (DagsterTick & { skipReason: string }) | null;
 }
+
+export interface DagsterCodeLocation {
+  name: string;
+  loadStatus: string;
+  updatedTimestamp: number | null;
+  error: string | null;
+  repositoryCount: number;
+  assetCount: number;
+  jobCount: number;
+  scheduleCount: number;
+  sensorCount: number;
+}
+
+export interface DagsterDaemon {
+  daemonType: string;
+  healthy: boolean;
+  lastHeartbeatTime: number | null;
+}
+
+export interface DagsterBackfill {
+  id: string;
+  status: string;
+  timestamp: number;
+  numPartitions: number | null;
+  numCancelable: number;
+  assetSelection: string[];
+}
+
+export interface DagsterConcurrencyLimit {
+  concurrencyKey: string;
+  slotCount: number;
+  activeSlotCount: number;
+  pendingStepCount: number;
+}

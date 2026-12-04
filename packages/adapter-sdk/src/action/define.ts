@@ -40,6 +40,8 @@ export function defineAction<
 >(options: {
   id: string;
   description?: string;
+  /** See {@link ActionDefinition.safe}. */
+  safe?: boolean;
   input: TSchema;
   run: (input: z.output<TSchema>, ctx: TContext) => Promise<TOutput> | TOutput;
 }): InputAction<z.input<TSchema>, TOutput, TContext>;
@@ -62,11 +64,15 @@ export function defineAction<
 export function defineAction<TOutput, TContext>(options: {
   id: string;
   description?: string;
+  /** See {@link ActionDefinition.safe}. */
+  safe?: boolean;
   run: (input: undefined, ctx: TContext) => Promise<TOutput> | TOutput;
 }): InputlessAction<TOutput, TContext>;
 export function defineAction(options: {
   id: string;
   description?: string;
+  /** See {@link ActionDefinition.safe}. */
+  safe?: boolean;
   input?: z.ZodTypeAny;
   run: (input: never, ctx: never) => Promise<unknown> | unknown;
 }): unknown {
@@ -77,6 +83,7 @@ export function defineAction(options: {
     ...(options.description !== undefined
       ? { description: options.description }
       : {}),
+    ...(options.safe ? { safe: true } : {}),
     inputSchema: options.input,
     run: options.run as (
       input: unknown,

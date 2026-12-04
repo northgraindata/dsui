@@ -1,0 +1,16 @@
+{
+  "name": "DuckDB",
+  "category": "databases",
+  "tier": "official",
+  "order": 6,
+  "tagline": "Open a local, in-memory or remote DuckDB in your browser.",
+  "features": [
+    "Catalog browser with table previews",
+    "SQL editor with query history",
+    "Extensions, settings and secrets"
+  ],
+  "logo": "/assets/logos/duckdb.svg",
+  "docs": "/integrations/duckdb",
+  "source": "https://github.com/northgraindata/dsui/tree/main/packages/adapter-duckdb",
+  "picker": true
+}

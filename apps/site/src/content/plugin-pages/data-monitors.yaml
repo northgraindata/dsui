@@ -1,0 +1,33 @@
+seoTitle: "Data freshness and schema change monitoring | DSUI"
+description: "Watch datasets for stale data, unusual volume and schema changes, and send a signal when their state changes."
+heading: "Catch stale data before someone else does."
+intro: "Data monitors watch your datasets for late updates, unusual volume and schema changes."
+preview:
+  kind: rows
+  title: "Data monitors"
+  rows:
+    - { label: "sales.orders", detail: "Freshness", value: "Stale", tone: bad }
+    - { label: "sales.order_lines", detail: "Volume", value: "Healthy", tone: ok }
+    - { label: "auth.accounts", detail: "Schema", value: "Changed", tone: warn }
+    - { label: "billing.invoices", detail: "Freshness", value: "Learning", tone: info }
+flow:
+  inputs: ["Automatically discovered datasets", "Observations on a schedule", "Learned baselines"]
+  action: "Compares each observation with what is normal for the dataset"
+  outputs: ["The state of every monitor", "History of observations", "Signals when a state changes"]
+capabilities:
+  - { icon: grid, title: "Freshness", text: "See when a dataset has not changed for longer than usual." }
+  - { icon: grid, title: "Volume", text: "Notice row counts that move away from their baseline." }
+  - { icon: grid, title: "Schema changes", text: "Know when the shape of a dataset changes." }
+  - { icon: grid, title: "Automatic coverage", text: "Datasets are discovered and covered by default, or you create monitors yourself." }
+notes:
+  - { icon: graph, title: "Learns your datasets", text: "Baselines build from observations of each dataset, so you can spot changes from its usual patterns." }
+  - { icon: history, title: "90 days of context", text: "Review observation history to see how freshness, volume and schema have changed over time." }
+  - { icon: spark, title: "Signals that connect your workflow", text: "State changes can feed notifications and incident workflows, bringing data issues to the people who can act on them." }
+worksWith:
+  - { slug: notifications, text: "Send a state change to Slack or Discord." }
+  - { slug: incidents, text: "A workflow can open an incident from a signal." }
+  - { slug: health, text: "Health tells you the database answers; monitors tell you about its data." }
+faq:
+  - { question: "What can I monitor?", answer: "Track dataset freshness, volume and schema changes against learned baselines." }
+  - { question: "How often is data observed?", answer: "Every 15 minutes by default, with 90 days of history." }
+  - { question: "Do I have to create every monitor?", answer: "No. By default datasets are covered automatically, up to 200 per service. You can turn that off." }

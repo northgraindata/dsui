@@ -1,0 +1,25 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  primaryLabel: string;
+  primaryHref: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
+}
+const {
+  title,
+  description,
+  primaryLabel,
+  primaryHref,
+  secondaryLabel,
+  secondaryHref,
+} = Astro.props;
+---
+<div class="site-cta">
+  <div class="cta-copy"><img src="/branding/logo-icon.svg" alt="" width="40" height="40" loading="lazy" /><h2>{title}</h2><p>{description}</p><slot /><div class="cta-actions"><a class="hero-action primary" href={primaryHref}>{primaryLabel} <span aria-hidden="true">→</span></a>{secondaryHref && <a class="secondary" href={secondaryHref}>{secondaryLabel} <span aria-hidden="true">↗</span></a>}</div><slot name="after" /></div>
+</div>
+<style>
+.site-cta{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;border:1px solid color-mix(in srgb,var(--ds-color-brand-muted) 24%,transparent);padding:72px 28px;background:radial-gradient(ellipse at 0% 50%,var(--ds-color-brand),transparent 45%),radial-gradient(ellipse at 100% 30%,var(--ds-color-brand),transparent 40%),var(--ds-color-canvas);text-align:center;}
+.site-cta::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,transparent,var(--ds-color-canvas) 40% 60%,transparent),url('/assets/cta-aurora.png') center/cover;opacity:.85;}.cta-copy{max-width:680px;margin:auto}.cta-copy>img{margin:0 auto 24px}.cta-copy h2{font-size:clamp(30px,4vw,48px);font-weight:600;letter-spacing:-.04em;line-height:1.15;text-wrap:balance}.cta-copy p{margin:20px auto 0;color:var(--ds-color-copy);font-size:15px;line-height:1.7;max-width:500px}.cta-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:30px}.cta-actions a{display:inline-flex;align-items:center;justify-content:center;gap:16px;min-height:48px;padding:12px 24px;border-radius:12px;font-size:14px;font-weight:600}.primary{background:var(--ds-primary-bg);box-shadow:var(--ds-shadow-primary)}.secondary{background:var(--ds-secondary-bg);border:1px solid color-mix(in srgb,var(--ds-color-brand-muted) 25%,transparent)}a:focus-visible{outline:2px solid var(--ds-color-brand-muted);outline-offset:4px}@media(max-width:600px){.site-cta{padding:48px 20px}.site-cta::before{background-size:auto,100% 100%}.cta-actions{flex-direction:column}}
+</style>

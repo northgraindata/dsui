@@ -19,7 +19,7 @@ import { fleetSchema } from "./contract.js";
 import { openHealthDb } from "./db.js";
 import { emitWeeklyReport } from "./digest.js";
 import { iconUrl } from "./logo.js";
-import { overviewPage } from "./pages/index.js";
+import { overviewPage, servicePage } from "./pages/index.js";
 import { resources } from "./resources/health.js";
 import { registerSignals } from "./signals.js";
 import { runTick } from "./tick.js";
@@ -124,6 +124,12 @@ export function createHealthPlugin() {
         id: "overview",
         title: "Service health",
         description: "Current status, uptime and outages for every service.",
+        ownHeading: true,
+      });
+      registry.page(servicePage, {
+        id: "service",
+        title: "Service",
+        ownHeading: true,
       });
       registry.page(
         definePage({

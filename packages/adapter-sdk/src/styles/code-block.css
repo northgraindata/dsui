@@ -1,0 +1,115 @@
+.dsui-code-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent);
+}
+.dsui-code-block > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-inline);
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-inline) var(--spacing-card);
+}
+.dsui-code-block h3 {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dsui-code-body {
+  display: flex;
+  max-height: 62vh;
+  overflow: auto;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-canvas);
+}
+.dsui-code-body pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: var(--spacing-compact) var(--spacing-component);
+  color: var(--color-secondary);
+  font: 12px / 1.75 var(--font-mono);
+  white-space: pre;
+}
+.dsui-code-body pre[data-wrap="true"] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dsui-code-body .dsui-code-numbers {
+  position: sticky;
+  left: 0;
+  flex: none;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-canvas);
+  color: var(--color-text-faint);
+  text-align: right;
+  user-select: none;
+}
+.dsui-code-keyword {
+  color: var(--color-syntax-type);
+}
+.dsui-code-string {
+  color: var(--color-syntax-decorator);
+}
+.dsui-code-comment {
+  color: var(--color-muted);
+}
+.dsui-code-number,
+.dsui-code-constant {
+  color: var(--color-syntax-constant);
+}
+.dsui-code-decorator {
+  color: var(--color-syntax-success);
+}
+.dsui-code-block + .dsui-code-block {
+  margin-top: 12px;
+}
+.dsui-file {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent);
+}
+.dsui-file-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 9px 12px 9px 16px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 12px;
+}
+.dsui-file-bar .dsui-header-facts {
+  margin: 0;
+}
+.dsui-file-code {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  max-height: 62vh;
+  overflow: auto;
+  background: var(--color-canvas);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.dsui-file-code pre {
+  margin: 0;
+  padding: 12px 14px;
+  white-space: pre;
+}
+.dsui-file-code .dsui-file-numbers {
+  position: sticky;
+  left: 0;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-canvas);
+  color: var(--color-text-faint);
+  text-align: right;
+  user-select: none;
+}
+.dsui-code-error {
+  color: var(--color-unavailable);
+}

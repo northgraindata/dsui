@@ -1,0 +1,229 @@
+---
+import { getCollection } from "astro:content";
+import CloudPreview from "@/components/cloud-preview.astro";
+import Faq from "@/components/faq.astro";
+import FeatureIcon from "@/components/feature-icon.astro";
+import Footer from "@/components/footer.astro";
+import SiteCta from "@/components/site-cta.astro";
+import SiteNav from "@/components/site-nav.astro";
+import TalkAvatar from "@/components/talk-avatar.astro";
+import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
+import Base from "@/layouts/Base.astro";
+import { cloudUrl } from "@/lib/cloud-url";
+import { contactUrl } from "@/lib/pricing";
+
+const title = "DSUI Cloud — Managed workspace, AI diagnostics & data monitors";
+const description =
+  "A dedicated DSUI workspace for your data team at $199/mo. Includes Data monitors, AI diagnostics, Timeline, Incidents, Team access, Notifications, and Managed MCP.";
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "DSUI Cloud",
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Web",
+  url: new URL("/cloud/", Astro.site).href,
+  description,
+  offers: {
+    "@type": "Offer",
+    price: "199",
+    priceCurrency: "USD",
+  },
+};
+
+const cloudPlugins = (await getCollection("plugins"))
+  .filter(({ data }) => data.plan === "cloud")
+  .sort((a, b) => a.data.order - b.data.order);
+
+const managedOps = [
+  {
+    icon: "server",
+    title: "Dedicated workspace instance",
+    body: "Each workspace runs its own provisioned DSUI instance and agent, isolated rather than shared across tenants.",
+  },
+  {
+    icon: "spark",
+    title: "AI usage included",
+    body: "Managed AI for the AI assistant and AI diagnostics is included in the $199/mo plan — no separate LLM key required to start.",
+  },
+  {
+    icon: "shield",
+    title: "Managed secrets & GitHub App",
+    body: "Service credentials are stored encrypted, and GitHub App integration enables automated fix proposals.",
+  },
+  {
+    icon: "history",
+    title: "Automatic upgrades & backups",
+    body: "Platform updates, new adapter releases, and workspace backups are handled for you without maintenance windows.",
+  },
+] as const;
+
+const faq = [
+  {
+    question: "How is DSUI Cloud different from self-hosting?",
+    answer:
+      "Self-hosting gives you the open-source core under Apache 2.0 via npx or Docker. DSUI Cloud runs a dedicated managed instance for you and adds Team access, Notifications, Managed MCP, AI diagnostics, and included AI usage.",
+  },
+  {
+    question: "What does the $199/mo plan include?",
+    answer:
+      "A dedicated DSUI workspace instance, automatic upgrades and backups, the Cloud plugins, and included AI usage for the AI assistant and AI diagnostics.",
+  },
+  {
+    question: "Does DSUI Cloud move or store my warehouse data?",
+    answer:
+      "No. DSUI connects to your existing services through their own interfaces to display metadata, runs, and query results in your workspace.",
+  },
+  {
+    question: "What if we need VPC peering or deployment in our own cloud?",
+    answer:
+      "Reach out via Talk to us for Enterprise options, or compare hosting models on the Deployments page.",
+  },
+];
+---
+
+<Base title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  <main class="min-h-screen bg-canvas text-foreground">
+    <SiteNav />
+
+    <section class="relative overflow-clip px-6 pt-36 pb-20 sm:pt-44 sm:pb-28">
+      <div
+        class="pointer-events-none absolute inset-x-0 top-0 h-dvh overflow-hidden"
+        style="-webkit-mask-image: var(--ds-mask-hero); mask-image: var(--ds-mask-hero);"
+        aria-hidden="true"
+      >
+        <ShaderBackground class="pointer-events-none absolute inset-0 size-full" />
+      </div>
+
+      <div class="relative z-10 mx-auto max-w-6xl">
+        <div class="mx-auto max-w-3xl text-center">
+          <p class="inline-flex items-center gap-2.5 text-xl font-semibold tracking-tight">
+            <img src="/branding/logo-icon.svg" width="26" height="26" alt="" />
+            <span>DSUI <span class="font-normal text-brand-muted">Cloud</span></span>
+          </p>
+          <h1 class="mt-6 text-balance text-5xl font-semibold tracking-tighter sm:text-7xl">
+            Managed DSUI for your data team.
+          </h1>
+          <p class="mx-auto mt-6 max-w-2xl text-pretty text-base leading-7 text-copy sm:text-lg">
+            A dedicated DSUI workspace hosted, upgraded, and backed up for you — with team access, notifications, MCP, AI diagnostics, and AI usage included.
+          </p>
+          <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <a
+              class="hero-action inline-flex h-12 items-center justify-center rounded-xl bg-action-primary px-6 text-sm font-semibold text-foreground shadow-action-primary hover:shadow-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-muted focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+              href={cloudUrl("section")}
+              data-cloud-link="section"
+            >
+              Open DSUI Cloud <span class="hero-action-icon ml-2 text-brand-softest" aria-hidden="true">↗</span>
+            </a>
+            <a
+              class="hero-action inline-flex h-12 items-center justify-center gap-2.5 rounded-xl border border-brand-muted/15 bg-action-secondary px-5 text-sm font-semibold text-copy shadow-action-secondary hover:border-brand-muted/35 hover:shadow-action-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-muted focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+              href={contactUrl}
+            >
+              <TalkAvatar />
+              <span>Talk to us</span>
+              <span class="hero-action-icon text-brand-muted" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="mt-16">
+          <CloudPreview />
+        </div>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-6xl px-6 py-20 sm:py-24" aria-labelledby="cloud-plugins-title">
+      <div class="max-w-2xl">
+        <p class="font-mono text-[11px] tracking-[0.16em] text-brand-muted">INCLUDED IN CLOUD</p>
+        <h2 id="cloud-plugins-title" class="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-5xl">
+          Built-in capabilities beyond open source.
+        </h2>
+        <p class="mt-5 text-pretty text-base leading-7 text-copy">
+          Preconfigured out of the box so your data and platform engineers don't have to wire auth, alerts, or AI diagnostics by hand.
+        </p>
+      </div>
+
+      <ul class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {cloudPlugins.map(({ id, data }, index) => (
+          <li class:list={[
+            "flex flex-col rounded-2xl border border-foreground/10 bg-surface/40 p-7 transition-colors hover:border-brand-muted/35",
+            index === 0 && "sm:col-span-2 lg:col-span-3 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-10",
+          ]}>
+            <div>
+              <div class="flex items-center gap-3.5">
+                <img src={data.icon} width="36" height="36" alt="" class="size-9 rounded-lg object-contain" loading="lazy" />
+                <h3 class="text-lg font-semibold tracking-tight">{data.name}</h3>
+              </div>
+              <p class:list={["mt-4 text-sm leading-6 text-copy", index !== 0 && "sm:min-h-12"]}>{data.tagline}</p>
+              {index === 0 && (
+                <a
+                  href={`/product/${id}/`}
+                  class="mt-5 hidden items-center gap-1.5 text-sm font-medium text-brand-muted hover:text-foreground focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-muted lg:inline-flex"
+                >
+                  Explore {data.name} <span aria-hidden="true">→</span>
+                </a>
+              )}
+            </div>
+            <ul class:list={["space-y-1.5 text-xs leading-5 text-copy-subtle", index === 0 ? "mt-4 lg:mt-0 lg:space-y-2.5 lg:text-sm" : "mt-4"]}>
+              {data.features.map((feature) => (
+                <li class="flex items-baseline gap-2">
+                  <span class="text-brand-muted" aria-hidden="true">·</span>
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+            <a
+              href={`/product/${id}/`}
+              class:list={[
+                "mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-medium text-brand-muted hover:text-foreground focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-muted",
+                index === 0 && "lg:hidden",
+              ]}
+            >
+              Explore {data.name} <span aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="mx-auto max-w-6xl px-6 py-20 sm:py-24" aria-labelledby="cloud-ops-title">
+      <div class="border-t border-foreground/10 pt-20">
+        <div class="max-w-2xl">
+          <p class="font-mono text-[11px] tracking-[0.16em] text-brand-muted">MANAGED OPERATIONS</p>
+          <h2 id="cloud-ops-title" class="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-5xl">
+            What we run for you.
+          </h2>
+        </div>
+
+        <ul class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {managedOps.map((item) => (
+            <li>
+              <FeatureIcon name={item.icon} />
+              <h3 class="mt-5 text-base font-semibold tracking-tight text-foreground">{item.title}</h3>
+              <p class="mt-3 text-sm leading-6 text-copy-subtle">{item.body}</p>
+            </li>
+          ))}
+        </ul>
+
+        <div class="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-foreground/10 bg-surface/35 px-7 py-6">
+          <div class="flex flex-wrap items-center gap-5"><FeatureIcon name="server" /><span class="text-brand-muted" aria-hidden="true">↔</span><FeatureIcon name="grid" /><div>
+            <p class="text-base font-semibold text-foreground">Not sure between Cloud and self-hosting?</p>
+            <p class="mt-1 text-sm text-copy-subtle">Compare where each part runs, or inspect the full feature matrix.</p></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-5 text-sm font-medium text-brand-muted">
+            <a href="/deployments/" class="hover:text-foreground">Compare deployments →</a>
+            <a href="/pricing/" class="hover:text-foreground">Compare pricing →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="mx-auto max-w-6xl px-6 py-20">
+      <Faq items={faq} />
+    </section>
+
+    <section class="mx-auto max-w-6xl px-6 py-20"><SiteCta title="Your stack. Ready for your team." description="Connect your tools to a dedicated workspace. We handle the infrastructure." primaryLabel="Open DSUI Cloud" primaryHref={cloudUrl("section")} secondaryLabel="Compare deployments" secondaryHref="/deployments/" /></section>
+    <Footer />
+  </main>
+</Base>

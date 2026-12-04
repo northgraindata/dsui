@@ -9,13 +9,11 @@ export const shaperConnectionSchema = z.object({
       message: "Shaper API keys start with shaperkey.",
     }),
   /**
-   * Optional Shaper user. Shaper only lets signed-in users change a
-   * dashboard's visibility and share password, never an API key, so sharing
-   * needs both of these. Connection schemas must be plain objects, so the
-   * pair is checked where it is used.
+   * The address the reader's browser uses to open Shaper, when it differs from
+   * the one DSUI's server uses, such as outside a Docker network. Dashboards
+   * are drawn by Shaper's own embed script, which the browser loads from here.
    */
-  userEmail: z.string().trim().min(1).optional(),
-  userPassword: z.string().min(1).optional(),
+  publicUrl: z.string().url().optional(),
 });
 
 export type ShaperHttpConfig = z.output<typeof shaperConnectionSchema>;
@@ -141,12 +139,6 @@ export type ShaperDeployOperation =
     }
   | { operation: "delete"; type: "dashboard" | "task"; data: { id: string } };
 
-export interface ShaperShareInput {
-  visibility: ShaperVisibility;
-  /** Required when the visibility is password-protected. */
-  password?: string;
-}
-
 export interface ShaperDeployResult {
   operation: string;
   type: string;
@@ -174,18 +166,21 @@ export interface ShaperClient {
     variables: Record<string, string | string[]>,
     signal?: AbortSignal,
   ): Promise<ShaperDashboard>;
-  /** Whether DSUI holds a Shaper user login, which sharing needs. */
-  canShare: boolean;
-  /** Sets a dashboard's visibility and share password as the configured user. */
-  shareDashboard(
-    id: string,
-    input: ShaperShareInput,
+  /** A short-lived token that can read one dashboard and nothing else. */
+  dashboardToken(id: string, signal?: AbortSignal): Promise<string>;
+  /** Stores SQL as a dashboard Shaper forgets after a day, to preview it. */
+  createPreview(sql: string, signal?: AbortSignal): Promise<string>;
+  /** The result of one statement as a file Shaper writes. */
+  downloadSql(
+    sql: string,
+    filename: string,
     signal?: AbortSignal,
-  ): Promise<void>;
+  ): Promise<Uint8Array>;
   /** Returns a one-time, unauthenticated download URL for a dashboard file. */
   requestDownloadUrl(
     id: string,
     filename: string,
+    variables: Record<string, string | string[]>,
     signal?: AbortSignal,
   ): Promise<string>;
 }

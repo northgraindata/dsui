@@ -1,0 +1,17 @@
+{
+  "name": "AI assistant",
+  "group": "ai",
+  "plan": "open-source",
+  "order": 8,
+  "tagline": "Ask about your connected services from inside the workspace.",
+  "features": [
+    "Reads resources and checks health",
+    "Runs actions you ask for, within your role",
+    "Uses your own model provider and key"
+  ],
+  "icon": "/assets/dsui-agent-icon.webp",
+  "link": {
+    "kind": "docs",
+    "href": "/guides/ai-assistant"
+  }
+}

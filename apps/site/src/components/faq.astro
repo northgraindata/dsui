@@ -1,0 +1,35 @@
+---
+interface Props {
+  items: { question: string; answer: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<div class="faq">
+  <h2>Frequently asked questions</h2>
+  <div>
+    {items.map((item) => (
+      <details>
+        <summary>{item.question}</summary>
+        <p>{item.answer}</p>
+      </details>
+    ))}
+  </div>
+</div>
+
+<style>
+  .faq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px; align-items: start; }
+  h2 { font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -.03em; text-wrap: balance; }
+  details { border-top: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); }
+  details:last-child { border-bottom: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 2px; list-style: none; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; flex: none; font-size: 20px; font-weight: 400; color: var(--ds-color-brand-muted); transition: transform 180ms ease; }
+  details[open] summary::after { transform: rotate(45deg); }
+  summary:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+  p { padding: 0 40px 20px 2px; font-size: 13.5px; line-height: 1.75; color: var(--ds-color-copy); }
+  @media (max-width: 900px) { .faq { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 640px) { h2 { font-size: 26px; } }
+  @media (prefers-reduced-motion: reduce) { summary::after { transition: none; } }
+</style>

@@ -1,4 +1,5 @@
 ---
+import { canonicalDocsUrl } from "@/lib/canonical";
 import "../styles/tokens.css";
 import "../styles/page.css";
 import "../styles/layout.css";
@@ -8,9 +9,12 @@ import "../styles/search.css";
 interface Props {
   title: string;
   description?: string;
+  /** Off for pages that have no address of their own, such as the 404 page. */
+  indexable?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, indexable = true } = Astro.props;
+const canonicalUrl = canonicalDocsUrl(Astro.url.pathname);
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const siteName = "DSUI Docs";
 const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
@@ -33,6 +37,7 @@ const ogImage = "https://dsui.northgraindata.com/docs/og-ai-native.png";
       } catch {}
     </script>
     <title>{fullTitle}</title>
+    {indexable && <link rel="canonical" href={canonicalUrl} />}
     {description && <meta name="description" content={description} />}
     <meta property="og:title" content={fullTitle} />
     {description && <meta property="og:description" content={description} />}

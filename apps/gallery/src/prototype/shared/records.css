@@ -1,0 +1,381 @@
+/* What record lists and record pages share. */
+.rx-bad {
+  color: #ff8fa3;
+}
+.rx-right {
+  justify-items: end;
+  text-align: right;
+}
+.rx-two {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.rx-two > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rx-two > em {
+  color: #ff8fa3;
+  font-size: 11.5px;
+  font-style: normal;
+}
+.rx-two > code {
+  font-size: 11.5px;
+}
+.rx-two small em {
+  font-style: normal;
+}
+.rx-engine {
+  overflow: hidden;
+  color: var(--color-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rx-kind {
+  display: grid;
+  color: var(--color-text-faint);
+}
+.rx-time {
+  white-space: nowrap;
+}
+.rx-type {
+  color: var(--color-secondary);
+}
+.ax-app .rx-pad {
+  padding: 14px 16px;
+}
+.rx-title {
+  font-size: 17px;
+}
+
+/* Bars */
+.rx-bar {
+  display: block;
+  width: 100%;
+  min-width: 40px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--color-control);
+}
+.rx-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #2f6fe6, #55b4ff);
+}
+.rx-bar[data-tone="good"] i {
+  background: #4fc18c;
+}
+.rx-bar[data-tone="warn"] i {
+  background: #f0b35d;
+}
+.rx-bar[data-tone="bad"] i {
+  background: #f2637e;
+}
+.rx-share small.rx-bad {
+  color: #ff8fa3;
+}
+
+/* Overview */
+.rx-gauges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+.rx-gauges > div,
+.ax-app .rx-gauges > button {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 13px 15px 15px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent);
+}
+.ax-app .rx-gauges > button:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-hover);
+}
+.rx-gauges span:first-child {
+  color: var(--color-secondary);
+  font-size: 12px;
+}
+.rx-gauges strong {
+  font-size: 21px;
+  letter-spacing: -0.01em;
+}
+.rx-gauges .rx-bar {
+  margin-top: 5px;
+}
+.rx-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.rx-columns[data-wide="first"] {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+.rx-columns > :only-child {
+  grid-column: 1 / -1;
+}
+@container (max-width: 880px) {
+  .rx-columns,
+  .rx-columns[data-wide="first"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.rx-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-border);
+}
+.rx-tiles > div {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  padding: 12px 15px 13px;
+  background: var(--color-surface);
+}
+.rx-tiles dt {
+  color: var(--color-muted);
+  font-size: 11.5px;
+}
+.rx-tiles dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  /* A long value takes a second line instead of leaving its tile. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rx-code {
+  padding-top: 12px;
+}
+.rx-code .ax-source {
+  min-height: 0;
+  max-height: 360px;
+}
+.rx-code[data-tall="true"] .ax-source {
+  max-height: 560px;
+}
+.rx-error {
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, #f2637e 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, #f2637e 9%, transparent);
+  color: #ff9db0;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rx-field-name {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 3px;
+  align-items: center;
+}
+.rx-two > .rx-field-name {
+  overflow: visible;
+  white-space: normal;
+}
+.rx-field-name b:first-of-type {
+  margin-left: 9px;
+}
+.rx-field-name b + b {
+  margin-left: 4px;
+}
+.rx-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+.rx-keys > div {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.rx-keys dt {
+  color: var(--color-muted);
+  font-size: 11.5px;
+}
+.rx-keys dd {
+  margin: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.rx-preview {
+  max-height: 560px;
+  margin-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.rx-issue {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, #f2637e 40%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, #f2637e 8%, transparent);
+}
+.rx-issue > svg {
+  flex: none;
+  color: #ff8fa3;
+}
+.rx-issue > div {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.rx-issue code {
+  color: #ff9db0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.rx-preview {
+  display: flex;
+  flex-direction: column;
+  height: 520px;
+}
+.ax-app .rx-total {
+  margin-left: 6px;
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.rx-share {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+}
+.rx-share small {
+  flex: none;
+  min-width: 42px;
+  text-align: right;
+}
+.rx-field-name b {
+  margin-left: 7px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, #4d8dff 16%, transparent);
+  color: var(--color-text-link);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ax-app .rx-table :is(.ax-thead, .ax-tr) {
+  grid-template-columns: var(--rt-columns);
+  min-width: var(--rt-min);
+}
+/* A cell is as wide as its track, so long text can be cut off in it. */
+.rx-cell {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+}
+.rx-cell > :is(code, span:not([class])) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rx-cell > .ax-dot,
+.rx-cell > .ax-pill {
+  justify-self: start;
+}
+.ax-app .rx-table .ax-thead button {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  justify-self: start;
+  white-space: nowrap;
+}
+.rx-table .ax-row-actions {
+  justify-content: flex-end;
+}
+.rx-examples {
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+}
+.rx-examples code {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, #4d8dff 10%, transparent);
+  color: var(--color-secondary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rx-buttons {
+  display: flex;
+  gap: 6px;
+}
+.ax-app .rx-brief .ax-tr {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.rx-brief .rx-right {
+  min-width: 96px;
+}
+.dsui-modal:has(.rx-form) {
+  width: min(620px, calc(100vw - 32px));
+  max-width: none;
+}
+.ax-app.rx-form {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+}
+.rx-form > * {
+  min-width: 0;
+}
+.ax-app.rx-form :is(select, input:not([type="checkbox"])) {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-size: 12.5px;
+}
+.rx-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.rx-views small {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.rx-changed {
+  overflow: hidden;
+  color: var(--color-text-link);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

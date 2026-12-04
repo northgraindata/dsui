@@ -1,0 +1,65 @@
+.dsui-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dsui-segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+}
+.dsui-segments button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--color-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dsui-segments button:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-primary);
+}
+.dsui-segments button[aria-pressed="true"],
+.dsui-segments button[aria-selected="true"] {
+  background: var(--color-selected);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.dsui-segments i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dsui-tone);
+  box-shadow: 0 0 8px var(--dsui-tone);
+}
+.dsui-segments b {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--color-control);
+  color: var(--color-text-subtle);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.dsui-segments legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+/* A stacked toolbar gives its segments the whole first line. */
+.dsui-paged-row {
+  flex-basis: 100%;
+}
+.dsui-paged-toolbar[data-stacked="true"] {
+  row-gap: var(--spacing-component);
+}

@@ -1,0 +1,297 @@
+---
+import { Code } from "astro:components";
+import { getCollection, getEntry } from "astro:content";
+import Faq from "@/components/faq.astro";
+import FeatureIcon from "@/components/feature-icon.astro";
+import Footer from "@/components/footer.astro";
+import ShotWindow from "@/components/integrations/shot-window.astro";
+import SiteCta from "@/components/site-cta.astro";
+import SiteNav from "@/components/site-nav.astro";
+import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
+import Base from "@/layouts/Base.astro";
+import { docsBaseUrl } from "@/lib/docs-url";
+import { shotPath } from "@/lib/integration-page-schema";
+
+export async function getStaticPaths() {
+  const pages = await getCollection("integrationPages");
+  return Promise.all(
+    pages.map(async (page) => {
+      const integration = await getEntry("integrations", page.id);
+      if (!integration) {
+        throw new Error(`Page "${page.id}" has no integration entry`);
+      }
+      return { params: { slug: page.id }, props: { page, integration } };
+    }),
+  );
+}
+
+const { page, integration } = Astro.props;
+const content = page.data;
+const { name, logo, tier, docs, source } = integration.data;
+const partner =
+  integration.data.tier === "partner" ? integration.data.partner : undefined;
+const docsUrl = `${docsBaseUrl}${docs}`;
+
+const all = await getCollection("integrations");
+const paged = new Set(
+  (await getCollection("integrationPages")).map(({ id }) => id),
+);
+const related = content.together.flatMap((item) => {
+  const other = all.find(({ id }) => id === item.slug);
+  if (!other) return [];
+  const href = paged.has(item.slug)
+    ? `/integrations/${item.slug}/`
+    : `${docsBaseUrl}${other.data.docs}`;
+  return [{ ...item, href, name: other.data.name, logo: other.data.logo }];
+});
+
+const structuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: content.faq.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  },
+];
+---
+
+<Base title={content.seoTitle} description={content.description}>
+  {structuredData.map((data) => (
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(data).replaceAll("<", "\\u003c")} />
+  ))}
+  <main class="min-h-screen bg-canvas text-foreground">
+    <SiteNav />
+
+    <section id="overview" class="hero">
+      <div
+        class="pointer-events-none absolute inset-x-0 top-0 h-dvh overflow-hidden"
+        style="-webkit-mask-image: var(--ds-mask-hero); mask-image: var(--ds-mask-hero);"
+      >
+        <ShaderBackground class="pointer-events-none absolute inset-0 size-full" />
+      </div>
+      <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
+
+        <div class="mx-auto max-w-3xl text-center">
+          <div class="identity">
+            <span class:list={["mark", tier === "partner" && "mark-partner"]}>
+              <img src={logo} alt="" width="40" height="40" />
+            </span>
+            {tier === "partner" && <span class="badge badge-partner">Partner</span>}
+            {tier === "community" && <span class="badge">Community</span>}
+            {content.preview && <span class="badge badge-preview">Preview</span>}
+          </div>
+          <h1 class="mt-6 text-balance text-4xl font-semibold tracking-tighter sm:text-6xl">{content.heading}</h1>
+          <p class="mx-auto mt-5 max-w-2xl text-pretty text-sm leading-6 text-copy sm:text-base sm:leading-7">{content.intro}</p>
+          <div class="mx-auto mt-8 flex max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
+            <a class="hero-action action action-primary" href="https://dsui.northgraindata.com/demo">
+              Explore live demo <span class="hero-action-icon ml-2 text-brand-softest" aria-hidden="true">→</span>
+            </a>
+            <a class="hero-action hero-action--external action action-secondary" href={docsUrl}>
+              Read documentation <span class="hero-action-icon ml-2 text-brand-muted" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="mt-12">
+          <ShotWindow
+            logo={logo}
+            shots={content.shots.map((shot, index) => ({ ...shot, src: shotPath(page.id, index) }))}
+          />
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="band">
+      <h2>What you can do with {name} in DSUI</h2>
+      <ul class:list={["features", `features-${content.capabilities.length}`]}>
+        {content.capabilities.map((capability) => (
+          <li>
+            <FeatureIcon name={capability.icon} />
+            <h3>{capability.title}</h3>
+            <p>{capability.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="connect" class="band">
+      <div class="split">
+        <div>
+          <div class="connect-heading"><img src={logo} alt="" width="44" height="44" /><h2>Connect {name}</h2></div>
+          <p class="lead">{content.connect.intro}</p>
+          <dl class="methods">
+            {content.connect.methods.map((method) => (
+              <div><dt>{method.name}</dt><dd>{method.text}</dd></div>
+            ))}
+          </dl>
+          <p class="guides">
+            <a href={`${docsBaseUrl}/getting-started/quickstart`}>Quickstart</a>
+            <a href={docsUrl}>All connection settings</a>
+            <a href={source}>Source on GitHub</a>
+          </p>
+        </div>
+        <figure class="config" data-config>
+          <figcaption>
+            <span>dsui.yaml</span>
+            <button type="button" data-copy aria-live="polite">Copy</button>
+          </figcaption>
+          <Code code={content.connect.config.trimEnd()} lang="yaml" theme="github-dark" />
+        </figure>
+      </div>
+    </section>
+
+    <section id="fit" class="band">
+      <h2>Where DSUI fits</h2>
+      <div class="fit">
+        <div class="fit-use">
+          <h3><img src="/branding/logo-icon.svg" alt="" width="24" height="24" /> Use DSUI for</h3>
+          <ul>{content.fit.dsui.map((item) => <li>{item}</li>)}</ul>
+        </div>
+        <div>
+          <h3><img src={logo} alt="" width="24" height="24" /> Keep using {content.fit.tool} for</h3>
+          <ul>{content.fit.native.map((item) => <li>{item}</li>)}</ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="together" class="band">
+      <h2>Better together</h2>
+      <ul class="together">
+        {related.map((item) => (
+          <li>
+            <a href={item.href}>
+              <span class="pair" aria-hidden="true">
+                <span><img src={logo} alt="" width="26" height="26" /></span>
+                <i>+</i>
+                <span><img src={item.logo} alt="" width="26" height="26" /></span>
+              </span>
+              <h3>{name} and {item.name}</h3>
+              <p>{item.text}</p>
+              <strong>Explore {item.name} <i aria-hidden="true">→</i></strong>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="faq" class="band">
+      <Faq items={content.faq} />
+    </section>
+
+    <section id="start" class="band">
+      <SiteCta title="Your pipelines. Your stack. One workspace." description={`Connect ${name} and work across your data tools in DSUI.`} primaryLabel="Get started" primaryHref={`${docsBaseUrl}/getting-started/quickstart`} secondaryLabel="All integrations" secondaryHref="/integrations/" />
+      {partner && <p class="made-by">{name} is made by <a href={partner.url}>{partner.name}</a>.</p>}
+    </section>
+
+    <Footer />
+  </main>
+</Base>
+
+<script>
+  const config = document.querySelector<HTMLElement>("[data-config]");
+  const button = config?.querySelector<HTMLButtonElement>("[data-copy]");
+  if (config && button) {
+    let reset: number | undefined;
+    button.addEventListener("click", async () => {
+      const code = config.querySelector("pre")?.textContent ?? "";
+      try {
+        await navigator.clipboard.writeText(code);
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Select the text to copy";
+      }
+      window.clearTimeout(reset);
+      reset = window.setTimeout(() => {
+        button.textContent = "Copy";
+      }, 2000);
+    });
+  }
+</script>
+
+<style>
+  .hero { position: relative; overflow: hidden; padding-top: 112px; }
+  .identity { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; }
+  .mark { display: grid; width: 68px; height: 68px; place-items: center; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 28%, transparent); background: var(--ds-color-canvas); box-shadow: var(--ds-shadow-integration-featured); }
+  .mark-partner { border-color: var(--ds-violet-400); }
+  .mark img { width: 40px; height: 40px; object-fit: contain; }
+  .badge { padding: 3px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 45%, transparent); background: var(--ds-color-canvas); font-size: 11.5px; font-weight: 600; color: var(--ds-color-copy); }
+  .badge-partner { border-color: var(--ds-violet-400); color: var(--ds-violet-200); }
+  .badge-preview { border-color: color-mix(in srgb, var(--ds-orange-400) 70%, transparent); color: var(--ds-orange-400); }
+
+  .band { max-width: 1152px; margin-inline: auto; padding: 88px 24px 0; scroll-margin-top: 96px; }
+  .band h2 { font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -.03em; text-wrap: balance; }
+  .lead { margin-top: 14px; font-size: 14.5px; line-height: 1.7; color: var(--ds-color-copy); }
+
+  .features { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+  .features li { grid-column: span 2; padding: 22px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 13%, transparent); background: color-mix(in srgb, var(--ds-color-surface) 48%, var(--ds-color-canvas)); }
+  /* Wider cards lead, so each count of features fills its rows. */
+  .features-4 li { grid-column: span 3; }
+  .features-5 li:nth-child(-n + 2) { grid-column: span 3; }
+  .features li:first-child { background: radial-gradient(90% 130% at 0% 0%, rgb(var(--ds-shader-rgb) / 28%), transparent 70%), color-mix(in srgb, var(--ds-color-surface) 48%, var(--ds-color-canvas)); border-color: color-mix(in srgb, var(--ds-color-brand) 45%, transparent); }
+  .features h3 { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+  .features p { margin-top: 8px; font-size: 13px; line-height: 1.7; color: var(--ds-color-copy-subtle); }
+
+  .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: start; }
+  .methods { margin-top: 24px; }
+  .methods div { padding: 14px 0; border-top: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); }
+  .methods dt { font-size: 14px; font-weight: 600; }
+  .methods dd { margin-top: 4px; font-size: 13px; line-height: 1.6; color: var(--ds-color-copy-subtle); }
+  .guides { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--ds-color-brand-muted); }
+  .config { min-width: 0; overflow: hidden; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 18%, transparent); background: #050b17; }
+  .config figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px 10px 20px; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 12%, transparent); font: 12px ui-monospace, monospace; color: var(--ds-color-copy-subtle); }
+  .config button { min-height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 25%, transparent); color: var(--ds-color-copy); cursor: pointer; }
+  .config :global(pre) { margin: 0; overflow-x: auto; padding: 20px; background: transparent !important; font-size: 12.5px; line-height: 1.75; }
+
+  .fit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+  .fit > div { padding: 26px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 13%, transparent); }
+  .fit > .fit-use { border-color: color-mix(in srgb, var(--ds-color-brand) 55%, transparent); background: radial-gradient(80% 120% at 0% 0%, rgb(var(--ds-shader-rgb) / 20%), transparent 70%); }
+  .fit h3 { font-size: 15px; font-weight: 600; }
+  .fit ul { display: grid; gap: 12px; margin-top: 18px; font-size: 13.5px; line-height: 1.6; color: var(--ds-color-copy); }
+  .fit li { position: relative; padding-left: 24px; }
+  .fit li::before { content: "→"; position: absolute; left: 0; color: var(--ds-color-copy-muted); }
+  .fit-use li::before { content: "✓"; color: var(--ds-color-brand-muted); }
+
+  .together { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+  .together a { display: flex; height: 100%; flex-direction: column; padding: 22px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 13%, transparent); background: color-mix(in srgb, var(--ds-color-surface) 48%, var(--ds-color-canvas)); transition: border-color 180ms ease, box-shadow 180ms ease; }
+  .pair { display: flex; align-items: center; gap: 10px; }
+  .pair > span { display: grid; width: 46px; height: 46px; place-items: center; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 20%, transparent); background: var(--ds-color-surface); }
+  .pair img { width: 26px; height: 26px; object-fit: contain; }
+  .pair i { font-style: normal; color: var(--ds-color-copy-muted); }
+  .together h3 { margin-top: 18px; font-size: 15px; font-weight: 600; }
+  .together p { margin-top: 8px; font-size: 13px; line-height: 1.7; color: var(--ds-color-copy-subtle); }
+  .together strong { margin-top: auto; padding-top: 18px; font-size: 12.5px; color: var(--ds-color-brand-muted); }
+  .together strong i { font-style: normal; }
+
+
+  .start { margin-bottom: 96px; padding: 56px 24px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); background: radial-gradient(70% 120% at 50% 130%, rgb(var(--ds-shader-rgb) / 26%), transparent 70%); text-align: center; }
+  .made-by { margin-top: 22px; font-size: 12.5px; color: var(--ds-color-copy-subtle); }
+  .made-by a { color: var(--ds-violet-200); text-decoration: underline; text-underline-offset: 3px; }
+
+  .guides a:focus-visible, .config button:focus-visible, .together a:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .together a:hover { border-color: color-mix(in srgb, var(--ds-color-brand) 75%, transparent); box-shadow: var(--ds-shadow-integration-featured); }
+    .guides a:hover { color: var(--ds-color-foreground); }
+  }
+  @media (max-width: 900px) {
+    .split, .together { grid-template-columns: minmax(0, 1fr); }
+    .features li, .features-4 li, .features-5 li:nth-child(-n + 2) { grid-column: span 3; }
+    /* An odd last card would otherwise leave half a row empty. */
+    .features li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
+  @media (max-width: 640px) {
+    .hero { padding-top: 96px; }
+    .band { padding: 64px 16px 0; }
+    .band h2 { font-size: 26px; }
+    .features li, .features-4 li, .features-5 li:nth-child(-n + 2) { grid-column: 1 / -1; }
+    .fit { grid-template-columns: minmax(0, 1fr); }
+    .start { margin-bottom: 64px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .together a { transition: none; }
+  }
+.features h3 { margin-top:18px; } .connect-heading {display:flex;align-items:center;gap:16px;} .connect-heading img {object-fit:contain;} .fit h3 {display:flex;align-items:center;gap:10px;} .fit > div:not(.fit-use) {background:color-mix(in srgb,var(--ds-color-surface) 35%,transparent);} .fit > div:not(.fit-use):hover {border-color:var(--ds-color-brand-muted);}
+</style>

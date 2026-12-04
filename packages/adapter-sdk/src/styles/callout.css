@@ -1,0 +1,51 @@
+.dsui-callout {
+  --dsui-callout: var(--color-unavailable);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-compact);
+  justify-items: start;
+  padding: var(--spacing-card);
+  border: 1px solid
+    color-mix(in srgb, var(--dsui-callout) 45%, var(--color-border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--dsui-callout) 8%, transparent);
+}
+.dsui-callout[data-tone="warning"] {
+  --dsui-callout: var(--color-warning);
+}
+.dsui-callout[data-tone="info"] {
+  --dsui-callout: var(--color-accent);
+}
+.dsui-callout[data-compact] {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 9px 12px;
+  border-color: color-mix(in srgb, var(--dsui-callout) 35%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--dsui-callout) 9%, transparent);
+}
+.dsui-callout[data-compact] > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--dsui-callout);
+}
+.dsui-callout[data-compact] > p {
+  margin: 0;
+  color: var(--color-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.dsui-callout h3 {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dsui-callout pre {
+  margin: 0;
+  color: var(--color-primary);
+  font: 12px / 1.7 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

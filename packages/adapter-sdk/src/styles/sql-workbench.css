@@ -1,0 +1,408 @@
+/* SqlWorkbench: schema, statement and result in one frame. */
+/* Editor */
+.dsui-wb-editor {
+  min-width: 0;
+  background: var(--color-surface);
+}
+.dsui-wb-editor .dsui-sql-editor-wrap {
+  height: 100%;
+}
+.dsui-wb-editor :is(.dsui-sql-editor, .dsui-highlighted-sql-input) {
+  height: var(--dsui-wb-editor, 100%);
+}
+.dsui-wb-editor .dsui-sql-editor-fallback {
+  min-height: 0;
+  height: 100%;
+  resize: none;
+}
+.dsui-wb-editor:focus-within {
+  box-shadow: inset 0 0 0 1px var(--color-focus);
+}
+
+/* SQL: schema, statement and result in one frame that fills the window. */
+.dsui-wb {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: clamp(520px, calc(100dvh - 232px), 1100px);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+.dsui-wb-schema {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--color-border);
+}
+.dsui-wb-schema-search {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  height: 45px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-muted);
+}
+.dsui-wb-schema-search:focus-within {
+  box-shadow: inset 0 -1px 0 var(--color-focus);
+}
+.dsui-wb-schema-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-primary);
+  font-size: 12.5px;
+}
+.dsui-wb-tree {
+  flex: 1;
+  min-height: 0;
+  padding: 6px;
+  overflow: auto;
+}
+.dsui-wb-tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dsui-wb-tree h3 {
+  padding: 9px 8px 5px;
+  color: var(--color-text-faint);
+  font: 500 11px var(--font-mono, ui-monospace, monospace);
+}
+.dsui-wb-tree > p {
+  padding: 8px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.dsui-wb-relation {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  border-radius: 7px;
+}
+.dsui-wb-relation:is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--color-focus) 11%, transparent);
+}
+.dsui-wb-relation > button:first-child {
+  display: flex;
+  flex: 1;
+  gap: 7px;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0 8px;
+  color: var(--color-secondary);
+  font-size: 12.5px;
+  text-align: left;
+}
+.dsui-wb-relation[data-open="true"] > button:first-child {
+  color: var(--color-primary);
+}
+.dsui-wb-relation > button:first-child svg {
+  flex: none;
+  color: var(--color-text-faint);
+}
+.dsui-wb-relation[data-open="true"] > button:first-child svg + svg {
+  color: var(--color-text-link);
+}
+.dsui-wb-relation > button:first-child span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsui-wb-relation > :not(:first-child) {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-right: 3px;
+  opacity: 0;
+}
+.dsui-wb-relation:is(:hover, :focus-within) > :not(:first-child) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .dsui-wb-relation > :not(:first-child) {
+    opacity: 1;
+  }
+}
+.dsui-wb-tree .dsui-wb-fields {
+  margin: 1px 0 5px 14px;
+  padding-left: 8px;
+  border-left: 1px solid var(--color-border);
+}
+.dsui-wb-fields button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 25px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--color-secondary);
+  font: 12px var(--font-mono, ui-monospace, monospace);
+  text-align: left;
+}
+.dsui-wb-fields button:hover {
+  background: color-mix(in srgb, var(--color-focus) 11%, transparent);
+  color: var(--color-primary);
+}
+.dsui-wb-fields button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsui-wb-fields button span {
+  flex: none;
+  max-width: 68%;
+}
+.dsui-wb-fields code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-faint);
+  font-size: 10.5px;
+}
+.dsui-wb-main {
+  display: grid;
+  grid-template-rows: 45px clamp(180px, 30%, 320px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.dsui-wb-runbar,
+.dsui-wb-output > header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+.dsui-wb-runbar kbd {
+  margin-left: 4px;
+  font: inherit;
+  font-size: 10px;
+  opacity: 0.7;
+}
+.dsui-wb-output {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--color-border);
+}
+.dsui-wb-output > header {
+  flex: none;
+  height: 42px;
+  padding-left: 14px;
+}
+.dsui-wb-output h2 {
+  font-size: 12.5px;
+}
+.dsui-wb-output .dsui-wb-count {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.dsui-wb-output > header > button {
+  margin-left: auto;
+}
+/* The SDK's result table, set into the frame. */
+.dsui-table-scroll.dsui-wb-grid {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+.dsui-wb-grid .dsui-table {
+  min-width: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.dsui-wb-grid .dsui-table :is(th, td) {
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+.dsui-wb-grid .dsui-table td {
+  height: 28px;
+  max-width: 360px;
+  overflow: hidden;
+  padding: 4px 12px;
+  font: 12px / 19px var(--font-mono, ui-monospace, monospace);
+  text-overflow: ellipsis;
+}
+.dsui-wb-grid .dsui-table td[data-kind="number"] {
+  text-align: right;
+}
+.dsui-wb-grid .dsui-table thead th {
+  background: var(--color-surface-raised);
+}
+.dsui-wb-grid .dsui-table[data-summarised="true"] th.query-profile-header {
+  height: 96px;
+  min-width: 156px;
+}
+.dsui-wb-grid .dsui-table[data-summarised="false"] th.query-profile-header {
+  height: 32px;
+  min-width: 150px;
+}
+.dsui-wb-grid .dsui-table thead .dsui-table-number {
+  z-index: 2;
+  background: var(--color-surface-raised);
+}
+.dsui-wb-grid .dsui-table tbody .dsui-table-number {
+  height: 28px;
+  background: var(--color-surface);
+  color: var(--color-text-faint);
+}
+.dsui-wb-grid .query-column-histogram {
+  height: 30px;
+}
+.dsui-wb-grid .query-column-histogram i {
+  border-radius: 1.5px 1.5px 0 0;
+  background: color-mix(in srgb, var(--color-focus) 62%, transparent);
+}
+.dsui-wb-grid .query-column-value i {
+  background: color-mix(in srgb, var(--color-focus) 24%, transparent);
+}
+.dsui-wb-grid .query-column-no-data {
+  padding: 6px 10px;
+}
+.dsui-wb-grid .dsui-table tbody tr:hover {
+  background: none;
+}
+.dsui-wb-grid .dsui-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--color-focus) 9%, transparent);
+}
+.dsui-wb-grid .dsui-table .dsui-table-virtual-spacer td {
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.dsui-wb-output > .dsui-wb-error {
+  flex: 1;
+  overflow: auto;
+}
+.dsui-wb-idle {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  place-content: center;
+  justify-items: center;
+  color: var(--color-muted);
+  font-size: 12.5px;
+}
+.dsui-wb-idle > svg {
+  color: var(--color-text-faint);
+}
+.dsui-wb-idle kbd {
+  display: inline-block;
+  min-width: 20px;
+  margin: 0 2px;
+  padding: 1px 5px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11px;
+  text-align: center;
+}
+@container dsui-page (max-width: 860px) {
+  .dsui-wb {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 240px 640px;
+    height: auto;
+  }
+  .dsui-wb-schema {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+.dsui-wb-error {
+  margin: 0;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--color-unavailable) 10%, transparent);
+  color: var(--color-unavailable);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dsui-wb-tree h3 button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+}
+.dsui-wb-tree h3 button span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsui-wb-runbar > .dsui-wb-spacer {
+  flex: 1;
+}
+
+/* Plain buttons inside the explorer. */
+.dsui-wb-schema button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dsui-wb-relation > button:not(:first-child) {
+  display: grid;
+  place-content: center;
+  border-radius: 6px;
+  color: var(--color-muted);
+}
+
+.dsui-wb-relation > button:not(:first-child):hover {
+  color: var(--color-primary);
+  background: var(--color-surface-hover);
+}
+
+.dsui-wb-schema-state {
+  margin: 0;
+  padding: var(--spacing-component);
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.dsui-wb-definition {
+  max-height: 60vh;
+  margin: 0;
+  padding: var(--spacing-compact);
+  overflow: auto;
+  font: 12px / 1.55 var(--font-mono);
+}
+
+.dsui-wb-tree h3 button,
+.dsui-wb-schema .dsui-wb-relation > button:first-child,
+.dsui-wb-schema .dsui-wb-fields button {
+  text-align: left;
+}
+
+.dsui-wb-schema .dsui-wb-relation > button:first-child {
+  padding: 0 var(--spacing-inline);
+}
+
+.dsui-wb-schema .dsui-wb-fields button {
+  padding: 0 var(--spacing-inline);
+}

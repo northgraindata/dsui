@@ -1,0 +1,69 @@
+.ld-preview.rx-preview {
+  height: 300px;
+  margin-top: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+/* The load dialog is wide enough for a file list and a preview. */
+.dsui-modal:has(.ld-form) {
+  width: min(780px, calc(100vw - 32px));
+}
+.ld-steps {
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.ld-steps li {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  counter-increment: step;
+}
+.ld-steps li::before {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  content: counter(step);
+  font-size: 11px;
+}
+.ld-steps li[aria-current="step"] {
+  color: var(--color-primary);
+}
+.ld-steps li[aria-current="step"]::before {
+  border-color: #4d8dff;
+  background: #2f6fe6;
+}
+.ax-app .ld-chosen {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  min-width: 0;
+}
+.ld-chosen code {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ld-chosen small {
+  flex: none;
+  color: var(--color-muted);
+}
+.ld-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ld-cost {
+  color: var(--color-muted);
+  font-size: 12px;
+}

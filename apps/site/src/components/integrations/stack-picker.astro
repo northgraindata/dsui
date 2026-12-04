@@ -1,0 +1,215 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { stackPresets } from "@/lib/stack-presets";
+
+interface Props {
+  integrations: CollectionEntry<"integrations">[];
+}
+
+const { integrations } = Astro.props;
+
+const initial = stackPresets[0].tools;
+const byId = new Map(integrations.map((item) => [item.id, item]));
+---
+
+<div class="picker" data-picker>
+  <div class="chips" role="group" aria-label="Tools in your stack">
+    {integrations.map(({ id, data }) => (
+      <button type="button" class="chip" data-chip={id} aria-pressed={initial.includes(id) ? "true" : "false"}>
+        <img src={data.logo} alt="" width="18" height="18" />
+        {data.name}
+      </button>
+    ))}
+    <a class="chip chip-more" href="#directory">More integrations <span aria-hidden="true">↓</span></a>
+  </div>
+
+  <div class="presets">
+    <span id="presets-label">Or start from a stack</span>
+    <div role="group" aria-labelledby="presets-label">
+      {stackPresets.map((preset, index) => (
+        <button type="button" class="preset" data-preset={preset.tools.join(",")} aria-pressed={index === 0 ? "true" : "false"}>
+          {preset.label}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <figure class="window">
+    <div class="titlebar">
+      <span class="brand">
+        <img src="/branding/logo-icon.svg" alt="" width="18" height="18" />
+        DSUI
+      </span>
+      <div class="tabs" role="group" aria-label="Open services" data-tabs>
+        {initial.map((id, index) => {
+          const item = byId.get(id);
+          return item && (
+            <button type="button" class="tab" data-tab={id} aria-pressed={index === 0 ? "true" : "false"}>
+              <img src={item.data.logo} alt="" width="16" height="16" />
+              <span>{item.data.name}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+    <div class="screens">
+      {integrations.map(({ id, data }) => (
+        <img
+          class="screen"
+          data-screen={id}
+          data-active={id === initial[0] ? "true" : "false"}
+          src={`/assets/integrations/${id}.webp`}
+          alt={`${data.name} in the DSUI workspace`}
+          width="2000"
+          height="1153"
+          loading={id === initial[0] ? "eager" : "lazy"}
+          fetchpriority={id === initial[0] ? "high" : "auto"}
+        />
+      ))}
+    </div>
+  </figure>
+
+  <template data-tab-template>
+    <button type="button" class="tab" aria-pressed="false">
+      <img alt="" width="16" height="16" />
+      <span></span>
+    </button>
+  </template>
+</div>
+
+<style is:global>
+  .picker .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 760px; margin: 0 auto; }
+  .picker .chip { display: inline-flex; min-width: 0; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 0 12px; white-space: nowrap; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); background: color-mix(in srgb, var(--ds-color-canvas) 78%, transparent); backdrop-filter: blur(10px); color: var(--ds-color-copy); font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 160ms cubic-bezier(.23,1,.32,1); }
+  .picker .chip img { width: 18px; height: 18px; object-fit: contain; opacity: .85; transition: opacity 160ms ease; }
+  .picker .chip[aria-pressed="true"] { color: var(--ds-color-foreground); border-color: color-mix(in srgb, var(--ds-color-brand) 75%, transparent); background: color-mix(in srgb, var(--ds-color-brand-strong) 22%, var(--ds-color-surface)); }
+  .picker .chip[aria-pressed="true"] img { opacity: 1; }
+  .picker .chip-more { border: 1px dashed color-mix(in srgb, var(--ds-color-brand-muted) 55%, transparent); color: var(--ds-color-brand-muted); }
+  .picker .chip-more:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+  .picker button:active { transform: scale(.97); }
+  .picker button:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+
+  .picker .presets { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; margin-top: 18px; font-size: 12px; color: var(--ds-color-copy-muted); }
+  .picker .presets > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .picker .preset { padding: 6px 10px; border-radius: 6px; color: var(--ds-color-copy-subtle); cursor: pointer; }
+  .picker .preset[aria-pressed="true"] { color: var(--ds-color-brand-muted); background: color-mix(in srgb, var(--ds-color-brand) 12%, transparent); }
+
+  .picker .window { margin-top: 36px; overflow: hidden; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-soft) 18%, transparent); background: var(--ds-color-canvas); box-shadow: var(--ds-shadow-dashboard); text-align: left; }
+  .picker .titlebar { display: flex; height: 48px; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); }
+  /* 20.4% is where the sidebar ends in the screenshots below. */
+  .picker .brand { display: flex; flex: 0 0 20.4%; align-items: center; gap: 8px; padding-left: 20px; font-size: 14px; font-weight: 600; border-right: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); }
+  .picker .tabs { display: flex; flex: 1; min-width: 0; align-items: flex-end; gap: 4px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+  .picker .tab { display: inline-flex; flex: 0 1 180px; min-width: 112px; height: 40px; align-items: center; gap: 9px; padding: 0 14px; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; color: var(--ds-color-copy-subtle); font-size: 13px; cursor: pointer; }
+  .picker .tab img { width: 16px; height: 16px; flex: none; object-fit: contain; }
+  .picker .tab span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .picker .tab:focus-visible { outline-offset: -3px; }
+  .picker .tab[aria-pressed="true"] { color: var(--ds-color-foreground); background: var(--ds-color-surface); border-color: color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); }
+
+  .picker .screens { display: grid; aspect-ratio: 2000 / 1153; }
+  .picker .screen { grid-area: 1 / 1; display: block; width: 100%; opacity: 0; transition: opacity 220ms ease; }
+  .picker .screen[data-active="true"] { opacity: 1; }
+  .picker .screen[data-active="false"] { visibility: hidden; transition: opacity 220ms ease, visibility 0s 220ms; }
+
+  @media (max-width: 640px) {
+    .picker .brand, .picker .presets > span { display: none; }
+    .picker .window { margin-top: 24px; }
+    .picker .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .picker .chip { min-height: 42px; }
+    .picker .tabs { padding: 0 6px; }
+    .picker .tab { flex: none; padding: 0 12px; }
+    /* A whole desktop screen is unreadable here, so show its content area. */
+    .picker .screens { aspect-ratio: 1 / 1; overflow: hidden; }
+    .picker .screen { height: 100%; object-fit: cover; object-position: 49% top; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .picker .chip, .picker .screen, .picker .screen[data-active="false"] { transition: none; }
+    .picker button:active { transform: none; }
+  }
+</style>
+
+<script>
+  const picker = document.querySelector<HTMLElement>("[data-picker]");
+  const tabs = picker?.querySelector<HTMLElement>("[data-tabs]");
+  const template = picker?.querySelector<HTMLTemplateElement>("[data-tab-template]");
+
+  if (picker && tabs && template) {
+    const chips = [...picker.querySelectorAll<HTMLButtonElement>("[data-chip]")];
+    const presets = [...picker.querySelectorAll<HTMLButtonElement>("[data-preset]")];
+    const screens = [...picker.querySelectorAll<HTMLImageElement>("[data-screen]")];
+    let stack = [...tabs.querySelectorAll<HTMLElement>("[data-tab]")].map(
+      (tab) => tab.dataset.tab ?? "",
+    );
+    let active = stack[0];
+
+    const createTab = (id: string): HTMLElement | undefined => {
+      const chip = chips.find((item) => item.dataset.chip === id);
+      const tab = (template.content.cloneNode(true) as DocumentFragment)
+        .querySelector("button");
+      const icon = tab?.querySelector("img");
+      const label = tab?.querySelector("span");
+      if (!chip || !tab || !icon || !label) return;
+      tab.dataset.tab = id;
+      icon.src = chip.querySelector("img")?.getAttribute("src") ?? "";
+      label.textContent = chip.textContent?.trim() ?? "";
+      return tab;
+    };
+
+    const render = () => {
+      for (const chip of chips) {
+        chip.setAttribute("aria-pressed", String(stack.includes(chip.dataset.chip ?? "")));
+      }
+      for (const preset of presets) {
+        const tools = preset.dataset.preset?.split(",") ?? [];
+        preset.setAttribute("aria-pressed", String(tools.join() === stack.join()));
+      }
+      const existing = new Map(
+        [...tabs.querySelectorAll<HTMLElement>("[data-tab]")].map((tab) => [tab.dataset.tab, tab]),
+      );
+      tabs.replaceChildren(
+        ...stack.flatMap((id) => {
+          const tab = existing.get(id) ?? createTab(id);
+          tab?.setAttribute("aria-pressed", String(id === active));
+          return tab ? [tab] : [];
+        }),
+      );
+      for (const screen of screens) {
+        screen.dataset.active = String(screen.dataset.screen === active);
+      }
+      const current = tabs.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (current) {
+        // Scrolls the tab strip alone; scrollIntoView would also move the page.
+        const strip = tabs.getBoundingClientRect();
+        const box = current.getBoundingClientRect();
+        if (box.right > strip.right) tabs.scrollLeft += box.right - strip.right;
+        if (box.left < strip.left) tabs.scrollLeft -= strip.left - box.left;
+      }
+    };
+
+    // PostHog exists only after the visitor allows measurement.
+    const capture = (props: object) =>
+      (window as { posthog?: { capture(name: string, props: object): void } })
+        .posthog?.capture("integration_stack_changed", props);
+
+    picker.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>("button");
+      if (!button) return;
+      const { chip, tab, preset } = button.dataset;
+      if (tab) {
+        active = tab;
+      } else if (preset) {
+        stack = preset.split(",");
+        active = stack[0];
+        capture({ preset: button.textContent?.trim() });
+      } else if (chip) {
+        if (!stack.includes(chip)) {
+          stack = [...stack, chip];
+          active = chip;
+        } else if (stack.length > 1) {
+          stack = stack.filter((id) => id !== chip);
+          if (active === chip) active = stack[stack.length - 1];
+        }
+        capture({ integration: chip, selected: stack.includes(chip) });
+      }
+      render();
+    });
+  }
+</script>

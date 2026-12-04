@@ -6,6 +6,7 @@ import {
 import {
   type ArtifactName,
   artifactNames,
+  describesExecution,
   pushedArtifactKey,
 } from "./artifacts.js";
 import type { DbtContext } from "./context.js";
@@ -55,6 +56,17 @@ export const pushArtifact = defineRoute<DbtContext>({
     }
     if (!data || typeof data !== "object" || Array.isArray(data))
       throw new RouteError(422, `${name} must be a JSON object`);
+
+    // Results from `docs generate` and the like would replace the build's own
+    // and read as a successful run. The upload still succeeds, so CI does not.
+    if (
+      name === "run_results.json" &&
+      !describesExecution(data as Record<string, unknown>)
+    )
+      return routeJson(
+        { name, size: request.body.byteLength, ignored: true },
+        201,
+      );
 
     await blobs.put(pushedArtifactKey(name), request.body);
 

@@ -1,13 +1,21 @@
 import { defineAdapter } from "@northgraindata/dsui-adapter-sdk";
 import {
   cancelQuery,
+  executeTask,
+  explainQuery,
+  pausePipe,
+  refreshDynamicTable,
   resizeWarehouse,
+  resumeComputePool,
+  resumePipe,
+  resumeTask,
   resumeWarehouse,
   runQuery,
   setWarehouseAutoSuspend,
+  suspendComputePool,
+  suspendTask,
   suspendWarehouse,
 } from "./actions.js";
-import { activityPage, queryDetailPage } from "./activity-page.js";
 import { createTtlCache } from "./cache.js";
 import { createSnowflakeClient } from "./client.js";
 import {
@@ -18,14 +26,46 @@ import {
 } from "./context.js";
 import { snowflakeHealth } from "./health.js";
 import { snowflakeIconUrl } from "./icon.js";
+import { navigation } from "./navigation.js";
 import {
-  databasePage,
-  dataPage,
-  overviewPage,
-  queryPage,
-  relationPage,
-  schemaPage,
-} from "./pages.js";
+  computePage,
+  costPage,
+  governancePage,
+  settingsPage,
+  warehouseDetailPage,
+} from "./pages/account.js";
+import { catalogPage, objectPage } from "./pages/catalog.js";
+import { ingestionPage } from "./pages/ingestion.js";
+import { overviewPage } from "./pages/overview.js";
+import {
+  queriesPage as queriesViewPage,
+  queryDetailPage,
+} from "./pages/queries.js";
+import { sqlPage } from "./pages/sql.js";
+import { taskPage, transformationPage } from "./pages/transformation.js";
+import {
+  homeFailures,
+  homeMetrics,
+  homeRunningQueries,
+  homeSlowestQueries,
+} from "./resources/home.js";
+import {
+  catalogPage as catalogListPage,
+  computePoolsList,
+  copyHistoryPage,
+  dynamicTablesList,
+  parametersList,
+  pipesList,
+  queriesPage as queriesListPage,
+  resourceMonitorsList,
+  rolesList,
+  taskDetail,
+  taskSql,
+  tasksPage,
+  usersPage,
+  warehousesPage,
+} from "./resources/lists.js";
+import { workbenchSchema } from "./resources/workbench.js";
 import {
   activity,
   capabilities,
@@ -49,8 +89,6 @@ import {
   warehouses,
 } from "./resources.js";
 import { snowflakeSignals } from "./signals.js";
-import { usagePage } from "./usage-page.js";
-import { warehouseDetailPage, warehousesPage } from "./warehouse-pages.js";
 
 export function createSnowflakeAdapter(createClient = createSnowflakeClient) {
   return defineAdapter<SnowflakeContext, SnowflakeConfig>({
@@ -60,7 +98,9 @@ export function createSnowflakeAdapter(createClient = createSnowflakeClient) {
       version: "0.1.0",
       author: "DSUI",
       iconUrl: snowflakeIconUrl,
+      presentation: { category: "Databases" },
       description: "Browse Snowflake catalogs and run SQL queries.",
+      navigation,
     },
     connectionMethods: {
       jwt: {
@@ -156,28 +196,59 @@ export function createSnowflakeAdapter(createClient = createSnowflakeClient) {
       relations,
       columns,
       previewRows,
+      homeFailures,
+      homeMetrics,
+      homeRunningQueries,
+      homeSlowestQueries,
+      queriesListPage,
+      catalogListPage,
+      copyHistoryPage,
+      pipesList,
+      tasksPage,
+      taskDetail,
+      taskSql,
+      dynamicTablesList,
+      warehousesPage,
+      computePoolsList,
+      resourceMonitorsList,
+      usersPage,
+      rolesList,
+      parametersList,
+      workbenchSchema,
     ],
     actions: [
       runQuery,
+      explainQuery,
       cancelQuery,
       suspendWarehouse,
       resumeWarehouse,
       resizeWarehouse,
       setWarehouseAutoSuspend,
+      pausePipe,
+      resumePipe,
+      executeTask,
+      suspendTask,
+      resumeTask,
+      refreshDynamicTable,
+      suspendComputePool,
+      resumeComputePool,
     ],
     signals: snowflakeSignals,
     pages: [
       overviewPage,
-      dataPage,
-      databasePage,
-      schemaPage,
-      relationPage,
-      usagePage,
-      warehousesPage,
-      warehouseDetailPage,
-      activityPage,
+      queriesViewPage,
       queryDetailPage,
-      queryPage,
+      catalogPage,
+      objectPage,
+      ingestionPage,
+      transformationPage,
+      taskPage,
+      sqlPage,
+      computePage,
+      warehouseDetailPage,
+      costPage,
+      governancePage,
+      settingsPage,
     ],
   });
 }

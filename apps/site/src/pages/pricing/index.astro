@@ -1,0 +1,17 @@
+---
+import Footer from "@/components/footer.astro";
+import Pricing from "@/components/pricing.astro";
+import SiteNav from "@/components/site-nav.astro";
+import Base from "@/layouts/Base.astro";
+---
+
+<Base
+  title="DSUI pricing: open source, Cloud and Enterprise"
+  description="DSUI is free and open source to self-host. DSUI Cloud is $199 a month. Compare plugins, deployment, security and support by plan."
+>
+  <main class="min-h-screen bg-canvas text-foreground">
+    <SiteNav />
+    <Pricing headingLevel="h1" />
+    <Footer />
+  </main>
+</Base>

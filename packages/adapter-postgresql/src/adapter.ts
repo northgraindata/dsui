@@ -1,6 +1,19 @@
-import { defineAdapter } from "@northgraindata/dsui-adapter-sdk";
-import { cancelQuery } from "./actions/cancel-query.js";
-import { runQuery } from "./actions/run-query.js";
+import { defineAdapter, pageArtwork } from "@northgraindata/dsui-adapter-sdk";
+import {
+  createExtension,
+  dropExtension,
+  dropSlot,
+  resetSetting,
+  setSetting,
+} from "./actions/admin.js";
+import { cancelQuery, terminateSession } from "./actions/cancel-query.js";
+import {
+  analyzeTable,
+  reindexIndex,
+  summarizeTable,
+  vacuumTable,
+} from "./actions/maintenance.js";
+import { analyzeQuery, explainQuery, runQuery } from "./actions/run-query.js";
 import { createPostgreSQLClient } from "./client.js";
 import {
   createPostgreSQLContext,
@@ -11,41 +24,60 @@ import {
 import { postgresqlDatasets } from "./datasets.js";
 import { postgresqlHealth } from "./health.js";
 import { postgresqlIconUrl } from "./logo.js";
-import { activityPage } from "./pages/activity.js";
-import { dataPage } from "./pages/data.js";
-import { databasePage } from "./pages/database.js";
+import { accessPage } from "./pages/access.js";
+import { catalogPage } from "./pages/catalog.js";
+import { extensionsPage } from "./pages/extensions.js";
+import { objectPage } from "./pages/object.js";
 import { overviewPage } from "./pages/overview.js";
-import { databaseQueryPage, queryPage } from "./pages/query.js";
-import { relationPage } from "./pages/relation.js";
-import { schemaPage } from "./pages/schema.js";
-import { presentation } from "./presentation";
-import { activity } from "./resources/activity.js";
-import { capabilities } from "./resources/capabilities.js";
 import {
-  columns,
-  constraints,
-  databaseColumns,
-  databaseConstraints,
-  databaseIndexes,
-  databaseRelations,
-  databaseSchemas,
-  databases,
-  indexes,
-  relations,
-  schemas,
+  queriesPage,
+  sessionDetailPage,
+  statementDetailPage,
+} from "./pages/queries.js";
+import { replicationPage } from "./pages/replication.js";
+import { settingsPage } from "./pages/settings.js";
+import { sqlPage } from "./pages/sql.js";
+import { storagePage } from "./pages/storage.js";
+import { presentation } from "./presentation";
+import {
+  activity,
+  sessionBlockers,
+  sessionDetail,
+  sessionsPage,
+  sessionWaiting,
+  statementDetail,
+  statementsPage,
+} from "./resources/activity.js";
+import {
+  analyzeAvailable,
+  catalogObject,
+  catalogPageItems,
+  objectColumns,
+  objectConstraints,
+  objectIndexes,
+  objectPreview,
+  objectPreviewColumns,
+  workbenchSchema,
 } from "./resources/catalog.js";
 import {
-  connectionUsage,
-  overview,
-  schemaTableCounts,
-  schemaTableMeter,
+  costliestStatements,
+  longestSessions,
+  overviewIssues,
+  overviewMetrics,
 } from "./resources/overview.js";
 import {
-  databaseRelationPreview,
-  databaseRelationPreviewRows,
-  relationPreview,
-} from "./resources/preview.js";
-import { serverInfo } from "./resources/server.js";
+  accessRoles,
+  extensionsPageItems,
+  replicationArchiver,
+  replicationReplicas,
+  replicationSlots,
+  serverInfo,
+  settingsPageItems,
+  storageDatabases,
+  storageLargest,
+  storageSummary,
+  storageUnusedIndexes,
+} from "./resources/server.js";
 import { postgresqlSignals } from "./signals.js";
 import { activityFiltersStore } from "./stores/activity-filters.js";
 import { queryEditorStore } from "./stores/query-editor.js";
@@ -60,6 +92,42 @@ export function createPostgreSQLAdapter() {
       description: "Inspect PostgreSQL databases and run SQL queries.",
       iconUrl: postgresqlIconUrl,
       presentation,
+      navigation: [
+        {
+          items: [
+            { path: "/", label: "Overview", art: pageArtwork("home") },
+            {
+              path: "/queries",
+              label: "Queries",
+              art: pageArtwork("performance"),
+            },
+            { path: "/catalog", label: "Catalog", art: pageArtwork("tables") },
+            { path: "/sql", label: "SQL", art: pageArtwork("query") },
+          ],
+        },
+        {
+          group: "Server",
+          items: [
+            {
+              path: "/replication",
+              label: "Replication",
+              art: pageArtwork("lineage"),
+            },
+            { path: "/storage", label: "Storage", art: pageArtwork("storage") },
+            { path: "/access", label: "Access", art: pageArtwork("users") },
+            {
+              path: "/extensions",
+              label: "Extensions",
+              art: pageArtwork("artifacts"),
+            },
+            {
+              path: "/settings",
+              label: "Settings",
+              art: pageArtwork("deployment"),
+            },
+          ],
+        },
+      ],
     },
     connectionMethods: {
       postgresql: {
@@ -89,37 +157,66 @@ export function createPostgreSQLAdapter() {
     stores: [queryEditorStore, activityFiltersStore],
     resources: [
       serverInfo,
-      databases,
-      schemas,
-      databaseSchemas,
-      relations,
-      databaseRelations,
-      columns,
-      databaseColumns,
-      indexes,
-      databaseIndexes,
-      constraints,
-      databaseConstraints,
-      relationPreview,
-      databaseRelationPreview,
-      databaseRelationPreviewRows,
+      overviewMetrics,
+      overviewIssues,
+      longestSessions,
+      costliestStatements,
       activity,
-      capabilities,
-      overview,
-      schemaTableCounts,
-      schemaTableMeter,
-      connectionUsage,
+      sessionsPage,
+      sessionDetail,
+      sessionBlockers,
+      sessionWaiting,
+      statementsPage,
+      statementDetail,
+      catalogPageItems,
+      catalogObject,
+      objectColumns,
+      objectIndexes,
+      objectConstraints,
+      objectPreview,
+      objectPreviewColumns,
+      workbenchSchema,
+      analyzeAvailable,
+      replicationReplicas,
+      replicationSlots,
+      replicationArchiver,
+      storageSummary,
+      storageDatabases,
+      storageLargest,
+      storageUnusedIndexes,
+      accessRoles,
+      extensionsPageItems,
+      settingsPageItems,
     ],
-    actions: [runQuery, cancelQuery],
+    actions: [
+      runQuery,
+      explainQuery,
+      analyzeQuery,
+      cancelQuery,
+      terminateSession,
+      vacuumTable,
+      analyzeTable,
+      reindexIndex,
+      summarizeTable,
+      dropSlot,
+      createExtension,
+      dropExtension,
+      setSetting,
+      resetSetting,
+    ],
     pages: [
       overviewPage,
-      dataPage,
-      databasePage,
-      schemaPage,
-      relationPage,
-      queryPage,
-      databaseQueryPage,
-      activityPage,
+      queriesPage,
+      sessionDetailPage,
+      statementDetailPage,
+      catalogPage,
+      objectPage,
+      sqlPage,
+      replicationPage,
+      storagePage,
+      accessPage,
+      extensionsPage,
+      settingsPage,
     ],
   });
 }

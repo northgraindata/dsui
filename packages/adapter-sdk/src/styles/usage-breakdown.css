@@ -1,0 +1,54 @@
+.dsui-usage-breakdown {
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  padding: 16px;
+}
+.dsui-usage-breakdown header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.dsui-usage-breakdown h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.dsui-usage-breakdown header span {
+  color: var(--color-secondary);
+  font-size: 12px;
+}
+.dsui-usage-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+.dsui-usage-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--color-accent),
+    var(--color-text-info)
+  );
+}
+.dsui-usage-breakdown dl {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+}
+.dsui-usage-breakdown dl > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.dsui-usage-breakdown dt {
+  color: var(--color-secondary);
+}
+.dsui-usage-breakdown dd:last-child {
+  text-align: right;
+}

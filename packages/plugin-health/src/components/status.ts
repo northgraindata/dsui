@@ -1,4 +1,4 @@
-import { Card, Gauge } from "@northgraindata/dsui-plugin-sdk";
+import { Gauge } from "@northgraindata/dsui-plugin-sdk";
 import type { ProbeResult } from "../context.js";
 import { gaugeTone } from "../context.js";
 
@@ -9,14 +9,9 @@ import { gaugeTone } from "../context.js";
  * scoring information.
  */
 export function serviceCardStatus(probe: ProbeResult) {
-  if (probe.score === undefined) {
-    // No adapter reported a score. Rendering a zero ring would claim the
-    // service scored zero, which is a different and much stronger claim.
-    return Card({
-      title: "Not scored",
-      variant: "subtle",
-    });
-  }
+  // No adapter reported a score. Rendering a zero ring would claim the
+  // service scored zero, so the card says nothing instead.
+  if (probe.score === undefined) return [];
   return Gauge({
     value: probe.score,
     tone: gaugeTone(probe),

@@ -90,11 +90,16 @@ async function spoolBody(
   const file = await open(path, "wx", 0o600);
   let size = 0;
   try {
-    for await (const chunk of request.body) {
-      size += chunk.byteLength;
+    // Read explicitly: under Bun 1.3.12, `for await` over a request body
+    // fails for some uploads with "undefined is not a function".
+    const reader = request.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
       if (size > limit)
         throw new RouteRejection(413, "Request body is too large");
-      await file.write(chunk);
+      await file.write(value);
     }
   } catch (error) {
     await file.close();
