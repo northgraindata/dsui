@@ -52,7 +52,10 @@ const stateSchema = z.object({
     .default([]),
   conversation: conversationSchema.optional(),
   approvals: z
-    .object({ mode: z.enum(["ask", "safe", "all"]), allowed: z.number() })
+    .object({
+      mode: z.enum(["ask", "safe", "all"]),
+      autoModeAllowed: z.boolean(),
+    })
     .optional(),
 });
 type State = z.infer<typeof stateSchema>;
@@ -662,6 +665,9 @@ function ChatSession({
                           key={tool.id}
                           tool={tool}
                           services={state?.services ?? []}
+                          autoModeAllowed={
+                            state?.approvals?.autoModeAllowed ?? false
+                          }
                           decide={(decision: Decision) =>
                             report(
                               call("decide", {
@@ -796,9 +802,9 @@ function ChatSession({
             {state?.approvals && (
               <ModeSelect
                 approvals={state.approvals}
-                change={(input) =>
+                change={(mode) =>
                   void report(
-                    call("approvals", input),
+                    call("approvals", { mode }),
                     "Could not change permissions",
                   ).catch(() => undefined)
                 }

@@ -18,7 +18,7 @@ const analyze = { serviceId: "db", actionId: "analyze", input: {} };
 /** A model that calls the given actions in order and keeps what came back. */
 function harness(
   calls: { name: "execute_action"; input: unknown }[],
-  options: { approvalTimeoutMs?: number } = {},
+  options: { approvalTimeoutMs?: number; allowAutoMode?: boolean } = {},
 ) {
   const ran: string[] = [];
   const answers: unknown[] = [];
@@ -35,6 +35,7 @@ function harness(
     config: configSchema.parse({
       model: { provider: "openai", id: "test", apiKey: "k" },
       requestsPerMinute: 60,
+      allowAutoMode: options.allowAutoMode,
     }),
     storage: { openDatabase: () => db },
     access: {
@@ -156,7 +157,7 @@ describe("action approvals", () => {
     expect(ignored.ran).toEqual([]);
   });
 
-  it("remembers always allow for that action only, until forgotten", async () => {
+  it("always allow on a card turns asking off altogether", async () => {
     const test = harness(one);
     const id = await test.send();
     const tool = await test.waiting(id);
@@ -166,24 +167,38 @@ describe("action approvals", () => {
       decision: "always",
     });
     await test.finished(id);
-    await test.finished(await test.send());
-    expect(test.ran).toEqual(["wipe", "wipe"]);
-    const other = await test.send([{ name: "execute_action", input: analyze }]);
-    await test.waiting(other);
-    await test.call("cancel", { conversationId: other });
-    await test.finished(other);
-    expect(
-      await test.call<{ mode: string; allowed: number }>("approvals", {
-        forget: true,
+    await test.finished(
+      await test.send([{ name: "execute_action", input: analyze }]),
+    );
+    expect(test.ran).toEqual(["wipe", "analyze"]);
+  });
+
+  it("choosing always allow releases what is already waiting", async () => {
+    const test = harness(one);
+    const id = await test.send();
+    await test.waiting(id);
+    await test.call("approvals", { mode: "all" });
+    await test.finished(id);
+    expect(test.ran).toEqual(["wipe"]);
+  });
+
+  it("an administrator can turn always allow off", async () => {
+    const test = harness(one, { allowAutoMode: false });
+    await expect(test.call("approvals", { mode: "all" })).rejects.toThrow(
+      "turned off",
+    );
+    const id = await test.send();
+    const tool = await test.waiting(id);
+    await expect(
+      test.call("decide", {
+        conversationId: id,
+        toolId: tool.id,
+        decision: "always",
       }),
-    ).toEqual({
-      mode: "ask",
-      allowed: 0,
-    });
-    const after = await test.send(one);
-    await test.waiting(after);
-    await test.call("cancel", { conversationId: after });
-    await test.finished(after);
+    ).rejects.toThrow("turned off");
+    expect(test.ran).toEqual([]);
+    await test.call("cancel", { conversationId: id });
+    await test.finished(id);
   });
 
   it("allow safe runs only declared safe actions without asking", async () => {

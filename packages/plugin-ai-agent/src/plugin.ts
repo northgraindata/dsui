@@ -39,9 +39,7 @@ import { replyInputSchema, resolveReply } from "./chat/replies";
 import { conversationTitle, generatedTitle } from "./chat/title";
 import { iconUrl } from "./logo";
 import {
-  allowAction,
-  approvals,
-  forgetAllowedActions,
+  approvalMode,
   history,
   owner,
   read,
@@ -68,8 +66,18 @@ async function requirePluginInspect(
 }
 
 function approvalSummary(context: PluginContext<Config>) {
-  const current = approvals(context, owner(context));
-  return { mode: current.mode, allowed: current.allowed.size };
+  return {
+    mode: approvalMode(context, owner(context)),
+    autoModeAllowed: context.config.allowAutoMode,
+  };
+}
+
+function requireAutoMode(context: PluginContext<Config>) {
+  if (!context.config.allowAutoMode)
+    throw new PluginRequestError(
+      '"Always allow" is turned off by your administrator',
+      403,
+    );
 }
 
 export function createAiAgentPlugin(
@@ -520,20 +528,15 @@ export function createAiAgentPlugin(
                       name === "execute_plugin_action"
                     ) {
                       const target = await actionTarget(context, name, raw);
-                      const current = approvals(context, ownerId);
                       if (
-                        needsApproval(
-                          current.mode,
-                          target,
-                          current.allowed.has(target.key),
-                        )
+                        needsApproval(approvalMode(context, ownerId), target)
                       ) {
                         tool.status = "waiting";
                         tool.approval = { safe: target.safe };
                         timeout.pause();
                         const asked = pendingApprovals.wait(
                           tool.id,
-                          conversation.id,
+                          { ownerId, conversationId: conversation.id },
                           controller.signal,
                         );
                         save(context, conversation);
@@ -550,10 +553,6 @@ export function createAiAgentPlugin(
                           };
                           return tool.output;
                         }
-                        // Remembered under the key looked up above, never one
-                        // the browser sends.
-                        if (answer === "always")
-                          allowAction(context, target.key);
                         tool.status = "running";
                         save(context, conversation);
                         controller.signal.throwIfAborted();
@@ -692,6 +691,8 @@ export function createAiAgentPlugin(
         }),
         handler: (context, input) => {
           read(context, input.conversationId);
+          // "Always allow" is the automatic mode, not an answer about one call.
+          if (input.decision === "always") requireAutoMode(context);
           if (
             !pendingApprovals.answer(
               input.conversationId,
@@ -703,19 +704,21 @@ export function createAiAgentPlugin(
               "This action is no longer waiting for approval",
               409,
             );
+          if (input.decision === "always") {
+            setApprovalMode(context, "all");
+            pendingApprovals.release(owner(context));
+          }
           return { decided: true };
         },
       });
       registry.procedure({
         id: "approvals",
         permission: "inspect",
-        input: z.object({
-          mode: z.enum(approvalModes).optional(),
-          forget: z.boolean().default(false),
-        }),
+        input: z.object({ mode: z.enum(approvalModes) }),
         handler: (context, input) => {
-          if (input.mode) setApprovalMode(context, input.mode);
-          if (input.forget) forgetAllowedActions(context);
+          if (input.mode === "all") requireAutoMode(context);
+          setApprovalMode(context, input.mode);
+          if (input.mode === "all") pendingApprovals.release(owner(context));
           return approvalSummary(context);
         },
       });

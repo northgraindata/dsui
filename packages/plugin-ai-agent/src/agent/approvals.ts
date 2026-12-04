@@ -5,7 +5,7 @@ import { toolInputSchemas } from "./tools";
 
 /**
  * `ask`: every action waits. `safe`: only actions not declared safe wait.
- * `all`: nothing waits.
+ * `all`: nothing waits. An administrator can turn `all` off.
  */
 export const approvalModes = ["ask", "safe", "all"] as const;
 export type ApprovalMode = (typeof approvalModes)[number];
@@ -13,8 +13,6 @@ export type Decision = "once" | "always" | "decline";
 export type Answer = Decision | "expired" | "stopped";
 
 export type ActionTarget = {
-  /** Identifies one action on one service or plugin, for remembered answers. */
-  key: string;
   /** False unless the action declares that it is safe. */
   safe: boolean;
 };
@@ -32,10 +30,7 @@ export async function actionTarget(
       (item) => item.id === actionId,
     );
     if (!action) throw new PluginRequestError("Action not found", 404);
-    return {
-      key: JSON.stringify(["service", serviceId, actionId]),
-      safe: action.safe === true,
-    };
+    return { safe: action.safe === true };
   }
   const { pluginId, actionId } =
     toolInputSchemas.execute_plugin_action.parse(raw);
@@ -43,22 +38,19 @@ export async function actionTarget(
     (item) => item.id === actionId,
   );
   if (!action) throw new PluginRequestError("Plugin action not found", 404);
-  return {
-    key: JSON.stringify(["plugin", pluginId, actionId]),
-    safe: action.safe === true,
-  };
+  return { safe: action.safe === true };
 }
 
-export function needsApproval(
-  mode: ApprovalMode,
-  target: ActionTarget,
-  allowed: boolean,
-) {
-  if (mode === "all" || allowed) return false;
+export function needsApproval(mode: ApprovalMode, target: ActionTarget) {
+  if (mode === "all") return false;
   return !(mode === "safe" && target.safe);
 }
 
-type Waiting = { conversationId: string; answer(decision: Decision): void };
+type Waiting = {
+  ownerId: string;
+  conversationId: string;
+  answer(decision: Decision): void;
+};
 
 /** Actions of running turns that are held until their owner answers. */
 export class PendingApprovals {
@@ -68,7 +60,7 @@ export class PendingApprovals {
 
   wait(
     toolId: string,
-    conversationId: string,
+    { ownerId, conversationId }: { ownerId: string; conversationId: string },
     signal: AbortSignal,
   ): Promise<Answer> {
     if (signal.aborted) return Promise.resolve("stopped");
@@ -82,8 +74,14 @@ export class PendingApprovals {
       const stop = () => finish("stopped");
       const timer = setTimeout(() => finish("expired"), this.timeoutMs);
       signal.addEventListener("abort", stop, { once: true });
-      this.waiting.set(toolId, { conversationId, answer: finish });
+      this.waiting.set(toolId, { ownerId, conversationId, answer: finish });
     });
+  }
+
+  /** Lets through everything this person is being asked about. */
+  release(ownerId: string) {
+    for (const waiting of [...this.waiting.values()])
+      if (waiting.ownerId === ownerId) waiting.answer("once");
   }
 
   /** False when nothing waits under this id any more. */

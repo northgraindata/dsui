@@ -17,6 +17,8 @@ export const configSchema = z.object({
   maxToolCalls: z.number().int().min(1).max(100).default(20),
   timeoutSeconds: z.number().int().min(10).max(600).default(120),
   allowActionExecution: z.boolean().default(true),
+  /** False keeps everyone from turning on "Always allow". */
+  allowAutoMode: z.boolean().default(true),
   requestsPerMinute: z.number().int().min(1).max(60).default(5),
   sensitiveColumns: z
     .array(z.string().min(1))

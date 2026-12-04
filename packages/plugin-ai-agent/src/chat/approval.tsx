@@ -7,7 +7,10 @@ import { React } from "./react";
 type ToolRun = Conversation["tools"][number];
 type Service = { id: string; name: string; iconUrl?: string };
 export type Decision = "once" | "always" | "decline";
-export type Approvals = { mode: "ask" | "safe" | "all"; allowed: number };
+export type Approvals = {
+  mode: "ask" | "safe" | "all";
+  autoModeAllowed: boolean;
+};
 
 const words = (value: string) => {
   const text = value.replace(/[-_]/g, " ");
@@ -47,10 +50,12 @@ export function actionRequest(tool: ToolRun, services: readonly Service[]) {
 export function ApprovalCard({
   tool,
   services,
+  autoModeAllowed,
   decide,
 }: {
   tool: ToolRun;
   services: readonly Service[];
+  autoModeAllowed: boolean;
   decide(decision: Decision): Promise<void>;
 }) {
   const [sent, setSent] = React.useState(false);
@@ -96,7 +101,7 @@ export function ApprovalCard({
         <ui.Button
           size="small"
           variant="secondary"
-          disabled={sent}
+          disabled={sent || !autoModeAllowed}
           onClick={() => answer("always")}
         >
           Always allow
@@ -111,8 +116,9 @@ export function ApprovalCard({
         </ui.Button>
       </footer>
       <small>
-        “Always allow” covers {request.name.toLowerCase()} on {request.where},
-        for you.
+        {autoModeAllowed
+          ? "“Always allow” stops asking about any action, until you change it below."
+          : "“Always allow” is turned off by your administrator."}
       </small>
     </section>
   );
@@ -123,7 +129,7 @@ export function ModeSelect({
   change,
 }: {
   approvals: Approvals;
-  change(input: { mode?: Approvals["mode"]; forget?: boolean }): void;
+  change(mode: Approvals["mode"]): void;
 }) {
   return (
     <ui.Select
@@ -131,13 +137,7 @@ export function ModeSelect({
       variant="ghost"
       size="small"
       value={approvals.mode}
-      onValueChange={(value) =>
-        change(
-          value === "forget"
-            ? { forget: true }
-            : { mode: value as Approvals["mode"] },
-        )
-      }
+      onValueChange={(value) => change(value as Approvals["mode"])}
       options={[
         {
           value: "ask",
@@ -152,17 +152,11 @@ export function ModeSelect({
         {
           value: "all",
           label: "Always allow",
-          description: "Everything runs without asking.",
+          description: approvals.autoModeAllowed
+            ? "Everything runs without asking."
+            : "Turned off by your administrator.",
+          disabled: !approvals.autoModeAllowed,
         },
-        ...(approvals.allowed
-          ? [
-              {
-                value: "forget",
-                label: `Forget allowed actions (${approvals.allowed})`,
-                description: "Ask about them again.",
-              },
-            ]
-          : []),
       ]}
     />
   );
