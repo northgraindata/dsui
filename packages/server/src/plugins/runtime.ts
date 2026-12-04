@@ -1383,6 +1383,7 @@ export class PluginRuntime {
         ).map((action) => ({
           id: action.id,
           permission: action.permission,
+          ...(action.safe ? { safe: true } : {}),
           ...(action.input
             ? { inputSchema: zodToJsonSchema(action.input) }
             : {}),

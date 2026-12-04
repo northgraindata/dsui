@@ -35,6 +35,7 @@ export const vacuumTable = defineAction({
 
 export const analyzeTable = defineAction({
   id: "analyze-table",
+  safe: true,
   input: tableInput,
   run: async (
     { schema, name },
@@ -65,6 +66,7 @@ export const reindexIndex = defineAction({
 
 export const summarizeTable = defineAction({
   id: "summarize-table",
+  safe: true,
   input: z.object({
     schema: z.string().min(1),
     table: z.string().min(1),

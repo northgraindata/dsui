@@ -102,7 +102,9 @@ export const toolRunSchema = z.object({
   name: z.string(),
   input: z.unknown(),
   output: z.unknown().optional(),
-  status: z.enum(["running", "completed", "error"]),
+  status: z.enum(["running", "waiting", "completed", "declined", "error"]),
+  /** Set when a person was asked before the action ran. */
+  approval: z.object({ safe: z.boolean() }).optional(),
 });
 export const conversationSchema = z.object({
   id: z.string(),

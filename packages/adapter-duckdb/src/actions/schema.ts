@@ -246,6 +246,7 @@ export const previewData = defineAction({
 
 export const summarizeTable = defineAction({
   id: "summarize-table",
+  safe: true,
   input: z.object({
     database: z.string(),
     schema: z.string(),
@@ -260,6 +261,7 @@ export const summarizeTable = defineAction({
 
 export const browseImportFiles = defineAction({
   id: "browse-import-files",
+  safe: true,
   input: z.object({ directory: z.string().min(1) }),
   run: async ({ directory }, ctx: Ctx) => {
     const root = directory.replace(/\/+$/, "") || "/";

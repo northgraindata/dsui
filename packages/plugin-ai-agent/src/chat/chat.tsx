@@ -1,6 +1,7 @@
 import { type ComponentProps, z } from "@northgraindata/dsui-plugin-sdk";
 import { conversationSchema } from "../agent/model";
 import { activityMessage, stepDetail, stepOf } from "./activity";
+import { ApprovalCard, type Decision, ModeSelect } from "./approval";
 import dsuiLogo from "./assets/dsui-logo.b64" with { type: "text" };
 import {
   AttachmentPicker,
@@ -50,6 +51,9 @@ const stateSchema = z.object({
     .array(z.object({ id: z.string(), title: z.string(), status: z.string() }))
     .default([]),
   conversation: conversationSchema.optional(),
+  approvals: z
+    .object({ mode: z.enum(["ask", "safe", "all"]), allowed: z.number() })
+    .optional(),
 });
 type State = z.infer<typeof stateSchema>;
 const icons: Record<string, string> = {
@@ -417,6 +421,16 @@ function ChatSession({
     if (visible && scroll.current && !followLatest.current)
       scroll.current.scrollTop = scrollPosition.current;
   }, [visible]);
+  /** Runs a change, reloads, and shows why it did not work. */
+  const report = async (change: Promise<unknown>, failure: string) => {
+    try {
+      await change;
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : failure);
+      throw cause;
+    }
+  };
   const conversation = state?.conversation;
   const services = mentionServices(state?.services ?? []);
   const running = sending || conversation?.status === "running";
@@ -636,6 +650,30 @@ function ChatSession({
                     messageId={message.id}
                     services={state?.services ?? []}
                   />
+                  {message.id === activeMessageId &&
+                    conversation.tools
+                      .filter(
+                        (tool) =>
+                          tool.messageId === message.id &&
+                          tool.status === "waiting",
+                      )
+                      .map((tool) => (
+                        <ApprovalCard
+                          key={tool.id}
+                          tool={tool}
+                          services={state?.services ?? []}
+                          decide={(decision: Decision) =>
+                            report(
+                              call("decide", {
+                                conversationId: conversation.id,
+                                toolId: tool.id,
+                                decision,
+                              }),
+                              "Could not send your answer",
+                            )
+                          }
+                        />
+                      ))}
                   {message.text && (
                     <MessageText text={message.text} services={services} />
                   )}
@@ -755,6 +793,17 @@ function ChatSession({
               disabled={running || !visible}
               onSelect={setModelKey}
             />
+            {state?.approvals && (
+              <ModeSelect
+                approvals={state.approvals}
+                change={(input) =>
+                  void report(
+                    call("approvals", input),
+                    "Could not change permissions",
+                  ).catch(() => undefined)
+                }
+              />
+            )}
             {running ? (
               <button
                 type="button"
@@ -790,6 +839,11 @@ function ChatSession({
             )}
           </div>
         </form>
+        {state?.approvals?.mode === "all" && (
+          <small className="da-warning">
+            Always allow: actions run without asking.
+          </small>
+        )}
         <details className="da-data-notice">
           <summary>AI can make mistakes · Data & privacy</summary>
           <p>

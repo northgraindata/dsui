@@ -62,6 +62,8 @@ export function activityMessage(
   services: readonly Service[],
   hasText: boolean,
 ) {
+  if (tools.some((tool) => tool.status === "waiting"))
+    return "Waiting for your approval";
   const running = tools.filter((tool) => tool.status === "running");
   const latest = running.at(-1);
   if (latest) {
@@ -97,14 +99,23 @@ export function stepOf(tool: ToolRun, services: readonly Service[]) {
     execute_plugin_action: `Ran ${named("actionId", "an action")}`,
     query_plugin_resource: `Read ${named("resourceId", "a resource")}`,
   };
+  // Until it has run, an action is named for what it would do, not as done.
+  if (
+    tool.status !== "completed" &&
+    (tool.name === "execute_action" || tool.name === "execute_plugin_action")
+  ) {
+    const name = named("actionId", "an action");
+    titles[tool.name] = `${name.charAt(0).toUpperCase()}${name.slice(1)}${on}`;
+  }
   return {
     title: titles[tool.name] ?? `Used ${sentence(tool.name)}${on}`,
-    result:
-      tool.status === "running"
-        ? "Running"
-        : tool.status === "error"
-          ? "Failed"
-          : "",
+    result: {
+      running: "Running",
+      waiting: "Waiting for you",
+      completed: "",
+      declined: "Not run",
+      error: "Failed",
+    }[tool.status],
     serviceId: service?.id,
   };
 }

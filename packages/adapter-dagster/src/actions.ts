@@ -78,6 +78,7 @@ export const stopSensor = toggle("stop-sensor", "sensor", false);
 
 export const reloadLocation = defineAction({
   id: "reload-location",
+  safe: true,
   input: z.object({ name: z.string().min(1) }),
   run: async ({ name }, ctx: Ctx) => {
     if (!ctx.client.reloadLocation)

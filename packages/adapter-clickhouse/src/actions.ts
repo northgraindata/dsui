@@ -149,6 +149,7 @@ export const analyzeQuery = defineAction({
 
 export const summarizeTable = defineAction({
   id: "summarize-table",
+  safe: true,
   input: tableInput,
   run: async ({ database, table }, ctx: Context) => {
     const cols = await ctx.client.execute(

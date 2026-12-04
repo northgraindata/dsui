@@ -54,6 +54,7 @@ function record(ctx: Ctx, operation: string, bucket: string, key: string) {
 }
 export const readActivity = defineAction({
   id: "s3-read-activity",
+  safe: true,
   run: (_, ctx: Ctx) => ctx.stores.get(activityStore).get().entries,
 });
 export const uploadObject = defineAction({

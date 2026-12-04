@@ -66,6 +66,7 @@ export interface ResourceCatalogEntry {
 export interface ActionCatalogEntry {
   id: string;
   description?: string;
+  safe?: boolean;
   inputSchema?: JsonSchema;
 }
 export interface PageCatalogEntry {

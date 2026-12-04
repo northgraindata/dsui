@@ -46,7 +46,8 @@ const shout = defineAction({
 registry.action(shout);
 ```
 
-Run an action from your plugin with the plugin catalog, which takes the plugin's ID, the action's ID, and the input: `context.plugins.executeAction("my-plugin", "shout", { text: "quiet" })`. The AI assistant can run plugin actions in the same way.
+Run an action from your plugin with the plugin catalog, which takes the plugin's ID, the action's ID, and the input: `context.plugins.executeAction("my-plugin", "shout", { text: "quiet" })`. The AI assistant can run plugin actions in the same way, after the person approves.
+Set `safe: true` on an action that loses nothing and can be undone, so the assistant's **Allow safe** mode can run it without asking.
 
 ## Choose a permission
 

@@ -12,6 +12,7 @@ type Context = DbtContext & ActionRuntimeContext;
 
 export const downloadArtifact = defineAction({
   id: "download-artifact",
+  safe: true,
   input: z.object({
     name: z.enum(artifactNames),
     runId: z.string().min(1).optional(),

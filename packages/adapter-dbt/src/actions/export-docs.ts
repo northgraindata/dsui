@@ -15,6 +15,7 @@ const MAX_BYTES = 24 * 1024 * 1024;
 
 export const exportDocs = defineAction({
   id: "export-docs",
+  safe: true,
   description:
     "Writes the dbt documentation, or one page of it, as a single HTML file.",
   input: z.object({

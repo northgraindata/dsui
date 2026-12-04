@@ -1,5 +1,6 @@
 import type { PluginContext } from "@northgraindata/dsui-plugin-sdk";
 import { PluginRequestError } from "@northgraindata/dsui-plugin-sdk";
+import { type ApprovalMode, approvalModes } from "../agent/approvals";
 import {
   type Config,
   type Conversation,
@@ -20,7 +21,49 @@ function database(context: PluginContext<Config>) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS attachments (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, data TEXT NOT NULL); CREATE INDEX IF NOT EXISTS attachments_conversation ON attachments(conversation_id);",
   );
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS approval_modes (owner_id TEXT PRIMARY KEY, mode TEXT NOT NULL); CREATE TABLE IF NOT EXISTS approval_grants (owner_id TEXT NOT NULL, action_key TEXT NOT NULL, PRIMARY KEY (owner_id, action_key));",
+  );
   return db;
+}
+export function approvals(context: PluginContext<Config>, ownerId: string) {
+  const db = database(context);
+  const stored = db
+    .query<{ mode: string }, [string]>(
+      "SELECT mode FROM approval_modes WHERE owner_id=?",
+    )
+    .get(ownerId)?.mode;
+  const allowed = db
+    .query<{ action_key: string }, [string]>(
+      "SELECT action_key FROM approval_grants WHERE owner_id=?",
+    )
+    .all(ownerId)
+    .map((row) => row.action_key);
+  return {
+    // Anything unreadable falls back to asking.
+    mode: approvalModes.find((mode) => mode === stored) ?? "ask",
+    allowed: new Set(allowed),
+  };
+}
+export function setApprovalMode(
+  context: PluginContext<Config>,
+  mode: ApprovalMode,
+) {
+  database(context)
+    .query(
+      "INSERT INTO approval_modes VALUES (?, ?) ON CONFLICT(owner_id) DO UPDATE SET mode=excluded.mode",
+    )
+    .run(owner(context), mode);
+}
+export function allowAction(context: PluginContext<Config>, actionKey: string) {
+  database(context)
+    .query("INSERT OR IGNORE INTO approval_grants VALUES (?, ?)")
+    .run(owner(context), actionKey);
+}
+export function forgetAllowedActions(context: PluginContext<Config>) {
+  database(context)
+    .query("DELETE FROM approval_grants WHERE owner_id=?")
+    .run(owner(context));
 }
 export function save(
   context: PluginContext<Config>,

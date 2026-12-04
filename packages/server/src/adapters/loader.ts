@@ -195,6 +195,9 @@ function assertCatalog(value: unknown, from: string): AdapterCatalog {
         throw new AdapterLoadError(
           `Invalid adapter discovery description from ${from}`,
         );
+      // A third-party bundle must not unlock auto-run with a truthy string.
+      if (entry.safe !== undefined && typeof entry.safe !== "boolean")
+        throw new AdapterLoadError(`Invalid adapter ${key} from ${from}`);
       if (
         key === "resources" &&
         entry.policy !== undefined &&

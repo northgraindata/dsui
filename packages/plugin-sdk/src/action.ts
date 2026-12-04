@@ -36,6 +36,12 @@ export type PluginActionDefinition<
   readonly input?: z.ZodTypeAny;
   readonly output?: z.ZodTypeAny;
   readonly permission: PluginActionPermission;
+  /**
+   * True only when running this loses nothing and can be undone, such as a
+   * statistics refresh or an export. An assistant treats every other action as
+   * irreversible and asks before running it.
+   */
+  readonly safe?: boolean;
   readonly run: (
     input: TInput,
     context: TContext,
@@ -71,6 +77,7 @@ export function defineAction<
   input?: TInputSchema;
   output?: z.ZodType<TOutput, z.ZodTypeDef, any>;
   permission?: PluginActionPermission;
+  safe?: boolean;
   run: (
     input: z.output<TInputSchema>,
     context: TContext,
@@ -86,6 +93,7 @@ export function defineAction<
     // A plugin that declares no permission still performs work, so the default
     // is `execute` rather than the read-only `inspect`.
     permission: options.permission ?? "execute",
+    ...(options.safe ? { safe: true } : {}),
     run: options.run,
   };
 }

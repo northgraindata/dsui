@@ -275,6 +275,7 @@ export async function runAdapterHost(): Promise<number> {
             actions: definition.actions.map((action) => ({
               id: action.id,
               ...descriptionOf(action),
+              ...(action.safe === true ? { safe: true } : {}),
               inputSchema: inputSchemaOf(action, `action "${action.id}"`),
             })),
             pages: definition.pages.map((page) => ({ path: page.path })),

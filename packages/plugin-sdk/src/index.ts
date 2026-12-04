@@ -310,6 +310,7 @@ export type PluginServiceResource = {
 export type PluginServiceAction = {
   readonly id: string;
   readonly description?: string;
+  readonly safe?: boolean;
   readonly inputSchema?: Record<string, unknown>;
 };
 export type PluginDatasetOptions = {
@@ -397,6 +398,7 @@ export type PluginCapabilitySummary = {
 export type PluginActionSummary = {
   readonly id: string;
   readonly permission: PluginPermission;
+  readonly safe?: boolean;
   readonly inputSchema?: unknown;
 };
 export type PluginResourceSummary = {
@@ -652,6 +654,7 @@ export type RuntimePluginAction = {
   readonly output?: z.ZodTypeAny;
   readonly permission: PluginActionPermission;
   readonly invoke: (input: unknown) => Promise<unknown>;
+  readonly safe?: boolean;
 };
 
 /**
@@ -1009,6 +1012,7 @@ export function definePlugin<TConfig>(
                 input: action.input ?? z.undefined(),
                 ...(action.output ? { output: action.output } : {}),
                 permission: action.permission,
+                ...(action.safe ? { safe: true } : {}),
                 invoke: async (input) => {
                   const parsed =
                     action.input == null ? input : action.input.parse(input);

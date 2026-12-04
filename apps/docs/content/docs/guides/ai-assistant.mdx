@@ -83,6 +83,28 @@ The assistant uses the same catalogs that the rest of DSUI uses. It can list ser
 
 In the chat, type `@` to mention a service. A mention tells the assistant where to start. It doesn't limit what else the assistant can reach. You can also attach files, such as screenshots, PDFs, and text files, up to 5 files and 10 MB in total per message.
 
+## Approve actions
+
+The assistant waits for you before it runs an action.
+The chat shows the action, the service, and everything the action would be run with.
+Choose **Allow once**, **Always allow**, or **Decline**.
+**Always allow** covers that one action on that one service or plugin, for you only.
+
+The permissions menu under the message box sets how much waits:
+
+| Mode | What runs without asking |
+| --- | --- |
+| **Ask before changes** | Nothing, except actions you chose to always allow. This is the default |
+| **Allow safe** | Actions that their adapter or plugin declares as safe |
+| **Always allow** | Every action your role permits |
+
+An action that isn't declared safe is treated as one that may not be undone.
+To ask again about actions you always allowed, choose **Forget allowed actions** in the same menu.
+
+An action nobody answers within 15 minutes doesn't run.
+Neither does one that is still waiting when you stop the answer or DSUI restarts.
+Waiting for you doesn't count against `timeoutSeconds`.
+
 ## What data leaves your installation
 
 Your messages, tool results, and attachments go to the model provider you configured. DSUI limits the size of tool results and redacts the fields named in `sensitiveColumns`, plus known credential fields. That redaction can't find every sensitive value in free text or nested data. Use a model provider that you trust with the data your services hold.

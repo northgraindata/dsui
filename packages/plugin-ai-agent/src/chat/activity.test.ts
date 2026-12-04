@@ -26,7 +26,7 @@ test("a step names what was done and where", () => {
       services,
     ),
   ).toMatchObject({
-    title: "Ran delete rows on Warehouse",
+    title: "Delete rows on Warehouse",
     result: "Failed",
   });
 });
@@ -35,5 +35,11 @@ test("an opened step shows what was asked and what came back, kept short", () =>
   expect(stepDetail({ ...tool, output: "one row" })).toContain("one row");
   expect(stepDetail({ ...tool, output: "x".repeat(9000) }).length).toBeLessThan(
     4010,
+  );
+});
+
+test("a waiting step says so", () => {
+  expect(stepOf({ ...tool, status: "waiting" }, services).result).toBe(
+    "Waiting for you",
   );
 });

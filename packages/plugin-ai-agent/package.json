@@ -17,6 +17,7 @@
     "@ai-sdk/gateway": "4.0.104",
     "@ai-sdk/openai": "^4.0.60",
     "@northgraindata/dsui-plugin-sdk": "workspace:*",
+    "@northgraindata/dsui-ui": "workspace:*",
     "ai": "7.0.128",
     "zod": "^3.25.76"
   },
