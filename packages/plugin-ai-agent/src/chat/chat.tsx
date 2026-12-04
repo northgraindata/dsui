@@ -1,6 +1,6 @@
 import { type ComponentProps, z } from "@northgraindata/dsui-plugin-sdk";
 import { conversationSchema } from "../agent/model";
-import { activityMessage } from "./activity";
+import { activityMessage, stepDetail, stepOf } from "./activity";
 import dsuiLogo from "./assets/dsui-logo.b64" with { type: "text" };
 import {
   AttachmentPicker,
@@ -539,7 +539,7 @@ function ChatSession({
         )}
         {state && !state.configured && (
           <div className="da-setup">
-            <strong>Connect your model</strong>
+            <strong>Connect a model</strong>
             <p>
               Add your model and API key under{" "}
               <code>plugins.ai-agent.config.model</code> (or <code>models</code>
@@ -548,36 +548,39 @@ function ChatSession({
             <p>Your key stays on the server.</p>
           </div>
         )}
-        {!sending && !conversation?.messages.length && (
-          <section className="da-welcome">
-            <div className="da-welcome-title">
-              <AgentMark />
-              <div>
-                <h3>How can I help you today?</h3>
-                <p>
-                  I can analyze your data stack, investigate issues and explore
-                  data across your tools.
-                </p>
+        {/* Without a model there is nothing to ask, only the setup above. */}
+        {state?.configured !== false &&
+          !sending &&
+          !conversation?.messages.length && (
+            <section className="da-welcome">
+              <div className="da-welcome-title">
+                <AgentMark />
+                <div>
+                  <h3>How can I help you today?</h3>
+                  <p>
+                    I can analyze your data stack, investigate issues and
+                    explore data across your tools.
+                  </p>
+                </div>
               </div>
-            </div>
-            <div className="da-suggestions">
-              {suggestions.map((item) => (
-                <button
-                  type="button"
-                  key={item.title}
-                  disabled={running || !state?.configured}
-                  onClick={() => void send(item.message)}
-                >
-                  <Glyph name={item.icon} />
-                  <span>
-                    <strong>{item.title}</strong>
-                    <small>{item.detail}</small>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
+              <div className="da-suggestions">
+                {suggestions.map((item) => (
+                  <button
+                    type="button"
+                    key={item.title}
+                    disabled={running || !state?.configured}
+                    onClick={() => void send(item.message)}
+                  >
+                    <Glyph name={item.icon} />
+                    <span>
+                      <strong>{item.title}</strong>
+                      <small>{item.detail}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
         <div
           className="da-messages"
           role="log"
@@ -628,6 +631,11 @@ function ChatSession({
               >
                 <AgentMark />
                 <div className="da-assistant-message">
+                  <Steps
+                    tools={conversation.tools}
+                    messageId={message.id}
+                    services={state?.services ?? []}
+                  />
                   {message.text && (
                     <MessageText text={message.text} services={services} />
                   )}
@@ -660,10 +668,6 @@ function ChatSession({
                     services={state?.services ?? []}
                     disabled={running}
                     send={send}
-                  />
-                  <MessageTools
-                    tools={conversation.tools}
-                    messageId={message.id}
                   />
                   {message.model && (
                     <small
@@ -928,31 +932,37 @@ function HealthCard({
   );
 }
 
-function MessageTools({
+function Steps({
   tools,
   messageId,
+  services,
 }: {
   tools: z.infer<typeof conversationSchema>["tools"];
   messageId: string;
+  services: State["services"];
 }) {
   const used = tools.filter((tool) => tool.messageId === messageId);
   if (!used.length) return null;
   return (
-    <details className="da-message-tools">
-      <summary>
-        <Glyph name="tools" size={14} />
-        Tools used · {used.length}
-      </summary>
-      <ul>
-        {used.map((tool) => (
-          <li key={tool.id}>
-            <span className={`da-tool-dot ${tool.status}`} />
-            <code>{tool.name}</code>
-            <span>{tool.status}</span>
-          </li>
-        ))}
-      </ul>
-    </details>
+    <div className="da-steps">
+      {used.map((tool) => {
+        const step = stepOf(tool, services);
+        const icon = services.find(
+          (item) => item.id === step.serviceId,
+        )?.iconUrl;
+        return (
+          <details className="da-step" key={tool.id}>
+            <summary>
+              <span className={`da-tool-dot ${tool.status}`} />
+              {icon ? <img src={icon} alt="" width={16} height={16} /> : null}
+              <span>{step.title}</span>
+              {step.result ? <small>{step.result}</small> : null}
+            </summary>
+            <pre>{stepDetail(tool)}</pre>
+          </details>
+        );
+      })}
+    </div>
   );
 }
 

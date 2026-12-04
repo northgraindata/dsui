@@ -73,3 +73,49 @@ export function activityMessage(
   if (hasText) return "Writing your response";
   return tools.length ? "Processing results" : "Understanding your request";
 }
+
+const sentence = (value: string) => value.replace(/[-_]/g, " ");
+
+/** One finished or running tool call, said as a step the assistant took. */
+export function stepOf(tool: ToolRun, services: readonly Service[]) {
+  const args = record(tool.input);
+  const serviceId = textField(args, "serviceId");
+  const service = services.find((item) => item.id === serviceId);
+  const where = service?.name ?? serviceId;
+  const on = where ? ` on ${where}` : "";
+  const named = (key: string, fallback: string) =>
+    sentence(textField(args, key) ?? fallback);
+  const titles: Record<string, string> = {
+    list_services: "Looked up connected services",
+    list_plugins: "Looked up installed plugins",
+    list_actions: `Looked up what can be done${on}`,
+    list_resources: `Looked up what can be read${on}`,
+    list_events: `Read recent events${on}`,
+    get_service_health: `Checked health${on}`,
+    query_resource: `Read ${named("resourceId", "a resource")}${where ? ` from ${where}` : ""}`,
+    execute_action: `Ran ${named("actionId", "an action")}${on}`,
+    execute_plugin_action: `Ran ${named("actionId", "an action")}`,
+    query_plugin_resource: `Read ${named("resourceId", "a resource")}`,
+  };
+  return {
+    title: titles[tool.name] ?? `Used ${sentence(tool.name)}${on}`,
+    result:
+      tool.status === "running"
+        ? "Running"
+        : tool.status === "error"
+          ? "Failed"
+          : "",
+    serviceId: service?.id,
+  };
+}
+
+/** What a step opens to: what was asked and what came back, kept short. */
+export function stepDetail(tool: ToolRun) {
+  const text = (value: unknown) =>
+    typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  const detail = [tool.input, tool.output]
+    .filter((value) => value !== undefined && value !== null)
+    .map(text)
+    .join("\n\n");
+  return detail.length > 4000 ? `${detail.slice(0, 4000)}\n…` : detail;
+}
