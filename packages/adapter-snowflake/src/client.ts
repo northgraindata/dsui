@@ -282,6 +282,8 @@ export function snowflakeConnectionOptions(config: SnowflakeConfig) {
     application: config.application,
     sessionParameters: {
       STATEMENT_TIMEOUT_IN_SECONDS: config.statementTimeoutSeconds,
+      // One statement per call, so the read-only check sees all of it.
+      MULTI_STATEMENT_COUNT: 1,
     },
     ...("username" in config ? { username: config.username } : {}),
     ...(config.method === "jwt"

@@ -1,7 +1,8 @@
 import type { ClickHouseClient } from "./client.js";
+import { quoteIdentifier, quoteString } from "./sql.js";
 
-const quote = (id: string) => `\`${id.replaceAll("`", "``")}\``;
-const str = (val: string) => `'${val.replaceAll("'", "\\'")}'`;
+const quote = quoteIdentifier;
+const str = quoteString;
 
 export function createClickHouseQueries(client: ClickHouseClient) {
   const rows = async (sql: string) => (await client.execute(sql)).rows;

@@ -22,6 +22,7 @@ function harness(
 ) {
   const ran: string[] = [];
   const answers: unknown[] = [];
+  let mayExecute = true;
   let queue = calls;
   const runtime: AgentRuntime = {
     async turn({ execute, onText }) {
@@ -40,7 +41,10 @@ function harness(
     storage: { openDatabase: () => db },
     access: {
       principal: () => ({ id: "me" }),
-      require: async () => undefined,
+      require: async (_id: string, permission: string) => {
+        if (permission === "execute" && !mayExecute)
+          throw new Error("Insufficient permission");
+      },
     },
     services: {
       list: async () => ({ items: [] }),
@@ -102,7 +106,10 @@ function harness(
       (t) => t.status === "waiting",
     ) as Conversation["tools"][number];
   const finished = (id: string) => until(id, (c) => c.status !== "running");
-  return { call, send, waiting, finished, ran, answers };
+  const revokeExecute = () => {
+    mayExecute = false;
+  };
+  return { call, send, waiting, finished, ran, answers, revokeExecute };
 }
 
 const one = [{ name: "execute_action" as const, input: wipe }];
@@ -141,6 +148,41 @@ describe("action approvals", () => {
     expect(test.ran).toEqual([]);
     expect(conversation.tools[0]?.status).toBe("declined");
     expect(JSON.stringify(test.answers[0])).toContain("declined");
+  });
+
+  it("refuses an action whose input is too large to show on the card", async () => {
+    const test = harness([
+      {
+        name: "execute_action",
+        input: {
+          serviceId: "db",
+          actionId: "wipe",
+          input: { pad: "x".repeat(25_000) },
+        },
+      },
+    ]);
+    const id = await test.send();
+    const conversation = await test.finished(id);
+    expect(conversation.tools[0]?.status).toBe("declined");
+    expect(test.ran).toEqual([]);
+    expect(JSON.stringify(test.answers[0])).toContain("too large");
+  });
+
+  it("does not let someone who lost the role approve the held action", async () => {
+    const test = harness(one);
+    const id = await test.send();
+    const tool = await test.waiting(id);
+    test.revokeExecute();
+    await expect(
+      test.call("decide", {
+        conversationId: id,
+        toolId: tool.id,
+        decision: "once",
+      }),
+    ).rejects.toThrow("Insufficient permission");
+    const conversation = await test.finished(id);
+    expect(conversation.tools[0]?.status).toBe("declined");
+    expect(test.ran).toEqual([]);
   });
 
   it("runs nothing when stopped or left unanswered", async () => {

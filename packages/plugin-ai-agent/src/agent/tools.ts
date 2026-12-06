@@ -354,6 +354,17 @@ function discoveryPage<T extends { readonly id: string }>(
   };
 }
 
+/** True when {@link boundOutput} replaced a value with its truncated preview. */
+export function isTruncatedEvidence(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "truncated" in value &&
+    value.truncated === true &&
+    "preview" in value
+  );
+}
+
 /** Bounded tool evidence; truncation remains explicit to the model and UI. */
 export function boundOutput(
   value: unknown,

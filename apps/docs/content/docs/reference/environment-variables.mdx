@@ -17,6 +17,7 @@ DSUI reads these environment variables from the process that runs it. In Docker 
 | `XDG_DATA_HOME` | `~/.local/share` | When `DSUI_DATA_DIR` isn't set, DSUI uses `dsui` inside this directory |
 | `DSUI_MASTER_KEY` | Generated | A base64-encoded 32-byte key that encrypts connections saved in the workspace. When it's not set, DSUI creates `.master-key` in the data directory |
 | `DSUI_TRUST_PROXY` | Off | Set to `1` to show a DSUI Agent's address from the `X-Forwarded-For` header. Use it behind a reverse proxy |
+| `DSUI_ALLOWED_HOSTS` | Off | Comma separated host names DSUI answers to, besides `localhost` and `127.0.0.1`. Only applies without an authentication plugin. Set it to the name you reach DSUI by, so a web page cannot reach it through DNS rebinding |
 | `DSUI_WEB_BASE_PATH` | `/` | URL prefix that serves the workspace. The workspace files are built for one prefix, so set it when you build the Docker image |
 
 `DSUI_CONFIG` is read by `dsui doctor` too, but `doctor` doesn't use the `/etc/dsui/dsui.yaml` default.

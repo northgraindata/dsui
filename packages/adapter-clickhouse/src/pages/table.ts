@@ -14,6 +14,7 @@ import {
   TextInput,
 } from "@northgraindata/dsui-adapter-sdk";
 import { summarizeTable, tableCommand, tableCommandInput } from "../actions.js";
+import { qualified } from "../client.js";
 import {
   chTableColumns,
   chTablePartitions,
@@ -22,12 +23,10 @@ import {
   tableDetail,
 } from "../resources/catalog.js";
 
-const quote = (id: string) => `\`${id.replaceAll("`", "``")}\``;
-
 export const tablePage = definePage({
   path: "/catalog/:database/:table",
   render: ({ params }) => {
-    const sql = `SELECT *\nFROM ${quote(params.database)}.${quote(params.table)}\nLIMIT 100`;
+    const sql = `SELECT *\nFROM ${qualified(params.database, params.table)}\nLIMIT 100`;
     return [
       PageHeader({
         title: params.table,

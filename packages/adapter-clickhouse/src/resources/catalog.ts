@@ -4,6 +4,7 @@ import {
   pageInput,
   z,
 } from "@northgraindata/dsui-adapter-sdk";
+import { qualified } from "../client.js";
 import type { ClickHouseContext } from "../context.js";
 import { bytes, compactCount, ratioLabel } from "../format.js";
 import { createClickHouseQueries } from "../queries.js";
@@ -190,7 +191,7 @@ export const workbenchSchema = defineResource({
             t.kind === "view" || t.kind === "materialized-view"
               ? "view"
               : "table",
-          qualified: `\`${t.database.replaceAll("`", "``")}\`.\`${t.name.replaceAll("`", "``")}\``,
+          qualified: qualified(t.database, t.name),
           columns: cols.map((c) => ({
             name: c.name,
             type: c.type,

@@ -7,7 +7,7 @@ import {
 import { qualified } from "./client.js";
 import type { ClickHouseContext } from "./context.js";
 import { catalogResources, tableInput } from "./resources.js";
-import { quoteIdentifier, validateSql } from "./sql.js";
+import { quoteIdentifier, quoteString, validateSql } from "./sql.js";
 
 type Context = ClickHouseContext & ActionRuntimeContext;
 const eventSchema = z.object({
@@ -153,7 +153,7 @@ export const summarizeTable = defineAction({
   input: tableInput,
   run: async ({ database, table }, ctx: Context) => {
     const cols = await ctx.client.execute(
-      `SELECT name FROM system.columns WHERE database = '${database.replaceAll("'", "\\'")}' AND table = '${table.replaceAll("'", "\\'")}' ORDER BY position`,
+      `SELECT name FROM system.columns WHERE database = ${quoteString(database)} AND table = ${quoteString(table)} ORDER BY position`,
       { signal: ctx.signal },
     );
     const target = qualified(database, table);
@@ -199,7 +199,7 @@ export const killMutation = defineAction({
     if (ctx.config.readOnly)
       throw new Error("This connection is configured read-only.");
     await ctx.client.execute(
-      `KILL MUTATION WHERE mutation_id = '${id.replaceAll("'", "\\'")}'`,
+      `KILL MUTATION WHERE mutation_id = ${quoteString(id)}`,
       { signal: ctx.signal },
     );
     return { id };

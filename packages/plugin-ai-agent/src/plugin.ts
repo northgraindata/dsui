@@ -27,7 +27,12 @@ import {
   modelSecrets,
   selectModel,
 } from "./agent/model-config";
-import { boundOutput, executeTool, withAbortSignal } from "./agent/tools";
+import {
+  boundOutput,
+  executeTool,
+  isTruncatedEvidence,
+  withAbortSignal,
+} from "./agent/tools";
 import {
   attachmentUploadSchema,
   MAX_ATTACHMENTS,
@@ -531,6 +536,17 @@ export function createAiAgentPlugin(
                       if (
                         needsApproval(approvalMode(context, ownerId), target)
                       ) {
+                        // The card shows the bounded copy of the input. When that
+                        // copy was cut short the user could not see what they
+                        // approve, so nothing runs.
+                        if (isTruncatedEvidence(tool.input)) {
+                          tool.status = "declined";
+                          tool.output = {
+                            error:
+                              "This action's input is too large to show for approval, so it was not run. Ask for a smaller request.",
+                          };
+                          return tool.output;
+                        }
                         tool.status = "waiting";
                         tool.approval = { safe: target.safe };
                         timeout.pause();
@@ -689,10 +705,33 @@ export function createAiAgentPlugin(
           toolId: z.string(),
           decision: z.enum(["once", "always", "decline"]),
         }),
-        handler: (context, input) => {
-          read(context, input.conversationId);
+        handler: async (context, input) => {
+          const conversation = read(context, input.conversationId);
           // "Always allow" is the automatic mode, not an answer about one call.
           if (input.decision === "always") requireAutoMode(context);
+          if (input.decision !== "decline") {
+            // The held action resumes with the role the turn started with. The
+            // person approving it may have lost that role since, so check what
+            // they can do now.
+            const held = conversation.tools.find(
+              (tool) => tool.id === input.toolId,
+            );
+            const args = Object(held?.input) as Record<string, unknown>;
+            if (
+              held?.name === "execute_action" &&
+              typeof args.serviceId === "string"
+            )
+              try {
+                await context.access.require(args.serviceId, "execute");
+              } catch (error) {
+                pendingApprovals.answer(
+                  input.conversationId,
+                  input.toolId,
+                  "decline",
+                );
+                throw error;
+              }
+          }
           if (
             !pendingApprovals.answer(
               input.conversationId,

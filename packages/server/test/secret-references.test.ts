@@ -52,7 +52,24 @@ const secretsPlugin = () =>
     },
   });
 
-async function start(services: unknown[] = []) {
+const viewerPlugin = () =>
+  definePlugin({
+    metadata: {
+      id: "viewer-auth",
+      name: "Viewer auth",
+      version: "1.0.0",
+      apiVersion: 1,
+      security: true,
+    },
+    configSchema: z.object({}),
+    setup(registry) {
+      registry.authentication({
+        authenticate: () => ({ id: "viewer", role: "viewer" }),
+      });
+    },
+  });
+
+async function start(services: unknown[] = [], asViewer = false) {
   runtime = createRuntime({
     dataDir: directory,
     masterKey,
@@ -60,9 +77,21 @@ async function start(services: unknown[] = []) {
       services: services as never,
       plugins: {
         "fake-secrets": { package: "fake-secrets", enabled: true, config: {} },
+        ...(asViewer
+          ? {
+              "viewer-auth": {
+                package: "viewer-auth",
+                enabled: true,
+                critical: true,
+                config: {},
+              },
+            }
+          : {}),
       },
     },
-    pluginModuleLoader: async () => ({ default: secretsPlugin() }),
+    pluginModuleLoader: async (name: string) => ({
+      default: name === "viewer-auth" ? viewerPlugin() : secretsPlugin(),
+    }),
   });
   await runtime.refreshConfig();
   const backend = {
@@ -136,6 +165,18 @@ test("a connection test reads the secret before the adapter sees it", async () =
   });
   expect(response.status).toBe(200);
   expect(seen).toEqual([{ host: "db", password: PASSWORD, defaulted: true }]);
+});
+
+test("a viewer cannot use a connection test to spend a secret", async () => {
+  await start([], true);
+  const response = await post("/api/v1/services/test", {
+    adapter: "fake-db",
+    name: "Warehouse",
+    connection: { host: "elsewhere", password: reference("db/password") },
+  });
+  expect(response.status).toBe(403);
+  expect(reads).toEqual([]);
+  expect(seen).toEqual([]);
 });
 
 test("a saved service keeps the reference and never the credential", async () => {

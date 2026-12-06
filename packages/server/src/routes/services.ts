@@ -484,10 +484,15 @@ export function registerServiceRoutes(
     }
   });
 
+  // A connection test resolves secret references and connects to, or starts a
+  // program chosen by, the caller's configuration, so it needs the same
+  // permission as creating the service.
   app.post("/api/v1/services/test", async (context) => {
+    const principal = context.get("principal");
     if (
-      deps.pluginRuntime &&
-      !(await deps.pluginRuntime.authorize(context.get("principal"), "inspect"))
+      !allowed(principal, "manage") ||
+      (deps.pluginRuntime &&
+        !(await deps.pluginRuntime.authorize(principal, "manage")))
     )
       return context.json({ message: "Insufficient permission" }, 403);
     try {

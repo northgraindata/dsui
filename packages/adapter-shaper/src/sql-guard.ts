@@ -14,7 +14,9 @@
  *   `which_secret`), and no quoted function names;
  * - no replacement scan: a string literal, or a quoted name that looks like a
  *   path, used as a table source after FROM or JOIN;
- * - no string literal that is a URL or names a data file (.csv, .parquet, ...).
+ * - no string literal that is a URL or names a data file (.csv, .parquet, ...);
+ * - no dollar-quoted string or E'...' escape string, which DuckDB lexes
+ *   differently from the tokenizer below.
  * Not covered: limits on resources or rows, which Shaper itself must apply.
  */
 const READ_STARTS = /^(select|with|from|describe|show|explain|summarize)\b/i;
@@ -49,6 +51,18 @@ function tokenise(sql: string): Tokenised {
       const end = sql.indexOf("*/", i + 2);
       i = end === -1 ? sql.length : end + 2;
       bare += " ";
+    } else if (ch === "$" && /^\$[A-Za-z_]*\$/.test(sql.slice(i, i + 64))) {
+      // DuckDB reads these as strings but the tokenizer would not, so a quote
+      // inside one could hide the rest of the statement from every check.
+      throw new Error("Dollar-quoted strings are not allowed in read-only SQL");
+    } else if (
+      (ch === "e" || ch === "E") &&
+      sql[i + 1] === "'" &&
+      !/[\w$]/.test(sql[i - 1] ?? "")
+    ) {
+      throw new Error(
+        "Escape strings (E'...') are not allowed in read-only SQL",
+      );
     } else if (ch === "'" || ch === '"') {
       let text = "";
       i += 1;
