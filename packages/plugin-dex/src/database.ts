@@ -94,6 +94,15 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 5,
+    name: "settings",
+    up: (database: Database) => {
+      database.exec(
+        "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+      );
+    },
+  },
 ];
 
 export function database(storage: PluginStorage): Database {

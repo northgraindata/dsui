@@ -2268,3 +2268,8 @@ pre.ax-expanded {
     var(--color-border)
   );
 }
+
+.ax-technology {
+  display: block;
+  object-fit: contain;
+}

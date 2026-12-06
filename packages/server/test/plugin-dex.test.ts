@@ -24,6 +24,7 @@ import {
   nextOccurrence,
   saveRule,
 } from "../../plugin-dex/src/schedules";
+import { setSkillsEnabled, skillsEnabled } from "../../plugin-dex/src/skills";
 import { createRuntime } from "../src/app";
 import { createPluginStorage } from "../src/plugins/storage";
 
@@ -455,3 +456,17 @@ esac
     await rm(root, { recursive: true, force: true });
   }
 }, 15_000);
+
+test("Dex keeps its AI chat skills off until someone turns them on", async () => {
+  const root = await mkdtemp("/private/tmp/dsui-dex-skills-");
+  const storage = createPluginStorage(root, "dex");
+  try {
+    expect(skillsEnabled(storage)).toBe(false);
+    setSkillsEnabled(storage, true);
+    expect(skillsEnabled(storage)).toBe(true);
+    setSkillsEnabled(storage, false);
+    expect(skillsEnabled(storage)).toBe(false);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

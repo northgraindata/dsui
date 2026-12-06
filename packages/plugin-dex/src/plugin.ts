@@ -21,10 +21,12 @@ import {
   runSchedules,
   startCheck,
 } from "./jobs.js";
+import { iconUrl } from "./logo.js";
 import { readOutput } from "./outputs.js";
 import { projectPage, projectsPage } from "./pages.js";
 import { refreshView } from "./refresh.js";
 import {
+  agentSkillsResource,
   type DexContext,
   diagramResource,
   findProject,
@@ -35,6 +37,7 @@ import {
   runResource,
   runsResource,
   schedulesResource,
+  skillsStatusResource,
   statusResource,
   viewResource,
 } from "./resources.js";
@@ -46,6 +49,7 @@ import {
   saveSchedule,
   scheduleTimeZone,
 } from "./schedules.js";
+import { setSkillsEnabled } from "./skills.js";
 import { viewKindSchema } from "./views.js";
 
 export function createDexPlugin() {
@@ -56,6 +60,7 @@ export function createDexPlugin() {
       name: "Dex",
       version: "0.1.0",
       apiVersion: 1,
+      iconUrl,
     },
     configSchema,
     // A run cut off by a restart would otherwise block its project forever.
@@ -75,6 +80,8 @@ export function createDexPlugin() {
         rowsResource,
         statusResource,
         diagramResource,
+        agentSkillsResource,
+        skillsStatusResource,
       ])
         registry.resource(resource);
 
@@ -122,6 +129,18 @@ export function createDexPlugin() {
           },
         }),
       );
+
+      // Only a person decides what the AI chat may be taught.
+      registry.procedure({
+        id: "set-skills",
+        permission: "manage",
+        input: z.object({ enabled: z.boolean() }),
+        output: z.object({ enabled: z.boolean() }),
+        handler: (context: DexContext, { enabled }) => {
+          setSkillsEnabled(context.storage, enabled);
+          return { enabled };
+        },
+      });
 
       // A procedure, not an action: only a person decides what runs unattended.
       registry.procedure({

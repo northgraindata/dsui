@@ -8,6 +8,7 @@ import { Project } from "./project";
 // biome-ignore lint/correctness/noUnusedImports: the classic JSX runtime reads React from scope
 import { React } from "./react";
 import { RunButton } from "./run-button";
+import { SkillsBanner } from "./skills";
 import { styles } from "./styles";
 
 const nodeSchema = z.object({
@@ -62,11 +63,14 @@ export function DexScreen({
         />
       );
     return (
-      <ProjectList
-        client={client}
-        projects={overview.data}
-        started={overview.reload}
-      />
+      <>
+        <ProjectList
+          client={client}
+          projects={overview.data}
+          started={overview.reload}
+        />
+        <SkillsBanner client={client} />
+      </>
     );
   };
 

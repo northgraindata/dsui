@@ -1,10 +1,10 @@
 import {
   type PluginContext,
   PluginRequestError,
-  type PluginServiceResource,
   z,
 } from "@northgraindata/dsui-plugin-sdk";
 import type { Config } from "./model";
+import { pluginSkillId, pluginSkills } from "./plugin-skills";
 import { resourceNavigation } from "./resource-navigation";
 import { listSkills, readSkill } from "./skills";
 
@@ -100,12 +100,30 @@ export async function executeTool(
   switch (name) {
     case "list_skills":
       toolInputSchemas.list_skills.parse(raw);
-      return { skills: listSkills() };
+      return {
+        skills: [
+          ...listSkills(),
+          ...(await pluginSkills(context)).map((skill) => ({
+            id: pluginSkillId(skill),
+            title: skill.title,
+            description: skill.description,
+          })),
+        ],
+      };
     case "read_skill": {
       const { id } = toolInputSchemas.read_skill.parse(raw);
-      const skill = readSkill(id);
+      const builtIn = readSkill(id);
+      if (builtIn) return builtIn;
+      const skill = (await pluginSkills(context)).find(
+        (item) => pluginSkillId(item) === id,
+      );
       if (!skill) throw new PluginRequestError("Unknown agent skill", 404);
-      return skill;
+      return {
+        id,
+        title: skill.title,
+        description: skill.description,
+        instructions: skill.instructions,
+      };
     }
     case "list_services": {
       const input = toolInputSchemas.list_services.parse(raw);

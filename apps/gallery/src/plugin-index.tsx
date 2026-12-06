@@ -16,6 +16,7 @@ const ART: Record<string, string> = {
 const REDESIGNED: Record<string, string> = {
   "ai-agent": "/plugins/ai-agent/overview?shell=1&design=new",
   "code-repository": "/plugins/code-repository/overview?shell=1&design=new",
+  dex: "/plugins/dex/dex?shell=1&design=new",
   health: "/plugins/health/overview?shell=1&design=new",
   monitoring: "/plugins/monitoring/overview?shell=1&design=new",
   "status-pages": "/plugins/status-pages/overview?shell=1&design=new",

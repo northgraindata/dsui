@@ -8,7 +8,7 @@ import { type Client, useResource } from "./client";
 import { commandSummary } from "./command-picker";
 import { DataTable, Diagram } from "./data";
 import { Findings } from "./findings";
-import { duration, State, Steps, when } from "./format";
+import { duration, State, Steps, statusLabel, toneOf, when } from "./format";
 import { ui } from "./host-ui";
 import { JsonOutput } from "./json-output";
 import { React } from "./react";
@@ -42,7 +42,7 @@ function History({
   selected?: string;
   open: (runId: string) => void;
 }) {
-  const { Button, Panel, RecordRows, Segments } = ui;
+  const { Button, Panel, RecordRows, Segments, Strip } = ui;
   const { data, error, reload } = useResource(
     client,
     "runs",
@@ -77,6 +77,22 @@ function History({
         </p>
       )}
       {!data && !error && <p role="status">Loading runs…</p>}
+      {!!data?.length && (
+        <div className="dx-pad dx-flat">
+          <Strip
+            fill
+            summary={`The last ${Math.min(data.length, 40)} runs, oldest first`}
+            marks={[...data]
+              .slice(0, 40)
+              .reverse()
+              .map((run) => ({
+                id: run.id,
+                tone: toneOf(run.status),
+                tip: `${statusLabel(run)} · ${when(run.startedAt ?? run.createdAt)}`,
+              }))}
+          />
+        </div>
+      )}
       {rows?.length === 0 && (
         <p className="dx-muted">
           {data?.length ? "No matching runs." : "No runs yet."}
@@ -227,6 +243,21 @@ function RunDetails({
   );
 }
 
+function causeOf(result: NonNullable<ProjectOverview["lastResult"]>) {
+  const { problem, failedStep, run } = result;
+  if (problem) {
+    const where = [problem.identifier ?? problem.axis, problem.column]
+      .filter(Boolean)
+      .join(".");
+    return `${where} · ${problem.detail}`;
+  }
+  if (failedStep)
+    return failedStep.message
+      ? `${failedStep.label} · ${failedStep.message}`
+      : failedStep.label;
+  return run.message || statusLabel(run);
+}
+
 export function Project({
   client,
   project,
@@ -236,7 +267,7 @@ export function Project({
   project: ProjectOverview;
   changed: () => void;
 }) {
-  const { PageHeading, TabList } = ui;
+  const { Failures, PageHeading, TabList } = ui;
   const [tab, setTab] = React.useState<Tab>("runs");
   const [selected, setSelected] = React.useState<string>();
   const [requested, setRequested] = React.useState<{
@@ -244,6 +275,12 @@ export function Project({
     previousId: string | undefined;
   }>();
   const { id: projectId, lastRun } = project;
+  const failing =
+    project.lastResult &&
+    (project.lastResult.run.status === "issues" ||
+      project.lastResult.run.status === "incomplete")
+      ? project.lastResult
+      : null;
   const pending = requested && requested.previousId === lastRun?.id;
   const shown = selected ?? (pending ? requested.id : undefined);
   // Once overview advances, the latest-run resource can follow future runs.
@@ -279,6 +316,19 @@ export function Project({
           />
         }
       />
+      {failing && (
+        <Failures
+          title="The last check found problems"
+          items={[
+            {
+              id: failing.run.id,
+              title: project.name,
+              cause: causeOf(failing),
+              detail: `${statusLabel(failing.run)} · ${when(failing.run.finishedAt ?? failing.run.createdAt)}`,
+            },
+          ]}
+        />
+      )}
       <TabList
         items={TABS.map(([, label]) => ({ label }))}
         selected={TABS.findIndex(([id]) => id === tab)}

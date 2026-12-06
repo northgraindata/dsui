@@ -186,3 +186,54 @@ describe("generic plugin tools", () => {
     ]);
   });
 });
+
+describe("skills offered by plugins", () => {
+  const offered = {
+    skills: [
+      {
+        id: "maintain",
+        title: "Maintain",
+        description: "Check a project.",
+        instructions: "Run the check first.",
+      },
+    ],
+  };
+  const withSkills = (answer: unknown) => {
+    const { context } = harness();
+    const plugins = context.plugins as unknown as Record<string, unknown>;
+    plugins.listResources = async () => [{ id: "agent-skills" }];
+    plugins.queryResource = async () => answer;
+    return context;
+  };
+
+  it("lists them beside the built-in guides, named by their plugin", async () => {
+    const result = (await executeTool(
+      withSkills(offered),
+      [],
+      "list_skills",
+      {},
+    )) as { skills: { id: string }[] };
+    expect(result.skills.map(({ id }) => id)).toContain(
+      "capability-plugin/maintain",
+    );
+    expect(result.skills.map(({ id }) => id)).toContain("diagnose-health");
+  });
+
+  it("reads one by its full id", async () => {
+    expect(
+      await executeTool(withSkills(offered), [], "read_skill", {
+        id: "capability-plugin/maintain",
+      }),
+    ).toMatchObject({ instructions: "Run the check first." });
+  });
+
+  it("skips a plugin whose answer is not a list of guides", async () => {
+    const result = (await executeTool(
+      withSkills({ skills: [{ id: "Bad Id" }] }),
+      [],
+      "list_skills",
+      {},
+    )) as { skills: { id: string }[] };
+    expect(result.skills.some(({ id }) => id.includes("/"))).toBe(false);
+  });
+});

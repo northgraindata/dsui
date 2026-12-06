@@ -15,6 +15,7 @@ import {
   readSchedule,
   scheduleTimeZone,
 } from "./schedules.js";
+import { dexSkills, skillsEnabled } from "./skills.js";
 import { viewKindSchema } from "./views.js";
 
 export type DexContext = PluginContext<DexConfig>;
@@ -195,4 +196,21 @@ export const schedulesResource = defineResource({
       rules: listSchedules(context.storage, projectId),
     };
   },
+});
+
+/** What the AI chat may read: the guides, once someone has turned them on. */
+export const agentSkillsResource = defineResource({
+  id: "agent-skills",
+  query: (_input, context: DexContext) => ({
+    skills: skillsEnabled(context.storage) ? dexSkills : [],
+  }),
+});
+
+/** For the page's switch: the setting, and whether there is a chat to use it. */
+export const skillsStatusResource = defineResource({
+  id: "skills-status",
+  query: async (_input, context: DexContext) => ({
+    enabled: skillsEnabled(context.storage),
+    chat: (await context.plugins.get("ai-agent")) ? "available" : "missing",
+  }),
 });

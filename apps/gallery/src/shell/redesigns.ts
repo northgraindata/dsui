@@ -8,6 +8,7 @@ import * as clickhouse from "../prototype/clickhouse/views";
 import * as code from "../prototype/code/views";
 import * as dagster from "../prototype/dagster/views";
 import * as dbt from "../prototype/dbt/views";
+import * as dex from "../prototype/dex/views";
 import * as duckdb from "../prototype/duckdb/views";
 import * as health from "../prototype/health/views";
 import * as home from "../prototype/home/views";
@@ -57,6 +58,14 @@ const redesigns: Redesigned[] = [
     application: true,
     Page: statusPages.Page,
     SideNav: statusPages.SideNav,
+    currentPageFor: (path) => path,
+    redesignedPageFor: (pathname) => pathname,
+  },
+  {
+    prefix: "/plugins/dex",
+    application: true,
+    Page: dex.Page,
+    SideNav: dex.SideNav,
     currentPageFor: (path) => path,
     redesignedPageFor: (pathname) => pathname,
   },
