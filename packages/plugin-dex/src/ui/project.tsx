@@ -12,6 +12,7 @@ import { DataTable, Diagram } from "./data";
 import { Findings } from "./findings";
 import { duration, State, Steps, statusLabel, toneOf, when } from "./format";
 import { ui } from "./host-ui";
+import { CostTab, IncidentsTab, Overview } from "./insights";
 import { JsonOutput } from "./json-output";
 import { React } from "./react";
 import { RunButton } from "./run-button";
@@ -20,11 +21,14 @@ import { Schedules } from "./schedules";
 const runResponseSchema = z.object({ run: runDetailSchema.nullable() });
 const historySchema = z.array(runSummarySchema);
 const TABS = [
+  ["overview", "Overview"],
   ["runs", "Runs"],
+  ["incidents", "Incidents"],
   ["inventory", "Tables"],
   ["semantic", "Metrics"],
   ["diagram", "Diagram"],
   ["plans", "Plans"],
+  ["cost", "Cost"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 const FILTERS = [
@@ -270,7 +274,7 @@ export function Project({
   changed: () => void;
 }) {
   const { Failures, PageHeading, TabList } = ui;
-  const [tab, setTab] = React.useState<Tab>("runs");
+  const [tab, setTab] = React.useState<Tab>("overview");
   const [selected, setSelected] = React.useState<string>();
   const [requested, setRequested] = React.useState<{
     id: string;
@@ -353,6 +357,11 @@ export function Project({
           if (next) setTab(next[0]);
         }}
       />
+      {tab === "overview" && <Overview client={client} project={project} />}
+      {tab === "incidents" && (
+        <IncidentsTab client={client} projectId={projectId} />
+      )}
+      {tab === "cost" && <CostTab client={client} projectId={projectId} />}
       {tab === "runs" && (
         <div className="dx-layout">
           <div>
@@ -382,7 +391,17 @@ export function Project({
         </div>
       )}
       {(tab === "inventory" || tab === "semantic" || tab === "plans") && (
-        <DataTable key={tab} client={client} projectId={projectId} view={tab} />
+        <DataTable
+          key={tab}
+          client={client}
+          projectId={projectId}
+          view={tab}
+          open={(object) =>
+            client.navigate?.(
+              `projects/${projectId}/tables/${encodeURIComponent(object)}`,
+            )
+          }
+        />
       )}
       {tab === "diagram" && <Diagram client={client} projectId={projectId} />}
     </>

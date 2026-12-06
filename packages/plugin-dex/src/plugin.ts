@@ -23,14 +23,16 @@ import {
 } from "./jobs.js";
 import { iconUrl } from "./logo.js";
 import { readOutput } from "./outputs.js";
-import { projectPage, projectsPage } from "./pages.js";
+import { projectPage, projectsPage, tablePage } from "./pages.js";
 import { addProject, removeProject } from "./projects.js";
 import { refreshView } from "./refresh.js";
 import {
   agentSkillsResource,
   type DexContext,
   diagramResource,
+  driftResource,
   findProject,
+  incidentsResource,
   overviewResource,
   projectIdSchema,
   projectSettingsResource,
@@ -40,7 +42,9 @@ import {
   runsResource,
   schedulesResource,
   skillsStatusResource,
+  spendResource,
   statusResource,
+  tableResource,
   viewResource,
 } from "./resources.js";
 import { createRunner } from "./runner.js";
@@ -87,6 +91,10 @@ export function createDexPlugin() {
         agentSkillsResource,
         skillsStatusResource,
         projectSettingsResource,
+        tableResource,
+        driftResource,
+        incidentsResource,
+        spendResource,
       ])
         registry.resource(resource);
 
@@ -294,6 +302,11 @@ export function createDexPlugin() {
       registry.page(projectPage, {
         id: "project",
         title: "Dex project",
+        ownHeading: true,
+      });
+      registry.page(tablePage, {
+        id: "table",
+        title: "Dex table",
         ownHeading: true,
       });
       registry.navigation({

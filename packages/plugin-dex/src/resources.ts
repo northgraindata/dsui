@@ -6,6 +6,13 @@ import {
 import { z } from "zod";
 import type { DexConfig } from "./config.js";
 import type { ProjectOverview } from "./contract.js";
+import {
+  connectorOf,
+  driftAxes,
+  incidentsOf,
+  spendOf,
+  tableDetail,
+} from "./insights.js";
 import { findProject, listProjects } from "./projects.js";
 import { readResult } from "./results.js";
 import { listRuns, readRun, recentRuns } from "./runs.js";
@@ -122,16 +129,19 @@ const CHECK_REFRESH = poll("3s");
 export const overviewResource = defineResource({
   id: "overview",
   refresh: CHECK_REFRESH,
-  query: (_input, context: DexContext): ProjectOverview[] =>
-    listProjects(context.config, context.storage).map(
-      ({ id, name, removable }) => ({
-        id,
-        name,
-        removable,
-        ...recentRuns(context.storage, id),
-        schedule: readSchedule(context.storage, id),
-        nextRunAt: nextScheduledRun(context.storage, id),
-      }),
+  query: (_input, context: DexContext): Promise<ProjectOverview[]> =>
+    Promise.all(
+      listProjects(context.config, context.storage).map(
+        async ({ id, name, path, removable }) => ({
+          id,
+          name,
+          removable,
+          connector: await connectorOf(path),
+          ...recentRuns(context.storage, id),
+          schedule: readSchedule(context.storage, id),
+          nextRunAt: nextScheduledRun(context.storage, id),
+        }),
+      ),
     ),
 });
 
@@ -223,4 +233,52 @@ export const projectSettingsResource = defineResource({
     canAdd: context.config.allowedRoots.length > 0,
     roots: context.config.allowedRoots,
   }),
+});
+
+const detailInput = z.object({ projectId: projectIdSchema });
+
+/** What the last map knew about one table or view, for its page. */
+export const tableResource = defineResource({
+  id: "table",
+  input: detailInput.extend({
+    identifier: z
+      .string()
+      .describe("A table or view identifier from the `view-rows` inventory"),
+  }),
+  refresh: REFRESH,
+  query: ({ projectId, identifier }, context: DexContext) => {
+    findProject(context.config, context.storage, projectId);
+    return tableDetail(context.storage, projectId, identifier);
+  },
+});
+
+/** Drift per axis (schema, volume, grain, semantic) from the last check. */
+export const driftResource = defineResource({
+  id: "drift",
+  input: detailInput,
+  refresh: CHECK_REFRESH,
+  query: ({ projectId }, context: DexContext) => {
+    findProject(context.config, context.storage, projectId);
+    return driftAxes(context.storage, projectId);
+  },
+});
+
+/** Stretches of failing checks, each from its first failure to the next pass. */
+export const incidentsResource = defineResource({
+  id: "incidents",
+  input: detailInput,
+  refresh: CHECK_REFRESH,
+  query: ({ projectId }, context: DexContext) => {
+    findProject(context.config, context.storage, projectId);
+    return incidentsOf(context.storage, projectId);
+  },
+});
+
+/** Settled warehouse spend by command, from Dex's own ledger. */
+export const spendResource = defineResource({
+  id: "spend",
+  input: detailInput,
+  refresh: REFRESH,
+  query: ({ projectId }, context: DexContext) =>
+    spendOf(findProject(context.config, context.storage, projectId).path),
 });

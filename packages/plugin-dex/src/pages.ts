@@ -1,7 +1,7 @@
 import { defineComponent, definePage } from "@northgraindata/dsui-plugin-sdk";
 import { type DexContext, findProject } from "./resources.js";
 
-const Screen = defineComponent<{ projectId?: string }>({
+const Screen = defineComponent<{ projectId?: string; identifier?: string }>({
   id: "dex/screen",
   path: "./browser.tsx",
 });
@@ -17,5 +17,18 @@ export const projectPage = definePage<"/projects/:projectId", DexContext>({
     Screen({
       projectId: findProject(context.config, context.storage, params.projectId)
         .id,
+    }),
+});
+
+export const tablePage = definePage<
+  "/projects/:projectId/tables/:identifier",
+  DexContext
+>({
+  path: "/projects/:projectId/tables/:identifier",
+  render: ({ context, params }) =>
+    Screen({
+      projectId: findProject(context.config, context.storage, params.projectId)
+        .id,
+      identifier: params.identifier,
     }),
 });

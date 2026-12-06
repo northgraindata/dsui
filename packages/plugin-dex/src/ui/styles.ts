@@ -42,4 +42,6 @@ export const styles = `
 .dx-switch input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .dx-switch input:disabled{opacity:.6;cursor:default}
 @media (prefers-reduced-motion:reduce){.dx-switch input,.dx-switch input::after{transition:none}}
+.dx-logo{display:block;object-fit:contain}
+.dx-notes{display:grid;gap:6px;margin:0;padding-left:18px;color:var(--color-muted)}
 `;

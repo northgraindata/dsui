@@ -141,6 +141,8 @@ export const projectOverviewSchema = z.object({
   name: z.string(),
   /** Added in the UI, so it can be removed there. */
   removable: z.boolean().default(false),
+  /** The connector the project's Dex configuration names. */
+  connector: z.string().nullable().default(null),
   lastRun: runSummarySchema.nullable(),
   lastResult: z
     .object({
@@ -161,3 +163,62 @@ export type RunSummary = z.output<typeof runSummarySchema>;
 export type RunDetail = z.output<typeof runDetailSchema>;
 export type Schedule = z.output<typeof scheduleSchema>;
 export type ProjectOverview = z.output<typeof projectOverviewSchema>;
+
+export const tableDetailSchema = z.object({
+  identifier: z.string(),
+  objectType: z.string().nullable(),
+  rowCount: z.number().nullable(),
+  grain: z.array(z.string()),
+  columns: z.array(
+    z.object({
+      name: z.string(),
+      dataType: z.string().nullable(),
+      role: z.string().nullable(),
+    }),
+  ),
+  hiddenColumns: z.number(),
+  piiColumns: z.number(),
+  notes: z.array(z.string()),
+  profiledAt: z.string().nullable(),
+  runId: z.string(),
+});
+
+export const driftAxesSchema = z.object({
+  checked: z.boolean(),
+  axes: z.array(
+    z.object({
+      axis: z.enum(["schema", "volume", "grain", "semantic"]),
+      count: z.number(),
+      first: z
+        .object({
+          identifier: z.string().nullable(),
+          column: z.string().nullable(),
+          detail: z.string(),
+        })
+        .nullable(),
+    }),
+  ),
+});
+
+export const incidentSchema = z.object({
+  id: z.string(),
+  openedAt: z.string(),
+  closedAt: z.string().nullable(),
+  checks: z.number(),
+  problems: z.number(),
+  summary: z.string(),
+});
+
+export const spendSchema = z.array(
+  z.object({
+    command: z.string(),
+    settlements: z.number(),
+    billedBytes: z.number(),
+    billedSeconds: z.number(),
+  }),
+);
+
+export type TableDetail = z.output<typeof tableDetailSchema>;
+export type DriftAxes = z.output<typeof driftAxesSchema>;
+export type Incident = z.output<typeof incidentSchema>;
+export type SpendRow = z.output<(typeof spendSchema)["element"]>;

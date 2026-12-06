@@ -10,6 +10,13 @@ import { CHECK_STEPS } from "../../plugin-dex/src/check";
 import { configSchema } from "../../plugin-dex/src/config";
 import { runDetailSchema } from "../../plugin-dex/src/contract";
 import { database } from "../../plugin-dex/src/database";
+import {
+  connectorOf,
+  driftAxes,
+  incidentsOf,
+  spendOf,
+  tableDetail,
+} from "../../plugin-dex/src/insights";
 import { runSchedules } from "../../plugin-dex/src/jobs";
 import {
   listOutputs,
@@ -592,6 +599,110 @@ test("Dex adds projects only under the allowed folders, and only where Dex is se
     ).rejects.toMatchObject({ status: 409 });
     removeProject(config, storage, id);
     expect(listProjects(config, storage)).toEqual([]);
+  } finally {
+    storage.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("Dex reads tables, drift, incidents, spend and connector from what it kept", async () => {
+  const root = await mkdtemp("/private/tmp/dsui-dex-insights-");
+  const storage = createPluginStorage(root, "dex");
+  try {
+    const run = createRun(storage, "demo", "manual", CHECK_STEPS);
+    const envelope = (data: Record<string, unknown>) => ({
+      status: "ok" as const,
+      data,
+      errors: [],
+      warnings: [],
+      reason: null,
+    });
+    saveOutput(storage, run, "map", {
+      envelope: envelope({
+        objects: [
+          {
+            identifier: "demo.main.orders",
+            object_type: "table",
+            row_count: 5000,
+            grain: ["order_id"],
+            columns: [{ name: "order_id", data_type: "BIGINT", role: "grain" }],
+            elided_column_count: 3,
+            pii_column_count: 0,
+            data_quality: ["placed_at is declared VARCHAR"],
+          },
+        ],
+      }),
+      paths: [],
+    });
+    saveOutput(storage, run, "drift", {
+      envelope: envelope({
+        axes: {
+          volume: {
+            finding_count: 1,
+            findings: [
+              {
+                code: "volume_drop",
+                identifier: "demo.main.orders",
+                severity: "high",
+                detail: "Row count fell 95%",
+              },
+            ],
+          },
+          schema: { finding_count: 0, findings: [] },
+        },
+      }),
+      paths: [],
+    });
+    finishRun(storage, run, {
+      status: "issues",
+      message: "Problems found",
+      steps: CHECK_STEPS,
+      findings: [],
+      findingCount: 1,
+      problemCount: 1,
+      notChecked: [],
+    });
+
+    expect(tableDetail(storage, "demo", "demo.main.orders")).toMatchObject({
+      rowCount: 5000,
+      grain: ["order_id"],
+      hiddenColumns: 3,
+      columns: [{ name: "order_id", dataType: "BIGINT" }],
+    });
+    expect(tableDetail(storage, "demo", "demo.main.nothing")).toBeNull();
+    const drift = driftAxes(storage, "demo");
+    expect(drift.axes.find((axis) => axis.axis === "volume")).toMatchObject({
+      count: 1,
+      first: { identifier: "demo.main.orders" },
+    });
+    expect(incidentsOf(storage, "demo")).toMatchObject([
+      { id: run, closedAt: null, checks: 1, problems: 1 },
+    ]);
+
+    await mkdir(join(root, "p", ".dex"), { recursive: true });
+    await writeFile(
+      join(root, "p", ".dex", "config.yml"),
+      "connector: duckdb\n",
+    );
+    await writeFile(
+      join(root, "p", ".dex", "spend.jsonl"),
+      [
+        '{"entry":"reservation","command":"maintain check","billed_seconds":9}',
+        '{"entry":"settlement","command":"maintain check","billed_seconds":4}',
+        '{"entry":"settlement","command":"maintain check","billed_seconds":6}',
+        "not json",
+      ].join("\n"),
+    );
+    expect(await connectorOf(join(root, "p"))).toBe("duckdb");
+    expect(await spendOf(join(root, "p"))).toEqual([
+      {
+        command: "maintain check",
+        settlements: 2,
+        billedBytes: 0,
+        billedSeconds: 10,
+      },
+    ]);
+    expect(await spendOf(join(root, "missing"))).toEqual([]);
   } finally {
     storage.close();
     await rm(root, { recursive: true, force: true });

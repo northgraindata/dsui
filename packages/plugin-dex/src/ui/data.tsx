@@ -75,10 +75,13 @@ export function DataTable({
   client,
   projectId,
   view,
+  open,
 }: {
   client: Client;
   projectId: string;
   view: keyof typeof TABLES;
+  /** Opens the detail page of a row's object; only tables have one. */
+  open?: (object: string) => void;
 }) {
   const { Panel, RecordRows, SearchField, Toolbar } = ui;
   const [search, setSearch] = React.useState("");
@@ -115,6 +118,13 @@ export function DataTable({
           <RecordRows
             items={matches.slice(0, MAX_ROWS)}
             keyOf={(row) => JSON.stringify(row)}
+            onOpen={
+              open && view === "inventory"
+                ? (row) => {
+                    if (typeof row.object === "string") open(row.object);
+                  }
+                : undefined
+            }
             minWidth={560}
             columns={columns.map(([id, label]) => ({
               id,
