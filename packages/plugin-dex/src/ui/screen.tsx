@@ -6,7 +6,7 @@ import { AddProject } from "./add-project";
 import { type Client, useResource } from "./client";
 import { duration, State, when } from "./format";
 import { ui } from "./host-ui";
-import { ConnectorMark, TablePage } from "./insights";
+import { ConnectorMark, MetricPage, TablePage } from "./insights";
 import { Project } from "./project";
 // biome-ignore lint/correctness/noUnusedImports: the classic JSX runtime reads React from scope
 import { React } from "./react";
@@ -18,6 +18,7 @@ const nodeSchema = z.object({
   props: z.object({
     projectId: z.string().optional(),
     identifier: z.string().optional(),
+    metric: z.string().optional(),
   }),
 });
 const overviewSchema = z.array(projectOverviewSchema);
@@ -30,7 +31,7 @@ export function DexScreen({
   client: Client;
 }) {
   const { PageHeading, Calm, Button } = ui;
-  const { projectId, identifier } = nodeSchema.parse(node.props).props;
+  const { projectId, identifier, metric } = nodeSchema.parse(node.props).props;
   const overview = useResource(client, "overview", undefined, overviewSchema);
   const project = overview.data?.find((item) => item.id === projectId);
 
@@ -40,6 +41,15 @@ export function DexScreen({
         <p role="status" className="dx-empty">
           Loading projects…
         </p>
+      );
+    if (project && metric)
+      return (
+        <MetricPage
+          client={client}
+          projectId={project.id}
+          name={metric}
+          project={project}
+        />
       );
     if (project && identifier)
       return (

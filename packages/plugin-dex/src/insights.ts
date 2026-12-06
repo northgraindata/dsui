@@ -3,8 +3,11 @@ import { join, sep } from "node:path";
 import type { PluginStorage } from "@northgraindata/dsui-plugin-sdk";
 import { z } from "zod";
 import type {
+  Coverage,
+  DexIncident,
   DriftAxes,
   Incident,
+  MetricDetail,
   OutputCommand,
   SpendRow,
   TableDetail,
@@ -251,4 +254,181 @@ export async function connectorOf(projectPath: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+const ratio = z
+  .object({ numerator: z.number(), denominator: z.number() })
+  .catch({ numerator: 0, denominator: 0 });
+const coverageData = z.object({
+  summary: z.object({
+    models: z.object({ with_own_tests: ratio, columns_asserted: ratio }),
+    sources: z.object({ with_own_tests: ratio }),
+    tests: z.object({
+      by_last_run: z.record(z.number()).default({}),
+    }),
+  }),
+  last_run: z.object({ generated_at: z.string().nullish() }).nullish(),
+  models: z.array(z.unknown()).default([]),
+  sources: z.array(z.unknown()).default([]),
+});
+const coverageItem = z.object({
+  name: z.string(),
+  resource_type: z.string(),
+  tested: z.boolean(),
+  tests: z.array(z.object({ last_run: z.string() })).default([]),
+  columns: z
+    .object({ unasserted: z.array(z.string()).default([]) })
+    .default({}),
+});
+
+/** How much of the project its dbt tests cover, from `maintain coverage`. */
+export function coverageOf(
+  storage: PluginStorage,
+  projectId: string,
+): Coverage | null {
+  const found = latestData(storage, projectId, "coverage");
+  const parsed = coverageData.safeParse(found?.data);
+  if (!parsed.success) return null;
+  const { summary } = parsed.data;
+  const by = summary.tests.by_last_run;
+  const pass = by.pass ?? 0;
+  const fail = by.fail ?? 0;
+  const items = [...parsed.data.models, ...parsed.data.sources].flatMap(
+    (raw) => {
+      const item = coverageItem.safeParse(raw);
+      return item.success
+        ? [
+            {
+              name: item.data.name,
+              kind: item.data.resource_type,
+              tested: item.data.tested,
+              tests: item.data.tests.length,
+              failing: item.data.tests.filter(
+                (test) => test.last_run === "fail",
+              ).length,
+              unassertedColumns: item.data.columns.unasserted,
+            },
+          ]
+        : [];
+    },
+  );
+  return {
+    lastRun: parsed.data.last_run?.generated_at ?? null,
+    models: summary.models.with_own_tests,
+    columns: summary.models.columns_asserted,
+    sources: summary.sources.with_own_tests,
+    tests: {
+      pass,
+      fail,
+      other:
+        Object.values(by).reduce((sum, count) => sum + count, 0) - pass - fail,
+    },
+    items,
+  };
+}
+
+const metricsData = z.object({
+  metrics: z
+    .array(
+      z.object({
+        name: z.string(),
+        type: z.string(),
+        label: z.string().nullish(),
+        description: z.string().nullish(),
+        composition: z.record(z.unknown()).nullish(),
+        dimensions: z.array(z.string()).default([]),
+        semantic_models: z.array(z.string()).default([]),
+        input_measures: z.array(z.string()).default([]),
+        queryable_granularities: z.array(z.string()).default([]),
+      }),
+    )
+    .default([]),
+  measures: z
+    .array(
+      z.object({
+        name: z.string(),
+        agg: z.string().nullish(),
+        expr: z.string().nullish(),
+      }),
+    )
+    .default([]),
+});
+
+/** One metric from the last `explore semantic list`, with its inputs. */
+export function metricDetail(
+  storage: PluginStorage,
+  projectId: string,
+  name: string,
+): MetricDetail | null {
+  const parsed = metricsData.safeParse(
+    latestData(storage, projectId, "semantic")?.data,
+  );
+  const metric = parsed.success
+    ? parsed.data.metrics.find((item) => item.name === name)
+    : undefined;
+  if (!parsed.success || !metric) return null;
+  return {
+    name: metric.name,
+    type: metric.type,
+    label: metric.label ?? "",
+    description: metric.description ?? "",
+    composition: Object.entries(metric.composition ?? {}).map(
+      ([role, value]) => ({ role, value: String(value) }),
+    ),
+    dimensions: metric.dimensions,
+    granularities: metric.queryable_granularities,
+    semanticModels: metric.semantic_models,
+    measures: parsed.data.measures
+      .filter((measure) => metric.input_measures.includes(measure.name))
+      .map((measure) => ({
+        name: measure.name,
+        agg: measure.agg ?? "",
+        expr: measure.expr ?? "",
+      })),
+  };
+}
+
+const observed = z
+  .union([
+    z.string(),
+    z.object({ at: z.string().nullish() }).transform((value) => value.at),
+  ])
+  .nullish();
+const dexIncidentsData = z.object({
+  incidents: z
+    .array(
+      z.object({
+        subject: z.object({ kind: z.string(), key: z.string() }),
+        severity: z.string().nullish(),
+        state: z.string(),
+        first_observed: observed,
+        last_observed: observed,
+        tests: z.array(z.string()).default([]),
+        opening_source: z.string().nullish(),
+      }),
+    )
+    .default([]),
+});
+
+/** Incidents Dex found itself in dbt results and Elementary, newest first. */
+export function dexIncidentsOf(
+  storage: PluginStorage,
+  projectId: string,
+): DexIncident[] {
+  const parsed = dexIncidentsData.safeParse(
+    latestData(storage, projectId, "incidents")?.data,
+  );
+  if (!parsed.success) return [];
+  return parsed.data.incidents.map((incident) => ({
+    subject: incident.subject.key,
+    severity: incident.severity ?? "",
+    state: incident.state,
+    firstObserved:
+      incident.first_observed && incident.first_observed !== "unknown"
+        ? incident.first_observed
+        : null,
+    lastObserved: incident.last_observed ?? null,
+    tests: incident.tests,
+    source: incident.opening_source ?? "",
+  }));
 }

@@ -42,6 +42,17 @@ const TABLES = {
     ["created", "Created"],
     ["state", "State"],
   ],
+  coverage: [
+    ["model", "Model"],
+    ["tested", "Tested"],
+    ["tests", "Tests"],
+    ["failing", "Failing"],
+  ],
+  incidents: [
+    ["subject", "Subject"],
+    ["severity", "Severity"],
+    ["state", "State"],
+  ],
 } as const;
 
 function Freshness({
@@ -119,9 +130,10 @@ export function DataTable({
             items={matches.slice(0, MAX_ROWS)}
             keyOf={(row) => JSON.stringify(row)}
             onOpen={
-              open && view === "inventory"
+              open && (view === "inventory" || view === "semantic")
                 ? (row) => {
-                    if (typeof row.object === "string") open(row.object);
+                    const key = view === "inventory" ? row.object : row.metric;
+                    if (typeof key === "string") open(key);
                   }
                 : undefined
             }

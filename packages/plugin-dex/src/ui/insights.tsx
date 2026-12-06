@@ -1,7 +1,10 @@
 import { z } from "zod";
 import {
+  coverageSchema,
+  dexIncidentSchema,
   driftAxesSchema,
   incidentSchema,
+  metricDetailSchema,
   type ProjectOverview,
   runDetailSchema,
   spendSchema,
@@ -137,6 +140,67 @@ export function Overview({
   );
 }
 
+function DexFound({
+  client,
+  projectId,
+}: {
+  client: Client;
+  projectId: string;
+}) {
+  const { Panel, RecordRows } = ui;
+  const { data } = useResource(
+    client,
+    "dex-incidents",
+    { projectId },
+    z.array(dexIncidentSchema),
+  );
+  if (!data?.length) return null;
+  return (
+    <Panel title="Found by Dex in dbt results and Elementary" flush>
+      <RecordRows
+        items={data}
+        keyOf={(item) => item.subject}
+        minWidth={560}
+        columns={[
+          {
+            id: "subject",
+            header: "Subject",
+            width: "minmax(220px, 1fr)",
+            cell: (item) => (
+              <>
+                {item.tests[0] ?? item.subject}
+                <span className="dx-sub">
+                  {item.tests.length}{" "}
+                  {item.tests.length === 1 ? "test" : "tests"}
+                  {item.source ? ` · ${item.source}` : ""}
+                </span>
+              </>
+            ),
+          },
+          {
+            id: "severity",
+            header: "Severity",
+            width: "110px",
+            cell: (item) => item.severity || "-",
+          },
+          {
+            id: "state",
+            header: "State",
+            width: "130px",
+            cell: (item) => item.state.replaceAll("_", " "),
+          },
+          {
+            id: "seen",
+            header: "Last seen",
+            width: "170px",
+            cell: (item) => when(item.lastObserved),
+          },
+        ]}
+      />
+    </Panel>
+  );
+}
+
 export function IncidentsTab({
   client,
   projectId,
@@ -160,60 +224,67 @@ export function IncidentsTab({
   if (!data) return <p role="status">Loading incidents…</p>;
   if (data.length === 0)
     return (
-      <Calm
-        title="No incidents"
-        text="One opens with the first failing check and closes with the first check that passes again."
-      />
+      <>
+        <Calm
+          title="No incidents"
+          text="One opens with the first failing check and closes with the first check that passes again."
+        />
+        <DexFound client={client} projectId={projectId} />
+      </>
     );
   return (
-    <Panel title="Incidents" flush>
-      <RecordRows
-        items={data}
-        keyOf={(item) => item.id}
-        minWidth={560}
-        columns={[
-          {
-            id: "what",
-            header: "Incident",
-            width: "minmax(220px, 1fr)",
-            cell: (item) => (
-              <>
-                {item.summary || "Failing checks"}
-                <span className="dx-sub">
-                  {item.checks} failing {item.checks === 1 ? "check" : "checks"}
-                  {item.problems ? ` · up to ${item.problems} problems` : ""}
+    <>
+      <Panel title="Incidents" flush>
+        <RecordRows
+          items={data}
+          keyOf={(item) => item.id}
+          minWidth={560}
+          columns={[
+            {
+              id: "what",
+              header: "Incident",
+              width: "minmax(220px, 1fr)",
+              cell: (item) => (
+                <>
+                  {item.summary || "Failing checks"}
+                  <span className="dx-sub">
+                    {item.checks} failing{" "}
+                    {item.checks === 1 ? "check" : "checks"}
+                    {item.problems ? ` · up to ${item.problems} problems` : ""}
+                  </span>
+                </>
+              ),
+            },
+            {
+              id: "state",
+              header: "State",
+              width: "110px",
+              cell: (item) => (
+                <span
+                  className="dx-state"
+                  data-tone={item.closedAt ? "healthy" : "unavailable"}
+                >
+                  {item.closedAt ? "Closed" : "Open"}
                 </span>
-              </>
-            ),
-          },
-          {
-            id: "state",
-            header: "State",
-            width: "110px",
-            cell: (item) => (
-              <span
-                className="dx-state"
-                data-tone={item.closedAt ? "healthy" : "unavailable"}
-              >
-                {item.closedAt ? "Closed" : "Open"}
-              </span>
-            ),
-          },
-          {
-            id: "opened",
-            header: "Opened",
-            width: "170px",
-            cell: (item) => when(item.openedAt),
-          },
-          {
-            id: "closed",
-            header: "Closed",
-            width: "170px",
-            cell: (item) => when(item.closedAt),
-          },
-        ]}
-      />
-    </Panel>
+              ),
+            },
+            {
+              id: "opened",
+              header: "Opened",
+              width: "170px",
+              cell: (item) => when(item.openedAt),
+            },
+            {
+              id: "closed",
+              header: "Closed",
+              width: "170px",
+              cell: (item) => when(item.closedAt),
+            },
+          ]}
+        />
+      </Panel>
+      <DexFound client={client} projectId={projectId} />
+    </>
   );
 }
 
@@ -406,6 +477,224 @@ export function TablePage({
               </ul>
             </Panel>
           )}
+        </>
+      )}
+    </>
+  );
+}
+
+export function CoverageTab({
+  client,
+  projectId,
+}: {
+  client: Client;
+  projectId: string;
+}) {
+  const { Calm, Panel, RecordRows, Stats } = ui;
+  const { data, error } = useResource(
+    client,
+    "coverage",
+    { projectId },
+    coverageSchema.nullable(),
+  );
+  if (error)
+    return (
+      <p role="alert" className="dx-error">
+        {error}
+      </p>
+    );
+  if (data === undefined) return <p role="status">Loading coverage…</p>;
+  if (data === null)
+    return (
+      <Calm
+        title="No coverage yet"
+        text="Run a check that includes coverage. It reads the dbt tests and their last results, without touching the warehouse."
+      />
+    );
+  const share = (part: { numerator: number; denominator: number }) =>
+    `${part.numerator} of ${part.denominator}`;
+  return (
+    <>
+      <Stats
+        items={[
+          { label: "Models with tests", value: share(data.models) },
+          { label: "Columns asserted", value: share(data.columns) },
+          { label: "Sources with tests", value: share(data.sources) },
+          {
+            label: "Last test results",
+            value: `${data.tests.pass} passed`,
+            note: data.tests.fail ? `${data.tests.fail} failed` : "none failed",
+          },
+        ]}
+      />
+      <Panel title="Models and sources" flush>
+        <RecordRows
+          items={data.items}
+          keyOf={(item) => `${item.kind}:${item.name}`}
+          minWidth={560}
+          columns={[
+            {
+              id: "name",
+              header: "Name",
+              width: "minmax(200px, 1fr)",
+              cell: (item) => (
+                <>
+                  {item.name}
+                  {item.unassertedColumns.length > 0 && (
+                    <span className="dx-sub">
+                      Not asserted: {item.unassertedColumns.join(", ")}
+                    </span>
+                  )}
+                </>
+              ),
+            },
+            {
+              id: "kind",
+              header: "Kind",
+              width: "100px",
+              cell: (item) => item.kind,
+            },
+            {
+              id: "tests",
+              header: "Tests",
+              width: "90px",
+              cell: (item) => (item.tested ? item.tests : "None"),
+            },
+            {
+              id: "failing",
+              header: "Failing",
+              width: "90px",
+              cell: (item) => item.failing || "-",
+            },
+          ]}
+        />
+      </Panel>
+    </>
+  );
+}
+
+export function MetricPage({
+  client,
+  projectId,
+  name,
+  project,
+}: {
+  client: Client;
+  projectId: string;
+  name: string;
+  project: ProjectOverview | undefined;
+}) {
+  const { Calm, PageHeading, Panel, RecordRows, Stats } = ui;
+  const detail = useResource(
+    client,
+    "metric",
+    { projectId, name },
+    metricDetailSchema.nullable(),
+  );
+  const metric = detail.data;
+  return (
+    <>
+      <PageHeading
+        art={iconUrl}
+        title={metric?.label || name}
+        crumbs={[
+          { label: "Dex", onOpen: () => client.navigate?.("projects") },
+          {
+            label: project?.name ?? projectId,
+            onOpen: () => client.navigate?.(`projects/${projectId}`),
+          },
+        ]}
+        subtitle={
+          metric
+            ? `${metric.type} metric${metric.description ? ` · ${metric.description}` : ""}`
+            : undefined
+        }
+      />
+      {detail.error && (
+        <p role="alert" className="dx-error">
+          {detail.error}
+        </p>
+      )}
+      {detail.data === null && (
+        <Calm
+          title="No record of this metric"
+          text="The last metrics refresh did not include it."
+          action={{
+            label: "Back to project",
+            onClick: () => client.navigate?.(`projects/${projectId}`),
+          }}
+        />
+      )}
+      {metric && (
+        <>
+          <Stats
+            items={[
+              { label: "Type", value: metric.type },
+              {
+                label: "Semantic models",
+                value: metric.semanticModels.join(", ") || "-",
+              },
+              {
+                label: "Time grains",
+                value: metric.granularities.join(", ") || "-",
+              },
+            ]}
+          />
+          {metric.composition.length > 0 && (
+            <Panel title="Built from" flush>
+              <RecordRows
+                items={metric.composition}
+                keyOf={(item) => item.role}
+                minWidth={360}
+                columns={[
+                  {
+                    id: "role",
+                    header: "Part",
+                    width: "160px",
+                    cell: (item) => item.role,
+                  },
+                  {
+                    id: "value",
+                    header: "Value",
+                    width: "minmax(160px, 1fr)",
+                    cell: (item) => item.value,
+                  },
+                ]}
+              />
+            </Panel>
+          )}
+          {metric.measures.length > 0 && (
+            <Panel title="Measures" flush>
+              <RecordRows
+                items={metric.measures}
+                keyOf={(item) => item.name}
+                minWidth={420}
+                columns={[
+                  {
+                    id: "name",
+                    header: "Measure",
+                    width: "minmax(140px, 1fr)",
+                    cell: (item) => item.name,
+                  },
+                  {
+                    id: "agg",
+                    header: "Aggregation",
+                    width: "140px",
+                    cell: (item) => item.agg || "-",
+                  },
+                  {
+                    id: "expr",
+                    header: "Expression",
+                    width: "minmax(140px, 1fr)",
+                    cell: (item) => item.expr || "-",
+                  },
+                ]}
+              />
+            </Panel>
+          )}
+          <Panel title="Dimensions">
+            <p>{metric.dimensions.join(", ") || "None"}</p>
+          </Panel>
         </>
       )}
     </>

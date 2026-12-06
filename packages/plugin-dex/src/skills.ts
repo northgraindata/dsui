@@ -17,7 +17,7 @@ export const dexSkills = [
 1. Query the \`projects\` resource of the \`dex\` plugin and pick the project the user means.
 2. Query \`overview\` to see each project's latest result and whether a check is running.
 3. Query \`view\` with \`view\` set to \`inventory\` (tables), \`semantic\` (metrics) or \`diagram\` (Mermaid ER diagram) for the details.
-4. For one table, query \`table\` with \`projectId\` and \`identifier\` to read its columns, grain and data quality notes. Query \`drift\` for what changed since the last snapshot, \`incidents\` for open and closed incidents and \`spend\` for warehouse cost.
+4. For one table, query \`table\` with \`projectId\` and \`identifier\` to read its columns, grain and data quality notes. Query \`drift\` for what changed since the last snapshot, \`incidents\` for open and closed incidents \`spend\` for warehouse cost, \`coverage\` for how much of the project its dbt tests cover, \`metric\` for one metric's inputs and \`dex-incidents\` for incidents Dex found in dbt results.
 5. If the result is old or missing, run the \`refresh\` action for that view and query \`view\` again. State when the data is from.
 
 Dex reads the warehouse and never writes to it. Say when a view has no data yet instead of guessing.`,

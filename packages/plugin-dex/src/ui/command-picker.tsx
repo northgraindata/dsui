@@ -15,6 +15,8 @@ const labels: Record<OutputCommand, string> = {
   diagram: "Refresh diagram",
   semantic: "Refresh metrics",
   plans: "Refresh plans",
+  coverage: "Refresh coverage",
+  incidents: "Refresh incidents",
 };
 
 export function commandSummary(commands?: readonly OutputCommand[]) {

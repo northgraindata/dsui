@@ -12,6 +12,8 @@ export const VIEW_KINDS = [
   "diagram",
   "semantic",
   "plans",
+  "coverage",
+  "incidents",
 ] as const;
 export const viewKindSchema = z.enum(VIEW_KINDS);
 export type ViewKind = z.output<typeof viewKindSchema>;
@@ -25,6 +27,8 @@ export const VIEW_COMMANDS: Record<ViewKind, readonly string[]> = {
   diagram: ["explore", "diagram"],
   semantic: ["explore", "semantic", "list"],
   plans: ["transform", "plans"],
+  coverage: ["maintain", "coverage"],
+  incidents: ["maintain", "incidents"],
 };
 
 const inventorySchema = z.object({
@@ -58,6 +62,26 @@ const plansSchema = z.object({
       paths: z.array(z.string()),
       created_at: z.string(),
       pending: z.boolean(),
+    }),
+  ),
+});
+
+const coverageRowsSchema = z.object({
+  models: z.array(
+    z.object({
+      name: z.string(),
+      tested: z.boolean(),
+      tests: z.array(z.object({ last_run: z.string() })).default([]),
+    }),
+  ),
+});
+
+const incidentRowsSchema = z.object({
+  incidents: z.array(
+    z.object({
+      subject: z.object({ key: z.string() }),
+      severity: z.string().nullish(),
+      state: z.string(),
     }),
   ),
 });
@@ -113,6 +137,24 @@ export function parseView(kind: ViewKind, data: unknown): ViewContent {
           files: plan.paths.join(", "),
           created: plan.created_at,
           state: plan.pending ? "pending" : "applied",
+        })),
+      );
+    case "coverage":
+      return rows(coverageRowsSchema, data, ({ models }) =>
+        models.map((model) => ({
+          model: model.name,
+          tested: model.tested ? "yes" : "no",
+          tests: model.tests.length,
+          failing: model.tests.filter((test) => test.last_run === "fail")
+            .length,
+        })),
+      );
+    case "incidents":
+      return rows(incidentRowsSchema, data, ({ incidents }) =>
+        incidents.map((incident) => ({
+          subject: incident.subject.key,
+          severity: incident.severity ?? "",
+          state: incident.state,
         })),
       );
     case "diagram": {

@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import {
   definePlugin,
@@ -12,8 +19,11 @@ import { runDetailSchema } from "../../plugin-dex/src/contract";
 import { database } from "../../plugin-dex/src/database";
 import {
   connectorOf,
+  coverageOf,
+  dexIncidentsOf,
   driftAxes,
   incidentsOf,
+  metricDetail,
   spendOf,
   tableDetail,
 } from "../../plugin-dex/src/insights";
@@ -391,7 +401,7 @@ esac
       capturesOutput: true,
       problemCount: 1,
     });
-    expect(run?.outputs).toHaveLength(7);
+    expect(run?.outputs).toHaveLength(9);
     expect(await (await post("resources/overview", {})).json()).toMatchObject({
       data: [
         {
@@ -703,6 +713,56 @@ test("Dex reads tables, drift, incidents, spend and connector from what it kept"
       },
     ]);
     expect(await spendOf(join(root, "missing"))).toEqual([]);
+  } finally {
+    storage.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("Dex reads coverage, metrics and its own incidents from real Dex output", async () => {
+  const root = await mkdtemp("/private/tmp/dsui-dex-real-");
+  const storage = createPluginStorage(root, "dex");
+  try {
+    const run = createRun(storage, "demo", "manual", CHECK_STEPS);
+    for (const [command, file] of [
+      ["coverage", "coverage"],
+      ["semantic", "semantic"],
+      ["incidents", "incidents"],
+    ] as const) {
+      const text = await readFile(
+        join(import.meta.dir, "fixtures", "dex", `${file}.json`),
+        "utf8",
+      );
+      saveOutput(storage, run, command, {
+        envelope: JSON.parse(text),
+        paths: [],
+      });
+    }
+    const coverage = coverageOf(storage, "demo");
+    expect(coverage?.models).toEqual({ numerator: 3, denominator: 4 });
+    expect(coverage?.tests).toEqual({ pass: 5, fail: 2, other: 0 });
+    expect(
+      coverage?.items.find((i) => i.name === "stg_order_items"),
+    ).toMatchObject({
+      tested: true,
+      tests: 2,
+      failing: 1,
+    });
+    const metric = metricDetail(storage, "demo", "average_order_value");
+    expect(metric?.type).toBe("ratio");
+    expect(metric?.composition).toEqual([
+      { role: "numerator", value: "revenue" },
+      { role: "denominator", value: "orders" },
+    ]);
+    expect(metricDetail(storage, "demo", "nope")).toBeNull();
+    const incidents = dexIncidentsOf(storage, "demo");
+    expect(incidents).toHaveLength(2);
+    expect(incidents[0]).toMatchObject({
+      state: "open",
+      severity: "ERROR",
+      firstObserved: null,
+    });
+    expect(coverageOf(storage, "other")).toBeNull();
   } finally {
     storage.close();
     await rm(root, { recursive: true, force: true });

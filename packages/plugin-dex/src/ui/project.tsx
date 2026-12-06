@@ -12,7 +12,7 @@ import { DataTable, Diagram } from "./data";
 import { Findings } from "./findings";
 import { duration, State, Steps, statusLabel, toneOf, when } from "./format";
 import { ui } from "./host-ui";
-import { CostTab, IncidentsTab, Overview } from "./insights";
+import { CostTab, CoverageTab, IncidentsTab, Overview } from "./insights";
 import { JsonOutput } from "./json-output";
 import { React } from "./react";
 import { RunButton } from "./run-button";
@@ -26,6 +26,7 @@ const TABS = [
   ["incidents", "Incidents"],
   ["inventory", "Tables"],
   ["semantic", "Metrics"],
+  ["coverage", "Coverage"],
   ["diagram", "Diagram"],
   ["plans", "Plans"],
   ["cost", "Cost"],
@@ -361,6 +362,9 @@ export function Project({
       {tab === "incidents" && (
         <IncidentsTab client={client} projectId={projectId} />
       )}
+      {tab === "coverage" && (
+        <CoverageTab client={client} projectId={projectId} />
+      )}
       {tab === "cost" && <CostTab client={client} projectId={projectId} />}
       {tab === "runs" && (
         <div className="dx-layout">
@@ -398,7 +402,7 @@ export function Project({
           view={tab}
           open={(object) =>
             client.navigate?.(
-              `projects/${projectId}/tables/${encodeURIComponent(object)}`,
+              `projects/${projectId}/${tab === "semantic" ? "metrics" : "tables"}/${encodeURIComponent(object)}`,
             )
           }
         />

@@ -8,8 +8,11 @@ import type { DexConfig } from "./config.js";
 import type { ProjectOverview } from "./contract.js";
 import {
   connectorOf,
+  coverageOf,
+  dexIncidentsOf,
   driftAxes,
   incidentsOf,
+  metricDetail,
   spendOf,
   tableDetail,
 } from "./insights.js";
@@ -281,4 +284,41 @@ export const spendResource = defineResource({
   refresh: REFRESH,
   query: ({ projectId }, context: DexContext) =>
     spendOf(findProject(context.config, context.storage, projectId).path),
+});
+
+/** Test coverage of the project's models, from the last `maintain coverage`. */
+export const coverageResource = defineResource({
+  id: "coverage",
+  input: detailInput,
+  refresh: REFRESH,
+  query: ({ projectId }, context: DexContext) => {
+    findProject(context.config, context.storage, projectId);
+    return coverageOf(context.storage, projectId);
+  },
+});
+
+/** One metric with its inputs, for its page. */
+export const metricResource = defineResource({
+  id: "metric",
+  input: detailInput.extend({
+    name: z
+      .string()
+      .describe("A metric name from the `view-rows` semantic list"),
+  }),
+  refresh: REFRESH,
+  query: ({ projectId, name }, context: DexContext) => {
+    findProject(context.config, context.storage, projectId);
+    return metricDetail(context.storage, projectId, name);
+  },
+});
+
+/** Incidents Dex found in dbt results and Elementary. */
+export const dexIncidentsResource = defineResource({
+  id: "dex-incidents",
+  input: detailInput,
+  refresh: REFRESH,
+  query: ({ projectId }, context: DexContext) => {
+    findProject(context.config, context.storage, projectId);
+    return dexIncidentsOf(context.storage, projectId);
+  },
 });

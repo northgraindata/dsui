@@ -11,6 +11,8 @@ export const outputCommands = {
   diagram: "dex explore diagram",
   semantic: "dex explore semantic list",
   plans: "dex transform plans",
+  coverage: "dex maintain coverage",
+  incidents: "dex maintain incidents",
 } as const;
 
 export const outputCommandSchema = z.enum([
@@ -21,6 +23,8 @@ export const outputCommandSchema = z.enum([
   "diagram",
   "semantic",
   "plans",
+  "coverage",
+  "incidents",
 ]);
 export const runCommandsSchema = z
   .array(outputCommandSchema)
@@ -222,3 +226,58 @@ export type TableDetail = z.output<typeof tableDetailSchema>;
 export type DriftAxes = z.output<typeof driftAxesSchema>;
 export type Incident = z.output<typeof incidentSchema>;
 export type SpendRow = z.output<(typeof spendSchema)["element"]>;
+
+const ratioSchema = z.object({
+  numerator: z.number(),
+  denominator: z.number(),
+});
+
+export const coverageSchema = z.object({
+  lastRun: z.string().nullable(),
+  models: ratioSchema,
+  columns: ratioSchema,
+  sources: ratioSchema,
+  tests: z.object({
+    pass: z.number(),
+    fail: z.number(),
+    other: z.number(),
+  }),
+  items: z.array(
+    z.object({
+      name: z.string(),
+      kind: z.string(),
+      tested: z.boolean(),
+      tests: z.number(),
+      failing: z.number(),
+      unassertedColumns: z.array(z.string()),
+    }),
+  ),
+});
+
+export const metricDetailSchema = z.object({
+  name: z.string(),
+  type: z.string(),
+  label: z.string(),
+  description: z.string(),
+  composition: z.array(z.object({ role: z.string(), value: z.string() })),
+  dimensions: z.array(z.string()),
+  granularities: z.array(z.string()),
+  semanticModels: z.array(z.string()),
+  measures: z.array(
+    z.object({ name: z.string(), agg: z.string(), expr: z.string() }),
+  ),
+});
+
+export const dexIncidentSchema = z.object({
+  subject: z.string(),
+  severity: z.string(),
+  state: z.string(),
+  firstObserved: z.string().nullable(),
+  lastObserved: z.string().nullable(),
+  tests: z.array(z.string()),
+  source: z.string(),
+});
+
+export type Coverage = z.output<typeof coverageSchema>;
+export type MetricDetail = z.output<typeof metricDetailSchema>;
+export type DexIncident = z.output<typeof dexIncidentSchema>;
