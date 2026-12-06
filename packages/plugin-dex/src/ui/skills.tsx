@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bannerArt } from "./banner-art";
+import { dexMark, dsuiMark } from "./banner-art";
 import type { Client } from "./client";
 import { useResource } from "./client";
 import { ui } from "./host-ui";
@@ -49,7 +49,6 @@ export function SkillsBanner({
       className="dx-banner"
       data-side={side}
       aria-label="Dex skills for the AI chat"
-      style={{ "--dx-art": `url(${bannerArt})` } as React.CSSProperties}
     >
       <div>
         <h2>Dex skills in the AI chat</h2>
@@ -59,7 +58,11 @@ export function SkillsBanner({
             : "With these on, the AI chat can run checks, read drift and explain proposed changes for your Dex projects. It never applies a change."}
         </p>
       </div>
-      <div className="dx-banner-art" aria-hidden="true" />
+      <div className="dx-banner-art" aria-hidden="true">
+        <img src={dexMark} alt="" />
+        <span>×</span>
+        <img src={dsuiMark} alt="" />
+      </div>
       {data.chat === "missing" ? (
         <Button
           variant="secondary"
