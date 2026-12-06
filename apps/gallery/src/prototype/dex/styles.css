@@ -92,11 +92,23 @@
   width: 340px;
   margin: -22px 0;
   background: var(--dxp-art) center / cover no-repeat;
-  mask-image: linear-gradient(90deg, transparent 0%, #000 32%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 32%,
+    #000 86%,
+    transparent 100%
+  );
 }
 .dxp-banner[data-side="left"] .dxp-banner-art {
   order: -1;
-  mask-image: linear-gradient(270deg, transparent 0%, #000 32%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(
+    270deg,
+    transparent 0%,
+    #000 32%,
+    #000 86%,
+    transparent 100%
+  );
 }
 .dxp-banner > div {
   flex: 1 1 320px;

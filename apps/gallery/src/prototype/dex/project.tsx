@@ -314,18 +314,7 @@ function Coverage({ project }: { project: Project }) {
       />
     );
   return (
-    <Panel
-      title={`Models without tests (${project.untested.length})`}
-      aside={
-        <Act
-          icon="edit"
-          label="Plan tests"
-          title="Plan tests for these models?"
-          description="Dex writes a transform plan with starter tests. Nothing is applied until you approve it."
-        />
-      }
-      flush
-    >
+    <Panel title={`Models without tests (${project.untested.length})`} flush>
       <RecordTable
         items={project.untested}
         keyOf={(item) => item.model}
