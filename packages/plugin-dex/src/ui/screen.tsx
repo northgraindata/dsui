@@ -185,7 +185,7 @@ function ProjectList({
           },
           {
             id: "run",
-            width: "auto",
+            width: "230px",
             cell: (item) => (
               <RunButton
                 client={client}
