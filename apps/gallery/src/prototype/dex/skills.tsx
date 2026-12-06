@@ -14,12 +14,20 @@ function stored() {
   }
 }
 
-export function SkillsBanner({ chat }: { chat: Chat }) {
+export function SkillsBanner({
+  chat,
+  side = "right",
+}: {
+  chat: Chat;
+  /** Which edge the picture sits on. */
+  side?: "left" | "right";
+}) {
   const [on, setOn] = useState(chat === "enabled" || stored());
   const missing = chat === "missing";
   return (
     <section
       className="dxp-banner"
+      data-side={side}
       aria-label="Dex skills for the AI chat"
       style={{ "--dxp-art": `url(${banner})` } as CSSProperties}
     >
@@ -31,6 +39,7 @@ export function SkillsBanner({ chat }: { chat: Chat }) {
             : "With these on, the AI chat can run checks, read drift and propose fixes for your Dex projects. Changes still wait for your approval."}
         </p>
       </div>
+      <div className="dxp-banner-art" aria-hidden="true" />
       {missing ? (
         <Button variant="secondary" asChild>
           <a href={SKILLS_DOCS} target="_blank" rel="noreferrer">

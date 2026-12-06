@@ -62,7 +62,7 @@
   gap: 16px;
   align-items: center;
   justify-content: space-between;
-  min-height: 140px;
+  min-height: 150px;
   padding: 22px 24px;
   overflow: hidden;
   border: 1px solid var(--color-border);
@@ -76,23 +76,27 @@
   );
   isolation: isolate;
 }
-/* The picture sits in the dark part and fades into it at both sides. */
-.dxp-banner::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 150px;
-  bottom: 0;
-  z-index: -1;
-  aspect-ratio: 754 / 420;
-  background: var(--dxp-art) center / cover no-repeat;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 30%,
-    #000 72%,
-    transparent
+/* The picture is a part of the row, so none of it is hidden by the text. */
+.dxp-banner[data-side="left"] {
+  background: linear-gradient(
+    270deg,
+    var(--color-surface-raised) 0%,
+    var(--color-surface-raised) 35%,
+    #04103a 78%,
+    #020b2b 100%
   );
+}
+.dxp-banner-art {
+  align-self: stretch;
+  flex: none;
+  width: 340px;
+  margin: -22px 0;
+  background: var(--dxp-art) center / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 32%, #000 86%, transparent 100%);
+}
+.dxp-banner[data-side="left"] .dxp-banner-art {
+  order: -1;
+  mask-image: linear-gradient(270deg, transparent 0%, #000 32%, #000 86%, transparent 100%);
 }
 .dxp-banner > div {
   flex: 1 1 320px;

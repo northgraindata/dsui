@@ -11,7 +11,14 @@ const statusSchema = z.object({
   chat: z.enum(["available", "missing"]),
 });
 
-export function SkillsBanner({ client }: { client: Client }) {
+export function SkillsBanner({
+  client,
+  side = "right",
+}: {
+  client: Client;
+  /** Which edge the picture sits on. */
+  side?: "left" | "right";
+}) {
   const { Button, notify } = ui;
   const status = useResource(client, "skills-status", undefined, statusSchema);
   const [saving, setSaving] = React.useState(false);
@@ -40,6 +47,7 @@ export function SkillsBanner({ client }: { client: Client }) {
   return (
     <section
       className="dx-banner"
+      data-side={side}
       aria-label="Dex skills for the AI chat"
       style={{ "--dx-art": `url(${bannerArt})` } as React.CSSProperties}
     >
@@ -51,6 +59,7 @@ export function SkillsBanner({ client }: { client: Client }) {
             : "With these on, the AI chat can run checks, read drift and explain proposed changes for your Dex projects. It never applies a change."}
         </p>
       </div>
+      <div className="dx-banner-art" aria-hidden="true" />
       {data.chat === "missing" ? (
         <Button
           variant="secondary"
