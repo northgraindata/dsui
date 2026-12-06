@@ -103,6 +103,15 @@ const MIGRATIONS = [
       );
     },
   },
+  {
+    version: 6,
+    name: "projects added in the UI",
+    up: (database: Database) => {
+      database.exec(
+        "CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT NOT NULL)",
+      );
+    },
+  },
 ];
 
 export function database(storage: PluginStorage): Database {

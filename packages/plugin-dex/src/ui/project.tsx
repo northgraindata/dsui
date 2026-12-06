@@ -4,6 +4,8 @@ import {
   runDetailSchema,
   runSummarySchema,
 } from "../contract";
+import { iconUrl } from "../logo";
+import { RemoveProject } from "./add-project";
 import { type Client, useResource } from "./client";
 import { commandSummary } from "./command-picker";
 import { DataTable, Diagram } from "./data";
@@ -291,6 +293,7 @@ export function Project({
   return (
     <>
       <PageHeading
+        art={iconUrl}
         title={project.name}
         crumbs={[{ label: "Dex", onOpen: () => client.navigate?.("projects") }]}
         subtitle={
@@ -303,17 +306,30 @@ export function Project({
           </>
         }
         actions={
-          <RunButton
-            client={client}
-            projectId={projectId}
-            latest={lastRun}
-            started={(runId) => {
-              setSelected(undefined);
-              setRequested({ id: runId, previousId: lastRun?.id });
-              setTab("runs");
-              changed();
-            }}
-          />
+          <>
+            {project.removable && (
+              <RemoveProject
+                client={client}
+                projectId={projectId}
+                name={project.name}
+                removed={() => {
+                  changed();
+                  client.navigate?.("projects");
+                }}
+              />
+            )}
+            <RunButton
+              client={client}
+              projectId={projectId}
+              latest={lastRun}
+              started={(runId) => {
+                setSelected(undefined);
+                setRequested({ id: runId, previousId: lastRun?.id });
+                setTab("runs");
+                changed();
+              }}
+            />
+          </>
         }
       />
       {failing && (

@@ -15,6 +15,7 @@ export const projectPage = definePage<"/projects/:projectId", DexContext>({
   path: "/projects/:projectId",
   render: ({ context, params }) =>
     Screen({
-      projectId: findProject(context.config, params.projectId).id,
+      projectId: findProject(context.config, context.storage, params.projectId)
+        .id,
     }),
 });

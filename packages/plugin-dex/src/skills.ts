@@ -1,5 +1,5 @@
 import type { PluginStorage } from "@northgraindata/dsui-plugin-sdk";
-import { database } from "./database.js";
+import { readSetting, writeSetting } from "./settings.js";
 
 /**
  * Task guides for the AI chat. They speak in DSUI's own tools, so an agent
@@ -51,22 +51,11 @@ Dex reads the warehouse and never writes to it. Say when a view has no data yet 
 
 const KEY = "agent-skills";
 
-function settings(storage: PluginStorage) {
-  return database(storage);
-}
-
 /** Off until someone turns it on: the AI chat gets nothing by default. */
 export function skillsEnabled(storage: PluginStorage): boolean {
-  const row = settings(storage)
-    .prepare("SELECT value FROM settings WHERE key = ?")
-    .get(KEY) as { value?: string } | undefined;
-  return row?.value === "on";
+  return readSetting(storage, KEY) === "on";
 }
 
 export function setSkillsEnabled(storage: PluginStorage, enabled: boolean) {
-  settings(storage)
-    .prepare(
-      "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-    )
-    .run(KEY, enabled ? "on" : "off");
+  writeSetting(storage, KEY, enabled ? "on" : "off");
 }

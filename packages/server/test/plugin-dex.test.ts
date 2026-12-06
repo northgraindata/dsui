@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   definePlugin,
@@ -17,17 +17,29 @@ import {
   saveOutput,
 } from "../../plugin-dex/src/outputs";
 import { createDexPlugin } from "../../plugin-dex/src/plugin";
-import { createRun, interruptRuns, listRuns } from "../../plugin-dex/src/runs";
+import {
+  addProject,
+  listProjects,
+  removeProject,
+} from "../../plugin-dex/src/projects";
+import {
+  createRun,
+  finishRun,
+  interruptRuns,
+  listRuns,
+} from "../../plugin-dex/src/runs";
 import {
   claimSchedules,
   listSchedules,
   nextOccurrence,
   saveRule,
 } from "../../plugin-dex/src/schedules";
+import { announceResult } from "../../plugin-dex/src/signals";
 import { setSkillsEnabled, skillsEnabled } from "../../plugin-dex/src/skills";
 import { createRuntime } from "../src/app";
 import { createPluginStorage } from "../src/plugins/storage";
 
+const noop = () => undefined;
 const warsaw = "Europe/Warsaw";
 const daily = (time: string) => ({ kind: "daily", time }) as const;
 const interval = { kind: "interval", intervalMinutes: 15 } as const;
@@ -467,6 +479,121 @@ test("Dex keeps its AI chat skills off until someone turns them on", async () =>
     setSkillsEnabled(storage, false);
     expect(skillsEnabled(storage)).toBe(false);
   } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("Dex announces the first failing check and the first one that passes again", async () => {
+  const root = await mkdtemp("/private/tmp/dsui-dex-signals-");
+  const storage = createPluginStorage(root, "dex");
+  try {
+    const emitted: { id: string; payload: { stateKey: string } }[] = [];
+    const context = {
+      storage,
+      logger: { info: noop, warn: noop, error: noop },
+      events: {
+        emit: async (id: string, payload: { stateKey: string }) => {
+          emitted.push({ id, payload });
+        },
+      },
+    } as unknown as Parameters<typeof announceResult>[0];
+    const project = configSchema.parse({
+      executable: join(root, "dex"),
+      projects: [{ id: "demo", name: "Demo", path: root }],
+    }).projects[0];
+    if (!project) throw new Error("missing project");
+    const finish = async (status: "issues" | "valid" | "partial") => {
+      const id = createRun(storage, "demo", "manual", CHECK_STEPS);
+      finishRun(storage, id, {
+        status,
+        message: status,
+        steps: CHECK_STEPS,
+        findings: [],
+        findingCount: 0,
+        problemCount: status === "issues" ? 1 : 0,
+        notChecked: [],
+      });
+      await announceResult(context, project, id);
+      return id;
+    };
+    const first = await finish("issues");
+    await finish("issues");
+    await finish("partial");
+    expect(emitted.map((item) => item.id)).toEqual(["check-failed"]);
+    await finish("valid");
+    await finish("valid");
+    expect(emitted.map((item) => item.id)).toEqual([
+      "check-failed",
+      "check-recovered",
+    ]);
+    expect(emitted[1]?.payload.stateKey).toBe(first);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("Dex adds projects only under the allowed folders, and only where Dex is set up", async () => {
+  const root = await mkdtemp("/private/tmp/dsui-dex-projects-");
+  const storage = createPluginStorage(root, "dex");
+  try {
+    const allowed = join(root, "work");
+    const outside = join(root, "elsewhere");
+    for (const folder of [
+      join(allowed, "sales"),
+      join(allowed, "bare"),
+      outside,
+    ])
+      await mkdir(join(folder, ".dex"), { recursive: true });
+    await rm(join(allowed, "bare", ".dex"), { recursive: true });
+    await writeFile(join(allowed, "sales", ".dex", "config.yml"), "");
+    await writeFile(join(outside, ".dex", "config.yml"), "");
+    await symlink(outside, join(allowed, "link"));
+    const config = configSchema.parse({
+      executable: join(root, "dex"),
+      allowedRoots: [allowed],
+    });
+    const closed = configSchema.parse({ executable: join(root, "dex") });
+
+    await expect(
+      addProject(closed, storage, {
+        name: "Sales",
+        path: join(allowed, "sales"),
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      addProject(config, storage, { name: "Out", path: outside }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      addProject(config, storage, {
+        name: "Link",
+        path: join(allowed, "link"),
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      addProject(config, storage, {
+        name: "Bare",
+        path: join(allowed, "bare"),
+      }),
+    ).rejects.toMatchObject({ status: 422 });
+
+    const { id } = await addProject(config, storage, {
+      name: "Sales team",
+      path: join(allowed, "sales"),
+    });
+    expect(id).toBe("sales-team");
+    expect(
+      listProjects(config, storage).map((p) => [p.id, p.removable]),
+    ).toEqual([["sales-team", true]]);
+    await expect(
+      addProject(config, storage, {
+        name: "Again",
+        path: join(allowed, "sales"),
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    removeProject(config, storage, id);
+    expect(listProjects(config, storage)).toEqual([]);
+  } finally {
+    storage.close();
     await rm(root, { recursive: true, force: true });
   }
 });

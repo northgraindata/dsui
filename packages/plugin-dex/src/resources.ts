@@ -1,12 +1,12 @@
 import {
   defineResource,
   type PluginContext,
-  PluginRequestError,
   poll,
 } from "@northgraindata/dsui-plugin-sdk";
 import { z } from "zod";
-import type { DexConfig, DexProject } from "./config.js";
+import type { DexConfig } from "./config.js";
 import type { ProjectOverview } from "./contract.js";
+import { findProject, listProjects } from "./projects.js";
 import { readResult } from "./results.js";
 import { listRuns, readRun, recentRuns } from "./runs.js";
 import {
@@ -24,18 +24,16 @@ export const projectIdSchema = z
   .string()
   .describe("A project id returned by the dex `projects` resource");
 
-export function findProject(config: DexConfig, projectId: string): DexProject {
-  const project = config.projects.find((item) => item.id === projectId);
-  if (!project)
-    throw new PluginRequestError(`Unknown Dex project "${projectId}"`, 404);
-  return project;
-}
+export { findProject } from "./projects.js";
 
 /** Host paths stay out: callers only need ids to name a project. */
 export const projectsResource = defineResource({
   id: "projects",
   query: (_input, context: DexContext) =>
-    context.config.projects.map(({ id, name }) => ({ id, name })),
+    listProjects(context.config, context.storage).map(({ id, name }) => ({
+      id,
+      name,
+    })),
 });
 
 const viewInput = z.object({
@@ -59,7 +57,7 @@ export const viewResource = defineResource({
       .describe("Most rows to return"),
   }),
   query: ({ projectId, view, offset, limit }, context: DexContext) => {
-    findProject(context.config, projectId);
+    findProject(context.config, context.storage, projectId);
     const result = readResult(context.storage, projectId, view);
     if (result.content?.format !== "rows") return result;
     const { rows } = result.content;
@@ -79,7 +77,7 @@ export const rowsResource = defineResource({
   input: viewInput,
   refresh: REFRESH,
   query: ({ projectId, view }, context: DexContext) => {
-    findProject(context.config, projectId);
+    findProject(context.config, context.storage, projectId);
     const { content } = readResult(context.storage, projectId, view);
     return content?.format === "rows" ? content.rows : [];
   },
@@ -90,7 +88,7 @@ export const statusResource = defineResource({
   input: viewInput,
   refresh: REFRESH,
   query: ({ projectId, view }, context: DexContext) => {
-    findProject(context.config, projectId);
+    findProject(context.config, context.storage, projectId);
     const result = readResult(context.storage, projectId, view);
     return [
       {
@@ -108,7 +106,7 @@ export const diagramResource = defineResource({
   input: z.object({ projectId: projectIdSchema }),
   refresh: REFRESH,
   query: ({ projectId }, context: DexContext) => {
-    findProject(context.config, projectId);
+    findProject(context.config, context.storage, projectId);
     const { content } = readResult(context.storage, projectId, "diagram");
     return {
       mermaid:
@@ -125,13 +123,16 @@ export const overviewResource = defineResource({
   id: "overview",
   refresh: CHECK_REFRESH,
   query: (_input, context: DexContext): ProjectOverview[] =>
-    context.config.projects.map(({ id, name }) => ({
-      id,
-      name,
-      ...recentRuns(context.storage, id),
-      schedule: readSchedule(context.storage, id),
-      nextRunAt: nextScheduledRun(context.storage, id),
-    })),
+    listProjects(context.config, context.storage).map(
+      ({ id, name, removable }) => ({
+        id,
+        name,
+        removable,
+        ...recentRuns(context.storage, id),
+        schedule: readSchedule(context.storage, id),
+        nextRunAt: nextScheduledRun(context.storage, id),
+      }),
+    ),
 });
 
 /** One check run with its findings, paged so it fits an agent's context. */
@@ -154,7 +155,7 @@ export const runResource = defineResource({
   }),
   refresh: CHECK_REFRESH,
   query: ({ projectId, runId, offset, limit }, context: DexContext) => {
-    findProject(context.config, projectId);
+    findProject(context.config, context.storage, projectId);
     const run = readRun(context.storage, projectId, runId);
     return {
       run: run && {
@@ -180,7 +181,7 @@ export const runsResource = defineResource({
   }),
   refresh: CHECK_REFRESH,
   query: ({ projectId, limit }, context: DexContext) => {
-    findProject(context.config, projectId);
+    findProject(context.config, context.storage, projectId);
     return listRuns(context.storage, projectId, limit);
   },
 });
@@ -190,7 +191,7 @@ export const schedulesResource = defineResource({
   input: z.object({ projectId: projectIdSchema }),
   refresh: CHECK_REFRESH,
   query: ({ projectId }, context: DexContext) => {
-    findProject(context.config, projectId);
+    findProject(context.config, context.storage, projectId);
     return {
       timeZone: scheduleTimeZone(context),
       rules: listSchedules(context.storage, projectId),
@@ -212,5 +213,14 @@ export const skillsStatusResource = defineResource({
   query: async (_input, context: DexContext) => ({
     enabled: skillsEnabled(context.storage),
     chat: (await context.plugins.get("ai-agent")) ? "available" : "missing",
+  }),
+});
+
+/** For the page: whether people may add projects, and where. */
+export const projectSettingsResource = defineResource({
+  id: "project-settings",
+  query: (_input, context: DexContext) => ({
+    canAdd: context.config.allowedRoots.length > 0,
+    roots: context.config.allowedRoots,
   }),
 });

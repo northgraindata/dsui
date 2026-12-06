@@ -6,7 +6,7 @@ import { z } from "zod";
 import { stepsForCommands } from "./check.js";
 import type { DexConfig } from "./config.js";
 import type { OutputCommand, RunSummary } from "./contract.js";
-import { findProject } from "./resources.js";
+import { findProject, listProjects } from "./projects.js";
 import { createRun, interruptRuns } from "./runs.js";
 import { claimSchedules, scheduleTimeZone } from "./schedules.js";
 
@@ -33,7 +33,7 @@ export async function startCheck(
     commands?: readonly OutputCommand[];
   },
 ): Promise<string> {
-  const project = findProject(config, projectId);
+  const project = findProject(config, context.storage, projectId);
   const runId = createRun(
     context.storage,
     project.id,
@@ -58,7 +58,7 @@ export async function runSchedules(
 ): Promise<void> {
   const due = claimSchedules(
     context.storage,
-    new Set(config.projects.map((project) => project.id)),
+    new Set(listProjects(config, context.storage).map((project) => project.id)),
     scheduleTimeZone(context),
   );
   for (const [projectId, scheduled] of due) {

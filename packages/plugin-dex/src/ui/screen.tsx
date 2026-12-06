@@ -1,6 +1,8 @@
 import type { PageNode } from "@northgraindata/dsui-plugin-sdk";
 import { z } from "zod";
 import { type ProjectOverview, projectOverviewSchema } from "../contract";
+import { iconUrl } from "../logo";
+import { AddProject } from "./add-project";
 import { type Client, useResource } from "./client";
 import { duration, State, when } from "./format";
 import { ui } from "./host-ui";
@@ -77,7 +79,22 @@ export function DexScreen({
   return (
     <div className="dx-screen">
       <style>{styles}</style>
-      {!project && <PageHeading title="Dex" subtitle="Data checks" />}
+      {!project && (
+        <PageHeading
+          art={iconUrl}
+          title="Dex"
+          subtitle="Data checks"
+          actions={
+            <AddProject
+              client={client}
+              added={(id) => {
+                overview.reload();
+                client.navigate?.(`projects/${id}`);
+              }}
+            />
+          }
+        />
+      )}
       {overview.error && (
         <p role="alert" className="dx-error">
           {overview.error}{" "}

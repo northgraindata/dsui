@@ -139,6 +139,8 @@ export const schedulesSchema = z.object({
 export const projectOverviewSchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** Added in the UI, so it can be removed there. */
+  removable: z.boolean().default(false),
   lastRun: runSummarySchema.nullable(),
   lastResult: z
     .object({

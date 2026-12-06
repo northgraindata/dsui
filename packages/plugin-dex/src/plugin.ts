@@ -24,6 +24,7 @@ import {
 import { iconUrl } from "./logo.js";
 import { readOutput } from "./outputs.js";
 import { projectPage, projectsPage } from "./pages.js";
+import { addProject, removeProject } from "./projects.js";
 import { refreshView } from "./refresh.js";
 import {
   agentSkillsResource,
@@ -32,6 +33,7 @@ import {
   findProject,
   overviewResource,
   projectIdSchema,
+  projectSettingsResource,
   projectsResource,
   rowsResource,
   runResource,
@@ -49,6 +51,7 @@ import {
   saveSchedule,
   scheduleTimeZone,
 } from "./schedules.js";
+import { announceResult, registerSignals } from "./signals.js";
 import { setSkillsEnabled } from "./skills.js";
 import { viewKindSchema } from "./views.js";
 
@@ -70,6 +73,7 @@ export function createDexPlugin() {
         "DSUI restarted before this check finished",
       ),
     setup(registry, config) {
+      registerSignals(registry);
       for (const resource of [
         projectsResource,
         overviewResource,
@@ -82,6 +86,7 @@ export function createDexPlugin() {
         diagramResource,
         agentSkillsResource,
         skillsStatusResource,
+        projectSettingsResource,
       ])
         registry.resource(resource);
 
@@ -122,13 +127,36 @@ export function createDexPlugin() {
               run,
               config: context.config,
               storage: context.storage,
-              project: findProject(context.config, projectId),
+              project: findProject(context.config, context.storage, projectId),
               view,
             });
             return { state: result.state, message: result.message };
           },
         }),
       );
+
+      // Only a person decides where Dex may run.
+      registry.procedure({
+        id: "add-project",
+        permission: "manage",
+        input: z.object({
+          name: z.string().trim().min(1).max(80),
+          path: z.string().min(1).max(1000),
+        }),
+        output: z.object({ id: z.string() }),
+        handler: (context: DexContext, input) =>
+          addProject(context.config, context.storage, input),
+      });
+      registry.procedure({
+        id: "remove-project",
+        permission: "manage",
+        input: z.object({ projectId: projectIdSchema }),
+        output: z.object({ removed: z.boolean() }),
+        handler: (context: DexContext, { projectId }) => {
+          removeProject(context.config, context.storage, projectId);
+          return { removed: true };
+        },
+      });
 
       // Only a person decides what the AI chat may be taught.
       registry.procedure({
@@ -158,7 +186,7 @@ export function createDexPlugin() {
         handler: (context, { projectId, intervalMinutes }) =>
           saveSchedule(
             context.storage,
-            findProject(context.config, projectId).id,
+            findProject(context.config, context.storage, projectId).id,
             intervalMinutes,
           ),
       });
@@ -177,7 +205,7 @@ export function createDexPlugin() {
         handler: (context, input) =>
           saveRule(
             context.storage,
-            findProject(context.config, input.projectId).id,
+            findProject(context.config, context.storage, input.projectId).id,
             input,
             scheduleTimeZone(context),
           ),
@@ -189,7 +217,7 @@ export function createDexPlugin() {
         handler: (context, { projectId, id }) => {
           removeRule(
             context.storage,
-            findProject(context.config, projectId).id,
+            findProject(context.config, context.storage, projectId).id,
             id,
           );
           return { deleted: true };
@@ -207,7 +235,7 @@ export function createDexPlugin() {
         handler: (context, { projectId, runId, command }) =>
           readOutput(
             context.storage,
-            findProject(context.config, projectId).id,
+            findProject(context.config, context.storage, projectId).id,
             runId,
             command,
           ),
@@ -227,10 +255,15 @@ export function createDexPlugin() {
                 run,
                 config,
                 storage: context.storage,
-                project: findProject(config, projectId),
+                project: findProject(config, context.storage, projectId),
                 runId,
                 signal: context.signal,
               });
+              await announceResult(
+                context,
+                findProject(config, context.storage, projectId),
+                runId,
+              );
             } catch (error) {
               interruptRuns(
                 context.storage,

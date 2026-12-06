@@ -39,7 +39,8 @@ included yet.
 
    In the DSUI repository you can instead use the workspace package. Build its
    browser bundle first, and again after changing the UI, because `bun run dev`
-   does not build it:
+   does not build it. DSUI finds the bundle through the package's `./browser`
+   export:
 
    ```sh
    bun run --filter @northgraindata/dsui-plugin-dex build
@@ -47,7 +48,6 @@ included yet.
 
    ```yaml
        package: "@northgraindata/dsui-plugin-dex"
-       browserBundle: "@northgraindata/dsui-plugin-dex/browser"
    ```
 
 4. Restart DSUI, open **Dex** and select **Run now** on a project card.
@@ -56,6 +56,7 @@ included yet.
 | --- | --- | --- |
 | `executable` | Required | Absolute path of `dex` |
 | `projects` | None | `id`, `name` and absolute `path`. Dex runs only in these directories |
+| `allowedRoots` | None | Folders under which people may add projects in the UI. Each project needs `.dex/config.yml` already; DSUI never runs `dex init` |
 | `passEnv` | None | Names of host environment variables to give Dex, such as warehouse secrets |
 | `commandTimeoutMs` | 120000 | When DSUI stops a command, from 1000 to 600000 |
 
@@ -127,3 +128,16 @@ they cost before scheduling them on a metered warehouse.
   `DSUI_HOST=127.0.0.1` unless others should reach DSUI.
 - Do not rely on Dex to ask before it writes. With DuckDB, Dex 1.19.0 ran
   `transform build --target dev` without `--confirm`.
+
+## AI chat skills
+
+Dex offers three task guides to the AI chat plugin: explore, maintain (check and diagnose) and transform (review proposed changes).
+They are off until someone turns on the switch under the project list.
+Without the AI chat plugin the switch is replaced by a link to Dex's own installation guide.
+
+## Incidents
+
+When a check starts failing, Dex emits a `check-failed` signal.
+When the first check passes again it emits `check-recovered` with the same `stateKey`.
+A plugin that follows signals, such as an incident plugin, can open and close an incident from these.
+Repeated failures and partial checks emit nothing.
