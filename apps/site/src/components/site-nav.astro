@@ -1,8 +1,6 @@
 ---
 import ProductMenu from "@/components/product-menu.astro";
-import TalkAvatar from "@/components/talk-avatar.astro";
 import { docsBaseUrl } from "@/lib/docs-url";
-import { talkUrl } from "@/lib/talk-url";
 
 const gettingStartedUrl = `${docsBaseUrl}/getting-started/quickstart`;
 const githubUrl = "https://github.com/northgraindata/dsui";
@@ -93,13 +91,6 @@ const mobileGroups = [
           <path d="m12 2.7 2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.14l-5.66 2.97 1.08-6.3-4.57-4.46 6.32-.92L12 2.7Z"></path>
         </svg>
       </a>
-      <a
-        class="hidden min-h-10 items-center gap-2.5 px-2 text-sm text-copy transition-colors hover:text-foreground lg:inline-flex"
-        href={talkUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        ><TalkAvatar size={22} />Talk to sales</a
-      >
       <a
         class="hero-action hidden min-h-10 items-center rounded-lg bg-action-primary px-3.5 text-sm font-semibold text-foreground shadow-action-primary hover:shadow-action-primary-hover md:inline-flex"
         href={gettingStartedUrl}
@@ -198,14 +189,6 @@ const mobileGroups = [
         <path d="m12 2.7 2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.14l-5.66 2.97 1.08-6.3-4.57-4.46 6.32-.92L12 2.7Z"></path>
       </svg>
     </a>
-    <a
-      class="mt-1 inline-flex min-h-10 items-center justify-center gap-2.5 text-sm text-copy transition-colors hover:text-foreground"
-      href={talkUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      data-nav-link
-      ><TalkAvatar size={24} />Talk to sales</a
-    >
   </div>
 </div>
 

@@ -11,11 +11,13 @@ import OnePlatform from "@/components/one-platform.astro";
 import PluginEcosystem from "@/components/plugin-ecosystem.astro";
 import Pricing from "@/components/pricing.astro";
 import SiteNav from "@/components/site-nav.astro";
+import TalkAvatar from "@/components/talk-avatar.astro";
 import IntegrationsSection from "@/components/ui/integrations-3.astro";
 import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
 import WhyDsui from "@/components/why-dsui.astro";
 import Base from "@/layouts/Base.astro";
 import { docsBaseUrl } from "@/lib/docs-url";
+import { talkUrl } from "@/lib/talk-url";
 
 const title =
   "DSUI (Data Stack UI) — Open-source AI-native control plane for your data stack";
@@ -152,6 +154,13 @@ const faq = [
               ></a
             >
           </div>
+          <a
+            class="mx-auto mt-5 inline-flex min-h-10 items-center gap-2.5 text-sm text-copy transition-colors hover:text-foreground"
+            href={talkUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            ><TalkAvatar size={24} />Talk to sales</a
+          >
         </div>
 
         <div
