@@ -1,4 +1,5 @@
 ---
+import { Code } from "astro:components";
 import { getCollection } from "astro:content";
 import Footer from "@/components/footer.astro";
 import PluginConstellation from "@/components/product/plugin-constellation.astro";
@@ -148,7 +149,7 @@ export default definePlugin({
             </a>
           </div>
         </div>
-        <pre class="code" tabindex="0" aria-label="A minimal plugin"><code>{example}</code></pre>
+        <div class="code" aria-label="A minimal plugin"><Code code={example.trimEnd()} lang="ts" theme="github-dark" /></div>
       </div>
     </section>
 
@@ -191,7 +192,8 @@ export default definePlugin({
 
   .build { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; padding: 40px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); background: radial-gradient(70% 120% at 0% 120%, rgb(var(--ds-shader-rgb) / 26%), transparent 70%); }
   .build > * { min-width: 0; }
-  .code { overflow-x: auto; padding: 22px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); background: #050b17; font: 12px/1.75 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ds-color-brand-soft); }
+  .code { min-width: 0; overflow-x: auto; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); background: #050b17; }
+  .code :global(pre) { margin: 0; padding: 22px; background: transparent !important; font-size: 12px; line-height: 1.75; }
 
   @media (max-width: 960px) {
     .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -206,7 +208,7 @@ export default definePlugin({
     .bento { grid-template-columns: minmax(0, 1fr); }
     .bento .card { grid-column: auto !important; }
     .build { padding: 24px 18px; }
-    .code { padding: 16px; font-size: 11px; }
+    .code :global(pre) { padding: 16px; font-size: 11px; }
   }
   @media (hover: hover) and (pointer: fine) {
     .card > a:hover { border-color: color-mix(in srgb, var(--ds-color-brand) 85%, transparent); box-shadow: var(--ds-shadow-integration-featured); }
