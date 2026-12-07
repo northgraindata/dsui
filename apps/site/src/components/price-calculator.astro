@@ -4,10 +4,26 @@ import { cloudPrice } from "@/lib/pricing";
 import { hostPrice, seatPrice, statusPagePrice } from "@/lib/vendor-bill";
 
 const flat = Number(cloudPrice.amount.replace("$", ""));
-const cloudPlugins = (await getCollection("plugins"))
-  .filter(({ data }) => data.plan === "cloud")
+const plugins = (await getCollection("plugins"))
   .sort((a, b) => a.data.order - b.data.order)
-  .map(({ data }) => data.name);
+  .map(({ data }) => ({ name: data.name, icon: data.icon }));
+/** Jobs people pay another vendor for, with who sells them. The prices that drive the total are fixed; these only fill the receipt. */
+const extras = [
+  {
+    job: "Data observability",
+    vendors: ["sifflet.png", "montecarlo.png"],
+    note: "on quote",
+  },
+  {
+    job: "Data lineage",
+    vendors: ["montecarlo.png", "sifflet.png"],
+    note: "extra plan",
+  },
+  { job: "On-call alerting", vendors: ["pagerduty.svg"], note: "extra plan" },
+  { job: "Postmortems", vendors: ["incidentio.png"], note: "extra plan" },
+  { job: "Uptime checks", vendors: ["datadog.svg"], note: "extra plan" },
+];
+const pool = JSON.stringify({ plugins, extras });
 const bars =
   "1,3,1,2,1,1,3,1,2,2,1,3,1,1,2,1,3,1,2,1,1,2,3,1,1,2,1,3,2,1,1,3,1,2,1,2,1,3,1,1,2,1,3,1,2,1";
 ---
@@ -19,6 +35,7 @@ const bars =
   data-seat={seatPrice}
   data-host={hostPrice}
   data-page={statusPagePrice}
+  data-pool={pool}
 >
   <div class="calc-inner">
     <p class="kicker">DO THE MATH</p>
@@ -47,26 +64,22 @@ const bars =
           </header>
           <ul>
             <li>
-              <span class="name">Incident management<small data-out="seatsLine">25 seats × ${seatPrice}</small></span>
+              <span class="name"><span class="job">Incident management<span class="marks"><img src="/assets/vendors/datadog.svg" alt="Datadog" /><img src="/assets/vendors/incidentio.png" alt="incident.io" /><img src="/assets/vendors/pagerduty.svg" alt="PagerDuty" /></span></span><small data-out="seatsLine">25 seats × ${seatPrice}</small></span>
               <span class="dots"></span>
               <span class="amt" data-out="seatsAmt">$750.00</span>
             </li>
             <li>
-              <span class="name">Host monitoring<small data-out="hostsLine">30 hosts × ${hostPrice}</small></span>
+              <span class="name"><span class="job">Host monitoring<span class="marks"><img src="/assets/vendors/datadog.svg" alt="Datadog" /></span></span><small data-out="hostsLine">30 hosts × ${hostPrice}</small></span>
               <span class="dots"></span>
               <span class="amt" data-out="hostsAmt">$450.00</span>
             </li>
             <li>
-              <span class="name">Status page<small>1 page</small></span>
+              <span class="name"><span class="job">Status page<span class="marks"><img src="/assets/vendors/statuspage.svg" alt="Statuspage" /></span></span><small>1 page</small></span>
               <span class="dots"></span>
               <span class="amt">${statusPagePrice}.00</span>
             </li>
-            <li>
-              <span class="name">Data observability<small>no public price</small></span>
-              <span class="dots"></span>
-              <span class="amt">on quote</span>
-            </li>
           </ul>
+          <ul class="extra" data-list="tools"></ul>
           <dl>
             <div><dt>Per month</dt><dd data-out="monthly">$1,299.00</dd></div>
             <div class="big"><dt>Per year</dt><dd data-out="yearly">$15,588.00</dd></div>
@@ -83,25 +96,7 @@ const bars =
             <b>DSUI CLOUD</b>
             <span>One flat price</span>
           </header>
-          <ul>
-            {cloudPlugins.map((name) => (
-              <li>
-                <span class="name">{name}</span>
-                <span class="dots"></span>
-                <span class="amt">included</span>
-              </li>
-            ))}
-            <li>
-              <span class="name">Managed hosting</span>
-              <span class="dots"></span>
-              <span class="amt">included</span>
-            </li>
-            <li>
-              <span class="name">People and hosts</span>
-              <span class="dots"></span>
-              <span class="amt">no limit</span>
-            </li>
-          </ul>
+          <ul data-list="us"></ul>
           <dl>
             <div><dt>Per month</dt><dd>{cloudPrice.amount}.00</dd></div>
             <div class="big"><dt>Per year</dt><dd>${(flat * 12).toLocaleString("en-US")}.00</dd></div>
@@ -155,8 +150,63 @@ const bars =
         : "At this size separate tools cost less. Self-hosted DSUI is free, and Cloud is worth it once you want us to run it.";
     };
 
+    type Pool = {
+      plugins: { name: string; icon: string }[];
+      extras: { job: string; vendors: string[]; note: string }[];
+    };
+    const pool = JSON.parse(root.dataset.pool ?? "{}") as Pool;
+    const shuffled = <T,>(items: T[]) => items.map((item) => [Math.random(), item] as const).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
+
+    const row = (name: string, note: string, marks: Node[]) => {
+      const li = document.createElement("li");
+      const label = document.createElement("span");
+      label.className = "name";
+      const job = document.createElement("span");
+      job.className = "job";
+      job.append(name);
+      const wrap = document.createElement("span");
+      wrap.className = "marks";
+      wrap.append(...marks);
+      job.append(wrap);
+      label.append(job);
+      const dots = document.createElement("span");
+      dots.className = "dots";
+      const amount = document.createElement("span");
+      amount.className = "amt";
+      amount.textContent = note;
+      li.append(label, dots, amount);
+      return li;
+    };
+    const logo = (src: string, alt: string) => {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = alt;
+      return img;
+    };
+    const vendorName = (file: string) => file.replace(/\.\w+$/, "");
+
+    /** A different set of jobs and logos on every print, since DSUI covers far more than any one receipt can list. */
+    const stock = () => {
+      const tools = root.querySelector<HTMLElement>("[data-list=tools]");
+      const us = root.querySelector<HTMLElement>("[data-list=us]");
+      if (!tools || !us) return;
+      tools.replaceChildren(
+        ...shuffled(pool.extras ?? []).slice(0, 3).map((extra) =>
+          row(extra.job, extra.note, shuffled(extra.vendors).slice(0, 1 + Math.floor(Math.random() * extra.vendors.length)).map((file) => logo(`/assets/vendors/${file}`, vendorName(file)))),
+        ),
+      );
+      const picks = shuffled(pool.plugins ?? []).slice(0, 6);
+      const rest = (pool.plugins?.length ?? 0) - picks.length;
+      us.replaceChildren(
+        ...picks.map((plugin) => row(plugin.name, "included", [logo(plugin.icon, "")])),
+        row(rest > 0 ? `${rest} more plugins` : "Managed hosting", "included", []),
+        row("People and hosts", "no limit", []),
+      );
+    };
+
     const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const print = () => {
+      stock();
       if (quiet) return;
       receipts.dataset.state = "idle";
       void receipts.offsetWidth;
@@ -168,6 +218,7 @@ const bars =
     input("hosts").addEventListener("change", print);
     root.querySelector("[data-again]")?.addEventListener("click", print);
     update();
+    stock();
 
     if (!quiet) {
       receipts.dataset.state = "idle";
@@ -199,41 +250,49 @@ const bars =
   .printer i { position: absolute; left: 4%; right: 4%; bottom: 5px; height: 4px; border-radius: 4px; background: #02040b; }
 
   .receipts { position: relative; display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(20px, 4vw, 56px); align-items: start; max-width: 880px; margin: -4px auto 0; padding: 0 clamp(14px, 4vw, 40px); }
-  .receipt { --paper: #f3efe6; --ink: #1d1b18; position: relative; text-align: left; color: var(--ink); font: 13px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; filter: drop-shadow(0 18px 28px rgba(0, 0, 0, .45)); }
+  .receipt { --paper: color-mix(in srgb, var(--ds-color-brand-deep) 22%, var(--ds-color-canvas)); --ink: #e8edfb; position: relative; text-align: left; color: var(--ink); font: 13px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; filter: drop-shadow(0 18px 40px color-mix(in srgb, var(--ds-color-brand) 28%, transparent)); }
   .tools { transform: rotate(-1.1deg); transform-origin: top center; }
-  .us { transform: rotate(1.3deg); transform-origin: top center; }
-  .paper { position: relative; padding: 26px 24px 30px; background: linear-gradient(var(--paper), color-mix(in srgb, var(--paper) 92%, #b9ad94)); }
-  .paper::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 9px; background: linear-gradient(-45deg, transparent 6px, #cdc4b0 0) 0 0 / 12px 12px, linear-gradient(45deg, transparent 6px, #cdc4b0 0) 0 0 / 12px 12px; }
+  .us { transform: rotate(1.3deg); transform-origin: top center; --paper: color-mix(in srgb, var(--ds-color-brand-deep) 42%, var(--ds-color-canvas)); }
+  .paper { position: relative; padding: 26px 24px 30px; background: linear-gradient(var(--paper), color-mix(in srgb, var(--paper) 88%, #000)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-color-brand-muted) 22%, transparent); }
+  .paper::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 9px; background: linear-gradient(-45deg, transparent 6px, color-mix(in srgb, var(--paper) 80%, #000) 0) 0 0 / 12px 12px, linear-gradient(45deg, transparent 6px, color-mix(in srgb, var(--paper) 80%, #000) 0) 0 0 / 12px 12px; }
   .receipts[data-state="printing"] .paper { animation: feed var(--feed, 2.4s) steps(40, end) both; }
   .receipts[data-state="idle"] .paper { clip-path: inset(0 0 100% 0); }
   @keyframes feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -20px 0); } }
 
-  header { display: grid; gap: 4px; padding-bottom: 14px; border-bottom: 2px dashed color-mix(in srgb, var(--ink) 40%, transparent); text-align: center; }
+  header { display: grid; gap: 4px; padding-bottom: 14px; border-bottom: 1px dashed color-mix(in srgb, var(--ds-color-brand-muted) 45%, transparent); text-align: center; }
   header b { font-size: 16px; letter-spacing: .18em; }
+  .us header b { color: var(--ds-color-brand-muted); text-shadow: 0 0 18px var(--ds-color-brand); }
   header span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
   ul { margin: 14px 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-  li { display: flex; align-items: baseline; gap: 8px; }
-  .name { display: grid; }
-  .name small { font-size: 11px; opacity: .55; }
-  .dots { flex: 1; align-self: end; margin-bottom: 4px; border-bottom: 2px dotted color-mix(in srgb, var(--ink) 35%, transparent); min-width: 12px; }
-  .amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  dl { margin: 0; padding-top: 12px; border-top: 2px dashed color-mix(in srgb, var(--ink) 40%, transparent); display: grid; gap: 4px; }
+  ul.extra { margin-top: 10px; }
+  .calc :global(li) { display: flex; align-items: baseline; gap: 8px; }
+  .calc :global(.name) { display: grid; }
+  .calc :global(.name small) { font-size: 11px; opacity: .55; }
+  .calc :global(.job) { display: inline-flex; align-items: center; gap: 8px; }
+  .calc :global(.marks) { display: inline-flex; align-items: center; gap: 4px; }
+  .calc :global(.marks img) { width: 15px; height: 15px; border-radius: 4px; object-fit: contain; background: #fff; padding: 1px; }
+  .us :global(.marks img) { background: none; padding: 0; border-radius: 4px; }
+  .calc :global(.dots) { flex: 1; align-self: end; margin-bottom: 4px; border-bottom: 1px dotted color-mix(in srgb, var(--ink) 35%, transparent); min-width: 12px; }
+  .calc :global(.amt) { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .us :global(.amt) { color: var(--ds-color-brand-muted); }
+  dl { margin: 0; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--ds-color-brand-muted) 45%, transparent); display: grid; gap: 4px; }
   dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   dt { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
   dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
   dl .big dd { font-size: 20px; }
-  .tools dl .big dd { text-decoration: underline wavy color-mix(in srgb, #c0392b 70%, transparent) 1.5px; text-underline-offset: 4px; }
-  .thanks { margin: 16px 0 12px; position: relative; text-align: center; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .65; }
-  .barcode { height: 34px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 6px, transparent 6px 8px, var(--ink) 8px 11px, transparent 11px 13px); opacity: .85; }
+  .tools dl .big dd { color: #ff8a80; text-decoration: underline wavy color-mix(in srgb, #ff6b5e 70%, transparent) 1.5px; text-underline-offset: 4px; }
+  .us dl .big dd { color: var(--ds-color-brand-muted); text-shadow: 0 0 18px color-mix(in srgb, var(--ds-color-brand) 70%, transparent); }
+  .thanks { margin: 16px 0 12px; position: relative; text-align: center; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+  .barcode { height: 34px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 6px, transparent 6px 8px, var(--ink) 8px 11px, transparent 11px 13px); opacity: .55; }
 
-  .stamp { position: absolute; margin: 0; display: grid; place-items: center; text-align: center; border: 3px solid; border-radius: 10px; padding: 6px 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; mix-blend-mode: multiply; opacity: .9; }
+  .stamp { position: absolute; margin: 0; display: grid; place-items: center; text-align: center; border: 3px solid; border-radius: 10px; padding: 6px 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; backdrop-filter: blur(2px); }
   .stamp small { font-size: 10px; letter-spacing: .2em; }
-  .stamp.over { right: 14px; bottom: 22px; color: #c0392b; font-size: 17px; transform: rotate(-9deg); background: color-mix(in srgb, #c0392b 6%, transparent); }
-  .stamp.flat { right: 22px; bottom: 20px; color: #1d4ed8; font-size: 22px; transform: rotate(8deg); background: color-mix(in srgb, #1d4ed8 6%, transparent); }
+  .stamp.over { right: 14px; bottom: 8px; color: #ff6b5e; font-size: 17px; transform: rotate(-9deg); background: color-mix(in srgb, #ff6b5e 14%, var(--paper)); }
+  .stamp.flat { right: 22px; bottom: 8px; color: var(--ds-color-brand-muted); font-size: 22px; transform: rotate(8deg); background: color-mix(in srgb, var(--ds-color-brand) 22%, var(--paper)); box-shadow: 0 0 24px color-mix(in srgb, var(--ds-color-brand) 50%, transparent); }
   .stamp[hidden] { display: none; }
   .receipts[data-state="printing"] .stamp { animation: slam .35s cubic-bezier(.2, 1.4, .4, 1) 2.4s both; }
   .receipts[data-state="idle"] .stamp { opacity: 0; }
-  @keyframes slam { from { opacity: 0; scale: 1.8; } to { opacity: .9; scale: 1; } }
+  @keyframes slam { from { opacity: 0; scale: 1.8; } to { opacity: 1; scale: 1; } }
 
   .verdict { margin: 44px auto 0; max-width: 640px; font-size: 18px; line-height: 1.55; color: var(--ds-color-foreground); text-wrap: balance; }
   .again { margin-top: 14px; padding: 6px 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 30%, transparent); border-radius: 999px; background: transparent; color: var(--ds-color-copy-subtle); font: 12px inherit; cursor: pointer; }
