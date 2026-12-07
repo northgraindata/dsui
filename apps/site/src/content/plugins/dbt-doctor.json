@@ -1,0 +1,17 @@
+{
+  "name": "dbt Doctor",
+  "group": "monitor",
+  "plan": "open-source",
+  "order": 15,
+  "tagline": "Score your dbt projects and see what to fix.",
+  "features": [
+    "A health score for each dbt project",
+    "Findings by rule, file and severity",
+    "Use a dbt project already connected to DSUI"
+  ],
+  "icon": "/assets/dbt-doctor-icon.svg",
+  "link": {
+    "kind": "source",
+    "href": "https://github.com/northgraindata/dsui/tree/main/packages/plugin-dbt-doctor"
+  }
+}
