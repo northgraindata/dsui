@@ -143,7 +143,7 @@ const extract = (selector: string, scope: string) => {
       copy.setAttribute("checked", "");
     if (node instanceof HTMLTextAreaElement) copy.textContent = node.value;
   });
-  clone.querySelectorAll("script,noscript").forEach((node) => node.remove());
+  for (const node of clone.querySelectorAll("script,noscript")) node.remove();
   const rect = root.getBoundingClientRect();
   clone.style.width = `${Math.round(rect.width)}px`;
   clone.style.height = `${Math.round(rect.height)}px`;
