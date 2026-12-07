@@ -24,7 +24,8 @@
     "preview": "astro preview",
     "typecheck": "astro check",
     "lint": "biome check .",
-    "test": "bun test test"
+    "test": "bun test test",
+    "capture:product-ui": "bun scripts/capture-product-ui.ts"
   },
   "type": "module",
   "devDependencies": {

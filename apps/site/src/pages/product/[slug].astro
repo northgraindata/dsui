@@ -5,6 +5,7 @@ import Faq from "@/components/faq.astro";
 import FeatureIcon from "@/components/feature-icon.astro";
 import Footer from "@/components/footer.astro";
 import PluginPreview from "@/components/product/plugin-preview.astro";
+import ProductSnapshot from "@/components/product-snapshot.astro";
 import SiteCta from "@/components/site-cta.astro";
 import SiteNav from "@/components/site-nav.astro";
 import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
@@ -67,6 +68,12 @@ const structuredData = [
     })),
   },
 ];
+/** Plugins whose own screen was captured from the product. */
+const snapshots = new Set(
+  Object.keys(import.meta.glob("../../generated/product-ui/*.html")).map(
+    (path) => path.split("/").pop()?.replace(".html", "") ?? "",
+  ),
+);
 ---
 
 <Base title={content.seoTitle} description={content.description}>
@@ -106,7 +113,9 @@ const structuredData = [
               )}
             </div>
           </div>
-          <PluginPreview preview={content.preview} icon={icon} />
+          {snapshots.has(page.id)
+            ? <ProductSnapshot name={page.id} label={`The ${plugin.data.name} page in DSUI.`} zoom={0.85} frame />
+            : <PluginPreview preview={content.preview} icon={icon} />}
         </div>
       </div>
     </section>

@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/.astro", "!image.png", "!.agents"]
+    "includes": ["**", "!**/dist", "!**/.astro", "!**/generated/product-ui", "!image.png", "!.agents"]
   },
   "formatter": {
     "enabled": true,
