@@ -60,6 +60,15 @@ included yet.
 | `passEnv` | None | Names of host environment variables to give Dex, such as warehouse secrets |
 | `commandTimeoutMs` | 120000 | When DSUI stops a command, from 1000 to 600000 |
 
+## Connected dbt projects
+
+If DSUI already has a dbt connection with the `local` method, Add project lists it under "Connected to DSUI".
+Press Use and Dex follows the folder of that connection.
+DSUI reads the folder from the connection before every check, so a project that moves is followed.
+A connection that is no longer local stops the project until it is local again.
+dbt Cloud and push connections have no project files on this host, so they are listed with the reason and cannot be used.
+Dex must already be set up in the folder: run `dex init` there first.
+
 ## Checks
 
 **Run now** runs the full check. Use **Choose commands** to run a subset,
