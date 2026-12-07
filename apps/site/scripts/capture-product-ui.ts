@@ -90,7 +90,12 @@ const OUT = join(import.meta.dir, "../src/generated/product-ui");
 const PORT = 9444;
 
 /** Runs inside the page. Returns the element's markup and the rules that style it. */
-const extract = (selector: string, scope: string, maxHeight: number, drop: string[]) => {
+const extract = (
+  selector: string,
+  scope: string,
+  maxHeight: number,
+  drop: string[],
+) => {
   const root = document.querySelector(selector) as HTMLElement | null;
   if (!root) return { error: `no element for ${selector}` };
   const nodes = [root, ...root.querySelectorAll("*")];
@@ -173,7 +178,10 @@ const extract = (selector: string, scope: string, maxHeight: number, drop: strin
       copy.setAttribute("checked", "");
     if (node instanceof HTMLTextAreaElement) copy.textContent = node.value;
   });
-  for (const node of clone.querySelectorAll(["script", "noscript", ...drop].join(","))) node.remove();
+  for (const node of clone.querySelectorAll(
+    ["script", "noscript", ...drop].join(","),
+  ))
+    node.remove();
   const rect = root.getBoundingClientRect();
   clone.style.width = `${Math.round(rect.width)}px`;
   const height = Math.min(Math.round(rect.height), maxHeight);
