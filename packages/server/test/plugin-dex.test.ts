@@ -36,7 +36,10 @@ import {
 import { createDexPlugin } from "../../plugin-dex/src/plugin";
 import {
   addProject,
+  addProjectFromService,
+  findProject,
   listProjects,
+  refreshLinkedProjects,
   removeProject,
 } from "../../plugin-dex/src/projects";
 import {
@@ -179,6 +182,10 @@ test("Dex starts one overdue run after restart and advances schedules for a busy
           queued.push(input);
           return { runId: "job-id" };
         },
+      },
+      services: {
+        list: async () => ({ items: [] }),
+        queryResource: async () => undefined,
       },
     };
     const warn = (message: string) => {
@@ -765,6 +772,71 @@ test("Dex reads coverage, metrics and its own incidents from real Dex output", a
     expect(coverageOf(storage, "other")).toBeNull();
   } finally {
     storage.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("Dex follows a connected local dbt project and stops when the connection changes", async () => {
+  const root = await mkdtemp("/private/tmp/dsui-dex-linked-");
+  const storage = createPluginStorage(root, "dex");
+  try {
+    const ready = join(root, "ready");
+    const bare = join(root, "bare");
+    const moved = join(root, "moved");
+    for (const folder of [ready, moved]) {
+      await mkdir(join(folder, ".dex"), { recursive: true });
+      await writeFile(join(folder, ".dex", "config.yml"), "");
+    }
+    await mkdir(bare);
+    const overviews: Record<string, unknown> = {
+      ready: { method: "local", projectPath: ready },
+      bare: { method: "local", projectPath: bare },
+      cloud: { method: "cloud" },
+    };
+    const catalog = {
+      list: async () => ({
+        items: Object.keys(overviews).map((id) => ({
+          id,
+          name: `Service ${id}`,
+          adapter: "dbt",
+          managedBy: "configuration" as const,
+        })),
+      }),
+      queryResource: async (id: string) => overviews[id],
+    };
+    const config = configSchema.parse({ executable: join(root, "dex") });
+
+    await expect(
+      addProjectFromService(config, storage, catalog, "bare"),
+    ).rejects.toThrow("dex init");
+    await expect(
+      addProjectFromService(config, storage, catalog, "cloud"),
+    ).rejects.toThrow("dbt Cloud");
+    await expect(
+      addProjectFromService(config, storage, catalog, "nope"),
+    ).rejects.toThrow("Unknown dbt connection");
+    const { id } = await addProjectFromService(
+      config,
+      storage,
+      catalog,
+      "ready",
+    );
+    await expect(
+      addProjectFromService(config, storage, catalog, "ready"),
+    ).rejects.toThrow("already");
+    expect(findProject(config, storage, id).path).toBe(ready);
+
+    // The connection now points at another folder: the project follows it.
+    overviews.ready = { method: "local", projectPath: moved };
+    await refreshLinkedProjects(storage, catalog);
+    expect(findProject(config, storage, id).path).toBe(moved);
+
+    // The connection is no longer local: the project cannot run any more.
+    overviews.ready = { method: "cloud" };
+    await refreshLinkedProjects(storage, catalog);
+    expect(() => findProject(config, storage, id)).toThrow("no longer");
+    expect(listProjects(config, storage)[0]?.serviceId).toBe("ready");
+  } finally {
     await rm(root, { recursive: true, force: true });
   }
 });

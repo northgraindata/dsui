@@ -140,11 +140,29 @@ export const schedulesSchema = z.object({
   rules: z.array(scheduleRuleSchema),
 });
 
+export const detectedServiceSchema = z.object({
+  serviceId: z.string(),
+  name: z.string(),
+  iconUrl: z.string().nullable(),
+  method: z.enum(["local", "cloud", "push", "unknown"]),
+  /** Set when Dex can use this connection. */
+  usable: z.boolean(),
+  reason: z.string().nullable(),
+  /** The id of the project already following this service. */
+  linkedProjectId: z.string().nullable(),
+});
+export type DetectedService = z.output<typeof detectedServiceSchema>;
+
 export const projectOverviewSchema = z.object({
   id: z.string(),
   name: z.string(),
   /** Added in the UI, so it can be removed there. */
   removable: z.boolean().default(false),
+  /** The connected dbt service this project follows, when it does. */
+  serviceName: z.string().nullable().default(null),
+  serviceIcon: z.string().nullable().default(null),
+  /** Why Dex cannot run, such as a dbt connection that is no longer local. */
+  unavailable: z.string().nullable().default(null),
   /** The connector the project's Dex configuration names. */
   connector: z.string().nullable().default(null),
   lastRun: runSummarySchema.nullable(),

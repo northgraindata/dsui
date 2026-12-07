@@ -5,7 +5,7 @@ import {
 } from "@northgraindata/dsui-plugin-sdk";
 import { z } from "zod";
 import type { DexConfig } from "./config.js";
-import type { ProjectOverview } from "./contract.js";
+import type { DetectedService, ProjectOverview } from "./contract.js";
 import {
   connectorOf,
   coverageOf,
@@ -16,7 +16,11 @@ import {
   spendOf,
   tableDetail,
 } from "./insights.js";
-import { findProject, listProjects } from "./projects.js";
+import {
+  findProject,
+  listProjects,
+  refreshLinkedProjects,
+} from "./projects.js";
 import { readResult } from "./results.js";
 import { listRuns, readRun, recentRuns } from "./runs.js";
 import {
@@ -25,6 +29,7 @@ import {
   readSchedule,
   scheduleTimeZone,
 } from "./schedules.js";
+import { type DbtService, detectDbtServices } from "./services.js";
 import { dexSkills, skillsEnabled } from "./skills.js";
 import { viewKindSchema } from "./views.js";
 
@@ -132,20 +137,67 @@ const CHECK_REFRESH = poll("3s");
 export const overviewResource = defineResource({
   id: "overview",
   refresh: CHECK_REFRESH,
-  query: (_input, context: DexContext): Promise<ProjectOverview[]> =>
-    Promise.all(
+  query: async (_input, context: DexContext): Promise<ProjectOverview[]> => {
+    await refreshLinkedProjects(context.storage, context.services);
+    const services = await detectedServices(context);
+    return Promise.all(
       listProjects(context.config, context.storage).map(
-        async ({ id, name, path, removable }) => ({
+        async ({ id, name, path, removable, serviceId }) => ({
           id,
           name,
           removable,
-          connector: await connectorOf(path),
+          serviceName: serviceId
+            ? (services.get(serviceId)?.name ?? null)
+            : null,
+          serviceIcon: serviceId
+            ? (services.get(serviceId)?.iconUrl ?? null)
+            : null,
+          unavailable: path
+            ? null
+            : "Its dbt connection is no longer a Dex project on this host",
+          connector: path ? await connectorOf(path) : null,
           ...recentRuns(context.storage, id),
           schedule: readSchedule(context.storage, id),
           nextRunAt: nextScheduledRun(context.storage, id),
         }),
       ),
-    ),
+    );
+  },
+});
+
+async function detectedServices(context: DexContext) {
+  try {
+    return new Map(
+      (await detectDbtServices(context.services)).map((item) => [
+        item.serviceId,
+        item,
+      ]),
+    );
+  } catch {
+    return new Map<string, DbtService>();
+  }
+}
+
+/** The dbt connections DSUI has, and whether Dex can use each. */
+export const detectedResource = defineResource({
+  id: "detected",
+  refresh: poll("10s"),
+  query: async (_input, context: DexContext): Promise<DetectedService[]> => {
+    const linked = new Map(
+      listProjects(context.config, context.storage)
+        .filter((project) => project.serviceId)
+        .map((project) => [project.serviceId, project.id]),
+    );
+    return (await detectDbtServices(context.services)).map((service) => ({
+      serviceId: service.serviceId,
+      name: service.name,
+      iconUrl: service.iconUrl,
+      method: service.method,
+      usable: service.path !== null,
+      reason: service.reason,
+      linkedProjectId: linked.get(service.serviceId) ?? null,
+    }));
+  },
 });
 
 /** One check run with its findings, paged so it fits an agent's context. */

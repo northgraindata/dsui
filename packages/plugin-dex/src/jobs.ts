@@ -6,7 +6,11 @@ import { z } from "zod";
 import { stepsForCommands } from "./check.js";
 import type { DexConfig } from "./config.js";
 import type { OutputCommand, RunSummary } from "./contract.js";
-import { findProject, listProjects } from "./projects.js";
+import {
+  findProject,
+  listProjects,
+  refreshLinkedProjects,
+} from "./projects.js";
 import { createRun, interruptRuns } from "./runs.js";
 import { claimSchedules, scheduleTimeZone } from "./schedules.js";
 
@@ -20,7 +24,9 @@ export const checkInputSchema = z.object({
 type StartContext = Pick<
   PluginContext<DexConfig>,
   "storage" | "jobs" | "installationTimeZone"
->;
+> & {
+  services: Pick<PluginContext["services"], "list" | "queryResource">;
+};
 
 /** Records the run first, so it shows as queued as soon as this returns. */
 export async function startCheck(
@@ -33,6 +39,7 @@ export async function startCheck(
     commands?: readonly OutputCommand[];
   },
 ): Promise<string> {
+  await refreshLinkedProjects(context.storage, context.services);
   const project = findProject(config, context.storage, projectId);
   const runId = createRun(
     context.storage,

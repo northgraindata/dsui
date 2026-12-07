@@ -112,6 +112,13 @@ const MIGRATIONS = [
       );
     },
   },
+  {
+    version: 7,
+    name: "projects that follow a dbt connection",
+    up: (database: Database) => {
+      database.exec("ALTER TABLE projects ADD COLUMN service_id TEXT");
+    },
+  },
 ];
 
 export function database(storage: PluginStorage): Database {

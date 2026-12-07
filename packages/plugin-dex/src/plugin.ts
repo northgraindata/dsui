@@ -24,12 +24,17 @@ import {
 import { iconUrl } from "./logo.js";
 import { readOutput } from "./outputs.js";
 import { metricPage, projectPage, projectsPage, tablePage } from "./pages.js";
-import { addProject, removeProject } from "./projects.js";
+import {
+  addProject,
+  addProjectFromService,
+  removeProject,
+} from "./projects.js";
 import { refreshView } from "./refresh.js";
 import {
   agentSkillsResource,
   coverageResource,
   type DexContext,
+  detectedResource,
   dexIncidentsResource,
   diagramResource,
   driftResource,
@@ -87,6 +92,7 @@ export function createDexPlugin() {
         runResource,
         runsResource,
         schedulesResource,
+        detectedResource,
         viewResource,
         rowsResource,
         statusResource,
@@ -153,13 +159,23 @@ export function createDexPlugin() {
       registry.procedure({
         id: "add-project",
         permission: "manage",
-        input: z.object({
-          name: z.string().trim().min(1).max(80),
-          path: z.string().min(1).max(1000),
-        }),
+        input: z.union([
+          z.object({
+            name: z.string().trim().min(1).max(80),
+            path: z.string().min(1).max(1000),
+          }),
+          z.object({ serviceId: z.string().min(1).max(200) }),
+        ]),
         output: z.object({ id: z.string() }),
         handler: (context: DexContext, input) =>
-          addProject(context.config, context.storage, input),
+          "serviceId" in input
+            ? addProjectFromService(
+                context.config,
+                context.storage,
+                context.services,
+                input.serviceId,
+              )
+            : addProject(context.config, context.storage, input),
       });
       registry.procedure({
         id: "remove-project",

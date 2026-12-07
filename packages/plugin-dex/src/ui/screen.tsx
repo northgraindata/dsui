@@ -158,9 +158,24 @@ function ProjectList({
               <>
                 {item.name}
                 <span className="dx-sub">
-                  {item.nextRunAt
-                    ? `Next run ${when(item.nextRunAt)}`
-                    : "No scheduled runs"}
+                  {item.serviceName && (
+                    <span className="dx-source-mark">
+                      {item.serviceIcon && (
+                        <img
+                          src={item.serviceIcon}
+                          alt=""
+                          width={14}
+                          height={14}
+                        />
+                      )}
+                      Connected from {item.serviceName}
+                      {"\u00a0·"}
+                    </span>
+                  )}
+                  {item.unavailable ??
+                    (item.nextRunAt
+                      ? `Next run ${when(item.nextRunAt)}`
+                      : "No scheduled runs")}
                 </span>
               </>
             ),

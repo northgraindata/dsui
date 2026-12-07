@@ -6,8 +6,13 @@ import {
 } from "@northgraindata/dsui-plugin-sdk";
 import type { DexConfig, DexProject } from "./config.js";
 import { database } from "./database.js";
+import { type DbtService, detectDbtServices } from "./services.js";
 
-export type ListedProject = DexProject & { removable: boolean };
+export type ListedProject = DexProject & {
+  removable: boolean;
+  /** The connected dbt service this project follows, when it does. */
+  serviceId: string | null;
+};
 
 /** The projects in `dsui.yaml`, then those people added in the UI. */
 export function listProjects(
@@ -17,11 +22,14 @@ export function listProjects(
   const fixed = config.projects.map((project) => ({
     ...project,
     removable: false,
+    serviceId: null,
   }));
   const taken = new Set(fixed.map(({ id }) => id));
   const added = database(storage)
-    .query("SELECT id, name, path FROM projects ORDER BY name")
-    .all() as DexProject[];
+    .query(
+      "SELECT id, name, path, service_id AS serviceId FROM projects ORDER BY name",
+    )
+    .all() as (DexProject & { serviceId: string | null })[];
   return [
     ...fixed,
     ...added
@@ -40,6 +48,11 @@ export function findProject(
   );
   if (!project)
     throw new PluginRequestError(`Unknown Dex project "${projectId}"`, 404);
+  if (!project.path)
+    throw new PluginRequestError(
+      "The dbt connection of this project is no longer a Dex project on this host",
+      422,
+    );
   return { id: project.id, name: project.name, path: project.path };
 }
 
@@ -136,4 +149,71 @@ export function removeProject(
     db.query("DELETE FROM settings WHERE key = ?").run(`streak:${projectId}`);
     db.query("DELETE FROM projects WHERE id = ?").run(projectId);
   }).immediate();
+}
+
+type Catalog = Parameters<typeof detectDbtServices>[0];
+
+/**
+ * Re-reads the folder of every project that follows a dbt connection, so a
+ * moved project is followed and a connection that changed or went away stops
+ * being used. Call it before anything starts a command.
+ */
+export async function refreshLinkedProjects(
+  storage: PluginStorage,
+  services: Catalog,
+): Promise<void> {
+  const db = database(storage);
+  const linked = db
+    .query(
+      "SELECT id, path, service_id AS serviceId FROM projects WHERE service_id IS NOT NULL",
+    )
+    .all() as { id: string; path: string; serviceId: string }[];
+  if (linked.length === 0) return;
+  let found: DbtService[];
+  try {
+    found = await detectDbtServices(services);
+  } catch {
+    return;
+  }
+  for (const project of linked) {
+    const path =
+      found.find((item) => item.serviceId === project.serviceId)?.path ?? "";
+    if (path !== project.path)
+      db.query("UPDATE projects SET path = ? WHERE id = ?").run(
+        path,
+        project.id,
+      );
+  }
+}
+
+/** Adds a project that follows a dbt connection DSUI already has. */
+export async function addProjectFromService(
+  config: DexConfig,
+  storage: PluginStorage,
+  services: Catalog,
+  serviceId: string,
+): Promise<{ id: string }> {
+  const service = (await detectDbtServices(services)).find(
+    (item) => item.serviceId === serviceId,
+  );
+  if (!service)
+    throw new PluginRequestError(`Unknown dbt connection "${serviceId}"`, 404);
+  if (!service.path)
+    throw new PluginRequestError(
+      service.reason ?? "Dex cannot use this connection",
+      422,
+    );
+  const existing = listProjects(config, storage);
+  if (existing.some((project) => project.serviceId === serviceId))
+    throw new PluginRequestError("This connection is already a project", 409);
+  const taken = new Set(existing.map((project) => project.id));
+  const base = slug(service.name) || "project";
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  database(storage)
+    .query(
+      "INSERT INTO projects (id, name, path, service_id) VALUES (?, ?, ?, ?)",
+    )
+    .run(id, service.name, service.path, serviceId);
+  return { id };
 }

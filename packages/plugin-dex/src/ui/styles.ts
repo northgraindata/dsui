@@ -46,4 +46,13 @@ export const styles = `
 @media (prefers-reduced-motion:reduce){.dx-switch input,.dx-switch input::after{transition:none}}
 .dx-logo{display:block;object-fit:contain}
 .dx-notes{display:grid;gap:6px;margin:0;padding-left:18px;color:var(--color-muted)}
+.dx-sources{display:grid;gap:8px}
+.dx-source{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--color-border);border-radius:10px}
+.dx-source[data-usable="false"]{opacity:.75}
+.dx-source strong{display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.dx-source strong img{border-radius:4px}
+.dx-source small{display:block;margin-top:2px;color:var(--color-muted);font-size:11px}
+.dx-label{margin:2px 0 0;color:var(--color-muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.dx-source-mark{display:inline-flex;align-items:center;gap:6px;margin-right:6px}
+.dx-source-mark img{border-radius:3px;flex-shrink:0}
 `;
