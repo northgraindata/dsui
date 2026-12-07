@@ -23,6 +23,10 @@ type Target = {
   selector: string;
   /** Window size while capturing; the element keeps its own size. */
   window?: [number, number];
+  /** Cuts a long page off here, so a preview shows its top. */
+  maxHeight?: number;
+  /** Parts of the page to leave out of the picture. */
+  drop?: string[];
 };
 
 const targets: Target[] = [
@@ -50,6 +54,32 @@ const targets: Target[] = [
     selector: ".dsui-page",
     window: [1100, 900],
   },
+  {
+    name: "health",
+    path: "/plugins/health/health",
+    selector: ".dsui-page",
+    window: [1100, 900],
+  },
+  {
+    name: "monitoring",
+    path: "/plugins/monitoring/monitoring",
+    maxHeight: 640,
+    drop: [".dsui-failures"],
+    selector: ".dsui-page",
+    window: [1100, 900],
+  },
+  {
+    name: "code-repository",
+    path: "/plugins/code-repository/overview",
+    selector: ".dsui-page",
+    window: [1100, 900],
+  },
+  {
+    name: "status-pages",
+    path: "/plugins/status-pages/pages/analytics-platform",
+    selector: ".dsui-page",
+    window: [1100, 900],
+  },
 ];
 
 const APP = process.env.APP_URL ?? "http://localhost:5173";
@@ -60,7 +90,7 @@ const OUT = join(import.meta.dir, "../src/generated/product-ui");
 const PORT = 9444;
 
 /** Runs inside the page. Returns the element's markup and the rules that style it. */
-const extract = (selector: string, scope: string) => {
+const extract = (selector: string, scope: string, maxHeight: number, drop: string[]) => {
   const root = document.querySelector(selector) as HTMLElement | null;
   if (!root) return { error: `no element for ${selector}` };
   const nodes = [root, ...root.querySelectorAll("*")];
@@ -143,10 +173,12 @@ const extract = (selector: string, scope: string) => {
       copy.setAttribute("checked", "");
     if (node instanceof HTMLTextAreaElement) copy.textContent = node.value;
   });
-  for (const node of clone.querySelectorAll("script,noscript")) node.remove();
+  for (const node of clone.querySelectorAll(["script", "noscript", ...drop].join(","))) node.remove();
   const rect = root.getBoundingClientRect();
   clone.style.width = `${Math.round(rect.width)}px`;
-  clone.style.height = `${Math.round(rect.height)}px`;
+  const height = Math.min(Math.round(rect.height), maxHeight);
+  clone.style.height = `${height}px`;
+  clone.style.overflow = "hidden";
   clone.style.position = "relative";
   clone.style.inset = "auto";
   clone.style.margin = "0";
@@ -154,7 +186,7 @@ const extract = (selector: string, scope: string) => {
     html: clone.outerHTML,
     css: out.join("\n"),
     width: Math.round(rect.width),
-    height: Math.round(rect.height),
+    height,
   };
 };
 
@@ -233,7 +265,7 @@ async function capture(target: Target) {
       });
     await Bun.sleep(1500);
     const evaluated = await send("Runtime.evaluate", {
-      expression: `(${extract.toString()})(${JSON.stringify(target.selector)}, ${JSON.stringify(`ps-${target.name}`)})`,
+      expression: `(${extract.toString()})(${JSON.stringify(target.selector)}, ${JSON.stringify(`ps-${target.name}`)}, ${target.maxHeight ?? 100000}, ${JSON.stringify(target.drop ?? [])})`,
       returnByValue: true,
     });
     const value = evaluated.result?.value as
@@ -253,7 +285,13 @@ const wanted = process.argv.slice(2);
 for (const target of targets.filter(
   (item) => wanted.length === 0 || wanted.includes(item.name),
 )) {
-  const { html, css, width, height } = await capture(target);
+  const captured = await capture(target);
+  const { css, width, height } = captured;
+  // Nothing about the machine that took the picture belongs on a public page.
+  const html = captured.html
+    .replace(/\/Users\/[^/\s<"]+/g, "/home/dsui")
+    .replace(/\/private\/var\/folders\/[^\s<"]*/g, "/tmp/dsui")
+    .replace(/\/var\/folders\/[^\s<"]*/g, "/tmp/dsui");
   await writeFile(join(OUT, `${target.name}.html`), html);
   await writeFile(join(OUT, `${target.name}.css`), css);
   await writeFile(
