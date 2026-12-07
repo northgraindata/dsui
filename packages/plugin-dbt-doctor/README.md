@@ -71,5 +71,5 @@ The AI agent and other plugins cannot.
 - DSUI starts only the executable named in `executable`, with no shell.
 - The scan gets a small environment: `PATH`, `HOME`, `LANG`, `LC_*` and `TMPDIR`, plus the names in `passEnv`.
 - A folder added in the UI must be inside `allowedRoots` after symbolic links are resolved, and must hold `dbt_project.yml`.
-- Paths in error messages are removed before they reach the browser.
+- A failed scan shows a fixed message, except when dbt Doctor itself reports an error, which is shown as it printed it.
 - The `scan` action only reads the project, so it is open to the AI agent and other plugins.
