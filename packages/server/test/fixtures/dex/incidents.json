@@ -1,1 +1,234 @@
-{"status": "ok", "data": {"sources": {"elementary": {"status": "refused", "reason_code": "connection_unavailable", "detail": "no .dex/config.yml found searching from '.' up to the git root: run inside your dex project, pass --repo-root, or pass --connector/--path for an ad-hoc read. DBT_PROFILES_DIR only locates dbt profiles.yml; it does not select dex's connector", "release": "0.26.1"}, "dbt_run_results": {"status": "read", "run": {"invocation_id": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "generated_at": "2026-12-06T20:29:00.000000Z", "invocation_started_at": "2026-12-06T20:28:18.000000Z", "command": "build", "artifact": "project", "cold": false, "logged": null}, "placed": "alone", "folded": true, "counts": {"dropped": 0, "unrecognized": 0, "unattributed": 0, "merged": 0, "claims_unread": 0}}}, "window": {"invocations": null, "count": 1, "first": {"invocation_id": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "sequence": 1, "at": "2026-12-06T20:29:00+00:00"}, "last": {"invocation_id": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "sequence": 1, "at": "2026-12-06T20:29:00+00:00"}, "after_window": []}, "price": {"estimate": null, "settled": null}, "incidents": [{"subject": {"kind": "claim", "key": "4e06c7a1957c63cf"}, "signal": {"column": null, "metric": null}, "tests": ["test.analytics.dex_freshness_stg_shipments_shipped_at__43200.28abf0b4d3"], "first_observed": "unknown", "last_observed": {"run": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "at": "2026-12-06T20:29:00Z", "source": "dbt_run_results"}, "observations": [{"run": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "at": "2026-12-06T20:29:00Z", "commit": null, "source": "dbt_run_results", "outcome": "bad", "severity": "ERROR", "test": "test.analytics.dex_freshness_stg_shipments_shipped_at__43200.28abf0b4d3", "evidence": false}], "severity": "ERROR", "opening_source": "dbt_run_results", "coverage": {"source": "dbt_run_results", "heartbeat": "source_runs", "segments": [{"kind": "runs", "state": "observed_bad", "reason": null, "from_run": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "to_run": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "runs": 1, "after_run": null, "before_run": null}]}, "onset": {"after": "unknown", "through": {"run": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "sequence": 1, "at": "2026-12-06T20:29:00Z", "commit": "unknown", "commit_basis": "unknown"}, "unobserved_runs": 0, "missed_runs": 0, "reasons": ["retention"], "commits": null}, "retention_bound": {"dbt_run_results": {"run": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "at": "2026-12-06T20:29:00Z", "source": "dbt_run_results"}}, "state": "open", "closed_by": null, "ended_reason": null, "schedule": {"basis": "unknown", "series": null, "source": "dbt_run_results", "median_gap_seconds": null, "points": 1, "allowance_seconds": null}}, {"subject": {"kind": "unique_id", "key": "test.analytics.unique_stg_order_items_order_item_id.90e333a108"}, "signal": {"column": null, "metric": null}, "tests": ["test.analytics.unique_stg_order_items_order_item_id.90e333a108"], "first_observed": "unknown", "last_observed": {"run": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "at": "2026-12-06T20:29:00Z", "source": "dbt_run_results"}, "observations": [{"run": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "at": "2026-12-06T20:29:00Z", "commit": null, "source": "dbt_run_results", "outcome": "bad", "severity": "ERROR", "test": "test.analytics.unique_stg_order_items_order_item_id.90e333a108", "evidence": false}], "severity": "ERROR", "opening_source": "dbt_run_results", "coverage": {"source": "dbt_run_results", "heartbeat": "source_runs", "segments": [{"kind": "runs", "state": "observed_bad", "reason": null, "from_run": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "to_run": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "runs": 1, "after_run": null, "before_run": null}]}, "onset": {"after": "unknown", "through": {"run": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "sequence": 1, "at": "2026-12-06T20:29:00Z", "commit": "unknown", "commit_basis": "unknown"}, "unobserved_runs": 0, "missed_runs": 0, "reasons": ["retention"], "commits": null}, "retention_bound": {"dbt_run_results": {"run": "419b3a00-2ab1-9650-aba3-357006f2c7e9", "at": "2026-12-06T20:29:00Z", "source": "dbt_run_results"}}, "state": "open", "closed_by": null, "ended_reason": null, "schedule": {"basis": "unknown", "series": null, "source": "dbt_run_results", "median_gap_seconds": null, "points": 1, "allowance_seconds": null}}], "schedules": {"dbt_run_results": {"basis": "unknown", "series": null, "source": "dbt_run_results", "median_gap_seconds": null, "points": 1, "allowance_seconds": null}}, "next_steps": [], "notes": ["test outcomes are read from one dbt build invocation (419b3a00-2ab1-9650-aba3-357006f2c7e9) in the project's target path, generated at 2026-12-06T20:29:00.000000Z. One invocation is all run_results.json holds, so no failure has a known start (first_observed: unknown), and every interval before it is unobserved", "no dbt log was found to confirm the invocation that wrote run_results.json; its outcomes are read as found", "dbt's run_results.json holds one invocation, so a failure it reports has no known start, and one fixed since is no longer in it: the next build overwrites the file, so this source reports an open incident and never a close"]}, "connection": {"connector": null, "target": {}, "source": null}, "cost": {"paradigm": null, "estimate": null, "ceiling": null, "estimate_quality": null, "unit": null, "unpriced": null}, "warnings": [], "diffs": [], "errors": [], "reason": null}
+{
+  "status": "ok",
+  "data": {
+    "sources": {
+      "elementary": {
+        "status": "refused",
+        "reason_code": "connection_unavailable",
+        "detail": "no .dex/config.yml found searching from '.' up to the git root: run inside your dex project, pass --repo-root, or pass --connector/--path for an ad-hoc read. DBT_PROFILES_DIR only locates dbt profiles.yml; it does not select dex's connector",
+        "release": "0.26.1"
+      },
+      "dbt_run_results": {
+        "status": "read",
+        "run": {
+          "invocation_id": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+          "generated_at": "2026-12-06T20:29:00.000000Z",
+          "invocation_started_at": "2026-12-06T20:28:18.000000Z",
+          "command": "build",
+          "artifact": "project",
+          "cold": false,
+          "logged": null
+        },
+        "placed": "alone",
+        "folded": true,
+        "counts": {
+          "dropped": 0,
+          "unrecognized": 0,
+          "unattributed": 0,
+          "merged": 0,
+          "claims_unread": 0
+        }
+      }
+    },
+    "window": {
+      "invocations": null,
+      "count": 1,
+      "first": {
+        "invocation_id": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+        "sequence": 1,
+        "at": "2026-12-06T20:29:00+00:00"
+      },
+      "last": {
+        "invocation_id": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+        "sequence": 1,
+        "at": "2026-12-06T20:29:00+00:00"
+      },
+      "after_window": []
+    },
+    "price": { "estimate": null, "settled": null },
+    "incidents": [
+      {
+        "subject": { "kind": "claim", "key": "4e06c7a1957c63cf" },
+        "signal": { "column": null, "metric": null },
+        "tests": [
+          "test.analytics.dex_freshness_stg_shipments_shipped_at__43200.28abf0b4d3"
+        ],
+        "first_observed": "unknown",
+        "last_observed": {
+          "run": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+          "at": "2026-12-06T20:29:00Z",
+          "source": "dbt_run_results"
+        },
+        "observations": [
+          {
+            "run": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+            "at": "2026-12-06T20:29:00Z",
+            "commit": null,
+            "source": "dbt_run_results",
+            "outcome": "bad",
+            "severity": "ERROR",
+            "test": "test.analytics.dex_freshness_stg_shipments_shipped_at__43200.28abf0b4d3",
+            "evidence": false
+          }
+        ],
+        "severity": "ERROR",
+        "opening_source": "dbt_run_results",
+        "coverage": {
+          "source": "dbt_run_results",
+          "heartbeat": "source_runs",
+          "segments": [
+            {
+              "kind": "runs",
+              "state": "observed_bad",
+              "reason": null,
+              "from_run": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+              "to_run": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+              "runs": 1,
+              "after_run": null,
+              "before_run": null
+            }
+          ]
+        },
+        "onset": {
+          "after": "unknown",
+          "through": {
+            "run": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+            "sequence": 1,
+            "at": "2026-12-06T20:29:00Z",
+            "commit": "unknown",
+            "commit_basis": "unknown"
+          },
+          "unobserved_runs": 0,
+          "missed_runs": 0,
+          "reasons": ["retention"],
+          "commits": null
+        },
+        "retention_bound": {
+          "dbt_run_results": {
+            "run": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+            "at": "2026-12-06T20:29:00Z",
+            "source": "dbt_run_results"
+          }
+        },
+        "state": "open",
+        "closed_by": null,
+        "ended_reason": null,
+        "schedule": {
+          "basis": "unknown",
+          "series": null,
+          "source": "dbt_run_results",
+          "median_gap_seconds": null,
+          "points": 1,
+          "allowance_seconds": null
+        }
+      },
+      {
+        "subject": {
+          "kind": "unique_id",
+          "key": "test.analytics.unique_stg_order_items_order_item_id.90e333a108"
+        },
+        "signal": { "column": null, "metric": null },
+        "tests": [
+          "test.analytics.unique_stg_order_items_order_item_id.90e333a108"
+        ],
+        "first_observed": "unknown",
+        "last_observed": {
+          "run": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+          "at": "2026-12-06T20:29:00Z",
+          "source": "dbt_run_results"
+        },
+        "observations": [
+          {
+            "run": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+            "at": "2026-12-06T20:29:00Z",
+            "commit": null,
+            "source": "dbt_run_results",
+            "outcome": "bad",
+            "severity": "ERROR",
+            "test": "test.analytics.unique_stg_order_items_order_item_id.90e333a108",
+            "evidence": false
+          }
+        ],
+        "severity": "ERROR",
+        "opening_source": "dbt_run_results",
+        "coverage": {
+          "source": "dbt_run_results",
+          "heartbeat": "source_runs",
+          "segments": [
+            {
+              "kind": "runs",
+              "state": "observed_bad",
+              "reason": null,
+              "from_run": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+              "to_run": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+              "runs": 1,
+              "after_run": null,
+              "before_run": null
+            }
+          ]
+        },
+        "onset": {
+          "after": "unknown",
+          "through": {
+            "run": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+            "sequence": 1,
+            "at": "2026-12-06T20:29:00Z",
+            "commit": "unknown",
+            "commit_basis": "unknown"
+          },
+          "unobserved_runs": 0,
+          "missed_runs": 0,
+          "reasons": ["retention"],
+          "commits": null
+        },
+        "retention_bound": {
+          "dbt_run_results": {
+            "run": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+            "at": "2026-12-06T20:29:00Z",
+            "source": "dbt_run_results"
+          }
+        },
+        "state": "open",
+        "closed_by": null,
+        "ended_reason": null,
+        "schedule": {
+          "basis": "unknown",
+          "series": null,
+          "source": "dbt_run_results",
+          "median_gap_seconds": null,
+          "points": 1,
+          "allowance_seconds": null
+        }
+      }
+    ],
+    "schedules": {
+      "dbt_run_results": {
+        "basis": "unknown",
+        "series": null,
+        "source": "dbt_run_results",
+        "median_gap_seconds": null,
+        "points": 1,
+        "allowance_seconds": null
+      }
+    },
+    "next_steps": [],
+    "notes": [
+      "test outcomes are read from one dbt build invocation (419b3a00-2ab1-9650-aba3-357006f2c7e9) in the project's target path, generated at 2026-12-06T20:29:00.000000Z. One invocation is all run_results.json holds, so no failure has a known start (first_observed: unknown), and every interval before it is unobserved",
+      "no dbt log was found to confirm the invocation that wrote run_results.json; its outcomes are read as found",
+      "dbt's run_results.json holds one invocation, so a failure it reports has no known start, and one fixed since is no longer in it: the next build overwrites the file, so this source reports an open incident and never a close"
+    ]
+  },
+  "connection": { "connector": null, "target": {}, "source": null },
+  "cost": {
+    "paradigm": null,
+    "estimate": null,
+    "ceiling": null,
+    "estimate_quality": null,
+    "unit": null,
+    "unpriced": null
+  },
+  "warnings": [],
+  "diffs": [],
+  "errors": [],
+  "reason": null
+}
