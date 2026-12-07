@@ -23,6 +23,8 @@ connect:
       shaper:
         source: git
         repository: "git+https://github.com/taleshape-com/dsui-shaper-adapter"
+        # Pin a release tag or a reviewed commit.
+        ref: main
 
     services:
       - id: shaper
@@ -51,3 +53,4 @@ faq:
   - { question: "Does the browser get my API key?", answer: "No. The key stays on the DSUI server. The dashboard frame receives a short-lived token that reads one dashboard." }
   - { question: "Can I run a task from DSUI?", answer: "No. Shaper does not let an API key run a task on demand." }
   - { question: "Is there a history of task runs?", answer: "No. Shaper keeps only the latest run of each task." }
+  - { question: "Who maintains the Shaper adapter?", answer: "Taleshape, the team behind Shaper, in its own repository. DSUI downloads and builds it from there when it starts, so it is not part of the official image." }
