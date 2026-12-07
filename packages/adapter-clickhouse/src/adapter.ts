@@ -1,4 +1,4 @@
-import { defineAdapter } from "@northgraindata/dsui-adapter-sdk";
+import { defineAdapter, pageArtwork } from "@northgraindata/dsui-adapter-sdk";
 import { actions, queryFailed, querySucceeded } from "./actions.js";
 import { type ClickHouseClient, createClickHouseClient } from "./client.js";
 import {
@@ -9,9 +9,62 @@ import {
 import type { ClickHouseContext } from "./context.js";
 import { clickhouseHealth } from "./health.js";
 import { clickhouseIconUrl } from "./logo.js";
-import { pages } from "./pages.js";
+import { accessPage } from "./pages/access.js";
+import { catalogPage } from "./pages/catalog.js";
+import { clusterPage, replicaDetailPage } from "./pages/cluster.js";
+import { mutationDetailPage, operationsPage } from "./pages/operations.js";
+import { overviewPage } from "./pages/overview.js";
+import {
+  executionDetailPage,
+  patternDetailPage,
+  queriesPage,
+} from "./pages/queries.js";
+import { settingsPage } from "./pages/settings.js";
+import { sqlPage } from "./pages/sql.js";
+import { storagePage } from "./pages/storage.js";
+import { tablePage } from "./pages/table.js";
 import { presentation } from "./presentation";
-import { catalogResources } from "./resources.js";
+import {
+  analyzeAvailable,
+  catalogPageItems,
+  chTableColumns,
+  chTablePartitions,
+  chTablePreview,
+  chTablePreviewColumns,
+  tableDetail,
+  workbenchSchema,
+} from "./resources/catalog.js";
+import {
+  clusterHosts,
+  mergesList,
+  mutationDetail,
+  mutationsList,
+  replicaDetail,
+  replicasList,
+} from "./resources/ops.js";
+import {
+  costliestPatterns,
+  overviewIssues,
+  overviewMetrics,
+  recentErrors,
+} from "./resources/overview.js";
+import {
+  executionDetail,
+  executionsPage,
+  patternDetail,
+  patternsPage,
+  processesPage,
+} from "./resources/queries.js";
+import {
+  accessRoles,
+  accessUsers,
+  settingsPageItems,
+  storageBackups,
+  storageByDatabase,
+  storageDetached,
+  storageDisks,
+  storageLargest,
+} from "./resources/server.js";
 
 export function createClickHouseAdapter(
   createClient: (
@@ -28,6 +81,38 @@ export function createClickHouseAdapter(
       presentation,
       description:
         "Explore ClickHouse databases, run SQL, and monitor active queries.",
+      navigation: [
+        {
+          items: [
+            { path: "/", label: "Overview", art: pageArtwork("home") },
+            {
+              path: "/queries",
+              label: "Queries",
+              art: pageArtwork("performance"),
+            },
+            { path: "/catalog", label: "Catalog", art: pageArtwork("tables") },
+            {
+              path: "/operations",
+              label: "Operations",
+              art: pageArtwork("merges"),
+            },
+            { path: "/sql", label: "SQL", art: pageArtwork("query") },
+          ],
+        },
+        {
+          group: "Server",
+          items: [
+            { path: "/cluster", label: "Cluster", art: pageArtwork("lineage") },
+            { path: "/storage", label: "Storage", art: pageArtwork("storage") },
+            { path: "/access", label: "Access", art: pageArtwork("users") },
+            {
+              path: "/settings",
+              label: "Settings",
+              art: pageArtwork("deployment"),
+            },
+          ],
+        },
+      ],
     },
     connectionMethods: {
       structured: {
@@ -60,9 +145,56 @@ export function createClickHouseAdapter(
     disposeContext: (ctx) => ctx.client.dispose(),
     latencyBudgetMs: 1000,
     health: clickhouseHealth,
-    resources: catalogResources,
+    resources: [
+      overviewMetrics,
+      overviewIssues,
+      costliestPatterns,
+      recentErrors,
+      processesPage,
+      patternsPage,
+      patternDetail,
+      executionsPage,
+      executionDetail,
+      catalogPageItems,
+      tableDetail,
+      chTableColumns,
+      chTablePartitions,
+      chTablePreview,
+      chTablePreviewColumns,
+      workbenchSchema,
+      analyzeAvailable,
+      mutationsList,
+      mutationDetail,
+      mergesList,
+      clusterHosts,
+      replicasList,
+      replicaDetail,
+      storageDisks,
+      storageByDatabase,
+      storageLargest,
+      storageBackups,
+      storageDetached,
+      accessUsers,
+      accessRoles,
+      settingsPageItems,
+    ],
     actions,
-    pages,
+    pages: [
+      overviewPage,
+      queriesPage,
+      patternDetailPage,
+      executionDetailPage,
+      catalogPage,
+      tablePage,
+      operationsPage,
+      mutationDetailPage,
+      sqlPage,
+      clusterPage,
+      replicaDetailPage,
+      storagePage,
+      accessPage,
+      settingsPage,
+    ],
     signals: [querySucceeded, queryFailed],
   });
 }

@@ -1,3 +1,4 @@
+import type { Page, PageQuery } from "@northgraindata/dsui-adapter-sdk";
 import { z } from "@northgraindata/dsui-adapter-sdk";
 
 export const airflowConnectionSchema = z.object({
@@ -45,10 +46,15 @@ export interface DagSummary {
   owners: string;
   tags: string;
   nextRun: string;
+  tagList: string[];
+  ownerList: string[];
 }
 
 export interface DagDetails extends DagSummary {
   fileLocation: string;
+  /** The file's path inside its bundle, where Airflow gives it. */
+  relativeFile: string;
+  hasImportErrors: boolean;
 }
 
 export interface DagTask {
@@ -108,6 +114,9 @@ export interface Asset {
   updatedAt: string;
   consumingDags: string;
   producingTasks: string;
+  /** The DAGs scheduled on it, and those with a task that writes it. */
+  consumerDags: readonly string[];
+  producerDags: readonly string[];
 }
 
 export interface AssetEvent {
@@ -118,6 +127,8 @@ export interface AssetEvent {
   sourceTaskId: string;
   sourceRunId: string;
   sourceMapIndex: number | null;
+  /** How many DAG runs the event started. */
+  triggeredRuns: number;
 }
 
 export interface AirflowConnection {
@@ -146,14 +157,6 @@ export interface AirflowPool {
   description: string;
 }
 
-export interface AirflowUser {
-  username: string;
-  name: string;
-  email: string;
-  active: boolean;
-  roles: string;
-}
-
 export interface AirflowEventLog {
   eventLogId: string;
   timestamp: string;
@@ -161,6 +164,26 @@ export interface AirflowEventLog {
   dagId: string;
   taskId: string;
   owner: string;
+}
+
+export type DagOrder = "dag_id" | "-last_run_start_date" | "next_dagrun";
+
+export interface DagPageQuery extends PageQuery {
+  paused?: boolean;
+  /** The state of each DAG's latest run. */
+  latest?: string;
+  tag?: string;
+  owner?: string;
+  order?: DagOrder;
+}
+
+export interface RunPageQuery {
+  limit: number;
+  offset: number;
+  state?: string;
+  runType?: string;
+  /** Only runs due at or after this time. */
+  since: string;
 }
 
 export interface AirflowClient {
@@ -174,10 +197,64 @@ export interface AirflowClient {
   /** Components Airflow reports on, such as its scheduler heartbeat. */
   getHealth(signal?: AbortSignal): Promise<AirflowComponentHealth[]>;
   listDags(signal?: AbortSignal): Promise<DagSummary[]>;
+  /**
+   * What the DAG list can be narrowed and ordered by. Airflow 2's list has
+   * no parameter for the latest run's state or for owners.
+   */
+  readonly dagFilters: readonly string[];
+  listDagPage(
+    query: DagPageQuery,
+    signal?: AbortSignal,
+  ): Promise<Page<DagSummary>>;
+  listDagTags(signal?: AbortSignal): Promise<string[]>;
+  /** The assets a DAG waits for or writes. */
+  listDagAssets(dagId: string, signal?: AbortSignal): Promise<Asset[]>;
+  /**
+   * What runs of every DAG can be narrowed by. Airflow 2's list has no
+   * parameter for the run type, and neither version can search by DAG name.
+   */
+  readonly runFilters: readonly string[];
+  listRunPage(query: RunPageQuery, signal?: AbortSignal): Promise<Page<DagRun>>;
+  /**
+   * Runs of the named DAGs, newest first. This request is the only one that
+   * takes several DAGs, and it has no run type filter.
+   */
+  listRunsOfDags(
+    dagIds: readonly string[],
+    query: RunPageQuery,
+    signal?: AbortSignal,
+  ): Promise<Page<DagRun>>;
+  /**
+   * The task instances of some of one DAG's runs, all pages of them. `since`
+   * is when the oldest of the runs was due.
+   */
+  listGridInstances(
+    dagId: string,
+    runs: { ids: readonly string[]; since: string },
+    signal?: AbortSignal,
+  ): Promise<TaskInstance[]>;
+  /** Clears every task instance of one run, so it runs again. */
+  clearRun(
+    dagId: string,
+    dagRunId: string,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  /** Clears the failed task instances of one run, so Airflow runs them again. */
+  clearFailedTasks(
+    dagId: string,
+    dagRunId: string,
+    signal?: AbortSignal,
+  ): Promise<void>;
   getDag(dagId: string, signal?: AbortSignal): Promise<DagDetails>;
   getDagSource(dagId: string, signal?: AbortSignal): Promise<string>;
   listDagTasks(dagId: string, signal?: AbortSignal): Promise<DagTask[]>;
+  /** The newest 100 runs, for summaries and the latest graph. */
   listDagRuns(dagId: string, signal?: AbortSignal): Promise<DagRun[]>;
+  listDagRunPage(
+    dagId: string,
+    query: PageQuery & { state?: string },
+    signal?: AbortSignal,
+  ): Promise<Page<DagRun>>;
   getDagRun(
     dagId: string,
     dagRunId: string,
@@ -217,10 +294,17 @@ export interface AirflowClient {
     onlyFailed: boolean,
     signal?: AbortSignal,
   ): Promise<void>;
-  listAssets(signal?: AbortSignal): Promise<Asset[]>;
+  listAssetPage(query: PageQuery, signal?: AbortSignal): Promise<Page<Asset>>;
   getAsset(assetId: number, signal?: AbortSignal): Promise<Asset>;
-  listAssetEvents(assetId: number, signal?: AbortSignal): Promise<AssetEvent[]>;
-  listConnections(signal?: AbortSignal): Promise<AirflowConnection[]>;
+  listAssetEventPage(
+    assetId: number,
+    query: PageQuery,
+    signal?: AbortSignal,
+  ): Promise<Page<AssetEvent>>;
+  listConnectionPage(
+    query: PageQuery,
+    signal?: AbortSignal,
+  ): Promise<Page<AirflowConnection>>;
   createConnection(
     input: Omit<AirflowConnection, "port"> & {
       port?: number;
@@ -238,7 +322,10 @@ export interface AirflowClient {
     signal?: AbortSignal,
   ): Promise<AirflowConnection>;
   deleteConnection(connectionId: string, signal?: AbortSignal): Promise<void>;
-  listVariables(signal?: AbortSignal): Promise<AirflowVariable[]>;
+  listVariablePage(
+    query: PageQuery,
+    signal?: AbortSignal,
+  ): Promise<Page<AirflowVariable>>;
   createVariable(
     input: { key: string; value: string; description?: string },
     signal?: AbortSignal,
@@ -247,8 +334,13 @@ export interface AirflowClient {
     input: { key: string; value: string; description?: string },
     signal?: AbortSignal,
   ): Promise<AirflowVariable>;
+  /** One variable's value, which lists do not all carry. */
+  getVariable(key: string, signal?: AbortSignal): Promise<string>;
   deleteVariable(key: string, signal?: AbortSignal): Promise<void>;
-  listPools(signal?: AbortSignal): Promise<AirflowPool[]>;
+  listPoolPage(
+    query: PageQuery,
+    signal?: AbortSignal,
+  ): Promise<Page<AirflowPool>>;
   createPool(
     input: { name: string; slots: number; description?: string },
     signal?: AbortSignal,
@@ -258,9 +350,16 @@ export interface AirflowClient {
     signal?: AbortSignal,
   ): Promise<AirflowPool>;
   deletePool(name: string, signal?: AbortSignal): Promise<void>;
-  listEventLogs(signal?: AbortSignal): Promise<AirflowEventLog[]>;
-  listUsers(signal?: AbortSignal): Promise<AirflowUser[]>;
-  supportsUserAdministration(): boolean;
+  /** Newest first. */
+  listEventLogPage(
+    query: PageQuery & {
+      owner?: string;
+      after?: string;
+      event?: string;
+      dagId?: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<Page<AirflowEventLog>>;
 }
 
 export interface AirflowContext {

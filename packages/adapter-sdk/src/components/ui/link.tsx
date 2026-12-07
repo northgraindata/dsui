@@ -9,12 +9,16 @@ export function Link({ client, node, context }: ComponentProps) {
   if (!href || !label) return null;
   if (props.external || /^https?:\/\//i.test(href))
     return (
-      <a href={href} target="_blank" rel="noreferrer">
+      <a className="dsui-link" href={href} target="_blank" rel="noreferrer">
         {label}
       </a>
     );
   return (
-    <button type="button" onClick={() => client.navigate(href)}>
+    <button
+      type="button"
+      className="dsui-link"
+      onClick={() => client.navigate(href)}
+    >
       {label}
     </button>
   );

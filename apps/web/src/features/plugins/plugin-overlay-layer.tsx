@@ -489,7 +489,8 @@ export function PluginOverlayLayer() {
   useEffect(() => {
     if (!active || closed) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+      // A menu or dialog open inside the overlay takes the key for itself.
+      if (event.key === "Escape" && !event.defaultPrevented) close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

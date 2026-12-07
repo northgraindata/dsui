@@ -1,0 +1,25 @@
+{
+  "name": "RunGrid",
+  "description": "A pipeline's latest runs against its tasks, with the chosen run's timeline or graph and each task's log.",
+  "props": {
+    "source": {
+      "description": "Resource binding that returns the runs, tasks and legend"
+    },
+    "view": {
+      "description": "`history` is the grid with the chosen run; `graph` draws that run"
+    },
+    "run": {
+      "description": "The run chosen at first; the newest when omitted"
+    },
+    "links": {
+      "description": "Resource binding for the Data panel beside a run"
+    },
+    "logResourceId": {
+      "description": "The resource that returns a task's log lines"
+    },
+    "actions": {
+      "description": "`terminateRun`, `clearRun` and `clearTask` actions"
+    }
+  },
+  "example": "RunGrid({\n  source: grid({ dagId }),\n  view: \"history\",\n  logResourceId: taskLog.id,\n  actions: {\n    clearTask: { label: \"Clear task\", action: clearTask, input: { taskId: \"taskId\" } },\n  },\n})"
+}

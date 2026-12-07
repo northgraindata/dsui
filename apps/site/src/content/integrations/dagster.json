@@ -1,0 +1,16 @@
+{
+  "name": "Dagster",
+  "category": "orchestration",
+  "tier": "official",
+  "order": 5,
+  "tagline": "Follow lineage from a stale asset to the run behind it.",
+  "features": [
+    "Interactive asset lineage graph",
+    "Materialize assets and launch jobs",
+    "Control schedules and sensors"
+  ],
+  "logo": "/assets/logos/dagster.svg",
+  "docs": "/integrations/dagster",
+  "source": "https://github.com/northgraindata/dsui/tree/main/packages/adapter-dagster",
+  "picker": true
+}

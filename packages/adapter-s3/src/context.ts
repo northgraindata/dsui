@@ -40,6 +40,12 @@ export interface ObjectPage {
   rows: S3Object[];
   nextToken?: string;
 }
+export interface MultipartUpload {
+  id: string;
+  key: string;
+  started: string;
+  parts?: number;
+}
 export interface BucketInfo {
   versioning: string;
   encryption: string;
@@ -49,6 +55,7 @@ export interface BucketInfo {
   partial: boolean;
   multipartUploads: number;
   multipartPartial: boolean;
+  uploads?: MultipartUpload[];
 }
 export interface Preview {
   kind: "text" | "image" | "binary";
@@ -116,6 +123,10 @@ export interface S3Client {
     input: { bucket: string; prefix: string },
     signal?: AbortSignal,
   ): Promise<{ base64: string; filename: string }>;
+  abortMultipartUpload?(
+    input: { bucket: string; key: string; uploadId: string },
+    signal?: AbortSignal,
+  ): Promise<void>;
 }
 
 export interface S3Context {

@@ -62,6 +62,8 @@ export function activityMessage(
   services: readonly Service[],
   hasText: boolean,
 ) {
+  if (tools.some((tool) => tool.status === "waiting"))
+    return "Waiting for your approval";
   const running = tools.filter((tool) => tool.status === "running");
   const latest = running.at(-1);
   if (latest) {
@@ -72,4 +74,59 @@ export function activityMessage(
   }
   if (hasText) return "Writing your response";
   return tools.length ? "Processing results" : "Understanding your request";
+}
+
+const sentence = (value: string) => value.replace(/[-_]/g, " ");
+
+/** One finished or running tool call, said as a step the assistant took. */
+export function stepOf(tool: ToolRun, services: readonly Service[]) {
+  const args = record(tool.input);
+  const serviceId = textField(args, "serviceId");
+  const service = services.find((item) => item.id === serviceId);
+  const where = service?.name ?? serviceId;
+  const on = where ? ` on ${where}` : "";
+  const named = (key: string, fallback: string) =>
+    sentence(textField(args, key) ?? fallback);
+  const titles: Record<string, string> = {
+    list_services: "Looked up connected services",
+    list_plugins: "Looked up installed plugins",
+    list_actions: `Looked up what can be done${on}`,
+    list_resources: `Looked up what can be read${on}`,
+    list_events: `Read recent events${on}`,
+    get_service_health: `Checked health${on}`,
+    query_resource: `Read ${named("resourceId", "a resource")}${where ? ` from ${where}` : ""}`,
+    execute_action: `Ran ${named("actionId", "an action")}${on}`,
+    execute_plugin_action: `Ran ${named("actionId", "an action")}`,
+    query_plugin_resource: `Read ${named("resourceId", "a resource")}`,
+  };
+  // Until it has run, an action is named for what it would do, not as done.
+  if (
+    tool.status !== "completed" &&
+    (tool.name === "execute_action" || tool.name === "execute_plugin_action")
+  ) {
+    const name = named("actionId", "an action");
+    titles[tool.name] = `${name.charAt(0).toUpperCase()}${name.slice(1)}${on}`;
+  }
+  return {
+    title: titles[tool.name] ?? `Used ${sentence(tool.name)}${on}`,
+    result: {
+      running: "Running",
+      waiting: "Waiting for you",
+      completed: "",
+      declined: "Not run",
+      error: "Failed",
+    }[tool.status],
+    serviceId: service?.id,
+  };
+}
+
+/** What a step opens to: what was asked and what came back, kept short. */
+export function stepDetail(tool: ToolRun) {
+  const text = (value: unknown) =>
+    typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  const detail = [tool.input, tool.output]
+    .filter((value) => value !== undefined && value !== null)
+    .map(text)
+    .join("\n\n");
+  return detail.length > 4000 ? `${detail.slice(0, 4000)}\n…` : detail;
 }

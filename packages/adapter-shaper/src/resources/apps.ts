@@ -1,206 +1,106 @@
 import { defineResource, poll, z } from "@northgraindata/dsui-adapter-sdk";
+import { browserUrl } from "../client.js";
 import type { ShaperApp, ShaperContext } from "../context.js";
-import { appLocation, formatDuration, formatTimestamp } from "./format.js";
+import {
+  changedBy,
+  dashboardPath,
+  folderPaths,
+  TASK_STATE,
+  taskPath,
+  taskState,
+  VISIBILITY_LABEL,
+} from "./lists.js";
 
-const VISIBILITY_LABEL = {
-  private: "Private",
-  public: "Public",
-  "password-protected": "Password",
-} as const;
+const appPath = (app: ShaperApp) =>
+  app.type === "task" ? taskPath(app.id) : dashboardPath(app.id);
 
-function dashboardRow(app: ShaperApp) {
-  return {
-    id: app.id,
-    type: "dashboard",
-    name: app.name,
-    path: app.path,
-    location: appLocation(app),
-    updatedAt: formatTimestamp(app.updatedAt),
-    updatedBy: app.updatedBy ?? "",
-    visibility: app.visibility ?? "private",
-    visibilityLabel: VISIBILITY_LABEL[app.visibility ?? "private"],
-  };
+const summary = (app: ShaperApp) => ({
+  id: app.id,
+  type: app.type,
+  name: app.name,
+  path: app.path,
+  updatedAt: app.updatedAt,
+  updatedBy: changedBy(app),
+  navigation: [{ label: `Open ${app.name} in DSUI`, path: appPath(app) }],
+});
+
+async function appsOfType(ctx: ShaperContext, type: ShaperApp["type"]) {
+  return (await ctx.client.listApps()).filter((app) => app.type === type);
 }
-
-const TASK_STATUS = {
-  never: { label: "Not run", tone: "muted" },
-  succeeded: { label: "Succeeded", tone: "healthy" },
-  failed: { label: "Failed", tone: "unavailable" },
-} as const;
-
-function taskRow(app: ShaperApp) {
-  const info = app.taskInfo ?? {};
-  let status: keyof typeof TASK_STATUS = "never";
-  if (info.lastRunAt !== undefined)
-    status = info.lastRunSuccess ? "succeeded" : "failed";
-  return {
-    id: app.id,
-    type: "task",
-    name: app.name,
-    path: app.path,
-    location: appLocation(app),
-    status,
-    statusLabel: TASK_STATUS[status].label,
-    statusTone: TASK_STATUS[status].tone,
-    lastRunAt: formatTimestamp(info.lastRunAt),
-    lastRunDuration: formatDuration(info.lastRunDuration),
-    nextRunAt: formatTimestamp(info.nextRunAt),
-    nextRunLabel: info.nextRunAt
-      ? `Next ${formatTimestamp(info.nextRunAt)}`
-      : "",
-  };
-}
-
-const appInput = z.object({ id: z.string().min(1) });
 
 export const dashboards = defineResource({
   id: "dashboards",
   description: "List the dashboards deployed on the Shaper server.",
   query: async (_input: undefined, ctx: ShaperContext) =>
-    (await ctx.client.listApps())
-      .filter((app) => app.type === "dashboard")
-      .map(dashboardRow),
-  refresh: poll("15s"),
+    (await appsOfType(ctx, "dashboard")).map((app) => ({
+      ...summary(app),
+      visibility: app.visibility ?? "private",
+    })),
 });
 
 export const tasks = defineResource({
   id: "tasks",
   description: "List scheduled tasks with their last and next run.",
   query: async (_input: undefined, ctx: ShaperContext) =>
-    (await ctx.client.listApps())
-      .filter((app) => app.type === "task")
-      .map(taskRow),
-  refresh: poll("15s"),
+    (await appsOfType(ctx, "task")).map((app) => ({
+      ...summary(app),
+      state: TASK_STATE[taskState(app)].label,
+      lastRunAt: app.taskInfo?.lastRunAt ?? "",
+      lastRunDurationMs: app.taskInfo?.lastRunDuration ?? null,
+      nextRunAt: app.taskInfo?.nextRunAt ?? "",
+    })),
 });
 
-/** One dashboard or task including its SQL, for the editor pages. */
+/** One dashboard or task with its SQL, for its own page. */
 export const app = defineResource({
   id: "app",
   description:
     "Read one dashboard or task by id, including its SQL source, folder and last update.",
-  input: appInput,
+  input: z.object({ id: z.string().min(1) }),
   query: async ({ id }, ctx: ShaperContext) => {
-    const found = (await ctx.client.listApps()).find(
+    const apps = await ctx.client.listApps();
+    const found = apps.find(
       (candidate) => candidate.id === id && candidate.type !== "_folder",
     );
     if (!found) throw new Error(`Shaper app ${id} was not found`);
+    const state = taskState(found);
+    const visibility = found.visibility ?? "private";
+    // Shaper's own pages, for what an API key may not do.
+    const shaper = new URL(
+      `${found.type === "task" ? "tasks" : "dashboards"}/${encodeURIComponent(id)}`,
+      browserUrl(ctx.config),
+    );
     return {
-      id: found.id,
-      type: found.type,
-      name: found.name,
-      path: found.path,
+      ...summary(found),
       content: found.content ?? "",
-      updatedAt: formatTimestamp(found.updatedAt),
-      createdAt: formatTimestamp(found.createdAt),
-      updatedBy: found.updatedBy ?? "",
-      visibility: found.visibility ?? "private",
-      navigation: [
-        {
-          label: `Open ${found.name} in DSUI`,
-          path:
-            found.type === "dashboard"
-              ? `/dashboards/${encodeURIComponent(found.id)}`
-              : `/tasks/${encodeURIComponent(found.id)}/edit`,
-        },
-      ],
+      visibility,
+      visibilityLabel: VISIBILITY_LABEL[visibility],
+      shaperUrl: shaper.toString(),
+      // Where Shaper serves a shared dashboard to a viewer without an account.
+      sharedUrl:
+        found.type === "dashboard" && visibility !== "private"
+          ? new URL(
+              `view/${encodeURIComponent(id)}`,
+              browserUrl(ctx.config),
+            ).toString()
+          : "",
+      task: {
+        state,
+        label: TASK_STATE[state].label,
+        tone: TASK_STATE[state].tone,
+        lastRunAt: found.taskInfo?.lastRunAt ?? "",
+        lastRunDurationMs: found.taskInfo?.lastRunDuration ?? null,
+        nextRunAt: found.taskInfo?.nextRunAt ?? "",
+      },
     };
   },
+  refresh: poll("30s"),
 });
 
-function tasksOf(apps: readonly ShaperApp[]) {
-  return apps.filter((item) => item.type === "task");
-}
-
-export const overview = defineResource({
-  id: "overview",
-  query: async (_input: undefined, ctx: ShaperContext) => {
-    const apps = await ctx.client.listApps();
-    const tasks = tasksOf(apps).map(taskRow);
-    return {
-      dashboards: apps.filter((item) => item.type === "dashboard").length,
-      tasks: tasks.length,
-      failedTasks: tasks.filter((task) => task.status === "failed").length,
-      neverRun: tasks.filter((task) => task.status === "never").length,
-    };
-  },
-  refresh: poll("15s"),
-});
-
-/** Succeeded, failed and not-yet-run tasks as one proportional bar. */
-export const taskHealth = defineResource({
-  id: "task-health",
-  query: async (_input: undefined, ctx: ShaperContext) => {
-    const tasks = tasksOf(await ctx.client.listApps()).map(taskRow);
-    const count = (status: string) =>
-      tasks.filter((task) => task.status === status).length;
-    const succeeded = count("succeeded");
-    const failed = count("failed");
-    const never = count("never");
-    const segments = [
-      { label: "Succeeded", value: succeeded, tone: "healthy" as const },
-      { label: "Failed", value: failed, tone: "unavailable" as const },
-      { label: "Not run", value: never, tone: "muted" as const },
-    ].filter((segment) => segment.value > 0);
-    return {
-      segments:
-        segments.length > 0
-          ? segments
-          : [{ label: "No tasks", value: 1, tone: "muted" as const }],
-      format: "number" as const,
-      footer:
-        tasks.length === 0
-          ? "Create a task to run SQL on a schedule"
-          : `${tasks.length} task${tasks.length === 1 ? "" : "s"}`,
-    };
-  },
-  refresh: poll("15s"),
-});
-
-/** Tasks whose latest run failed, newest first. */
-export const failingTasks = defineResource({
-  id: "failing-tasks",
-  description: "Tasks whose last run failed.",
+/** The folders that exist, offered when saving or moving. */
+export const folders = defineResource({
+  id: "folders",
+  description: "The folders that hold dashboards and tasks.",
   query: async (_input: undefined, ctx: ShaperContext) =>
-    tasksOf(await ctx.client.listApps())
-      .filter(
-        (task) =>
-          task.taskInfo?.lastRunAt !== undefined &&
-          task.taskInfo.lastRunSuccess === false,
-      )
-      .sort((a, b) =>
-        (b.taskInfo?.lastRunAt ?? "").localeCompare(
-          a.taskInfo?.lastRunAt ?? "",
-        ),
-      )
-      .map(taskRow),
-  refresh: poll("15s"),
-});
-
-/** Scheduled tasks ordered by their next run. */
-export const upcomingTasks = defineResource({
-  id: "upcoming-tasks",
-  description: "Tasks with a scheduled next run, soonest first.",
-  query: async (_input: undefined, ctx: ShaperContext) =>
-    tasksOf(await ctx.client.listApps())
-      .filter((task) => task.taskInfo?.nextRunAt !== undefined)
-      .sort((a, b) =>
-        (a.taskInfo?.nextRunAt ?? "").localeCompare(
-          b.taskInfo?.nextRunAt ?? "",
-        ),
-      )
-      .slice(0, 8)
-      .map(taskRow),
-  refresh: poll("15s"),
-});
-
-export const recentDashboards = defineResource({
-  id: "recent-dashboards",
-  description: "The most recently changed dashboards.",
-  query: async (_input: undefined, ctx: ShaperContext) =>
-    (await ctx.client.listApps())
-      .filter((app) => app.type === "dashboard")
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, 6)
-      .map(dashboardRow),
-  refresh: poll("15s"),
+    folderPaths(await ctx.client.listApps()),
 });

@@ -1,192 +1,24 @@
 ---
-const docsBaseUrl = import.meta.env.DEV
-  ? "http://localhost:4322/docs"
-  : "/docs";
-const contactUrl = "https://github.com/northgraindata/dsui/discussions";
+import TalkAvatar from "@/components/talk-avatar.astro";
+import { contactUrl, pricingGroups, tiers } from "@/lib/pricing";
 
-const tiers = [
-  {
-    id: "community",
-    name: "Community",
-    price: "$0",
-    note: "Open source, Apache-2.0",
-    cta: {
-      label: "Get started",
-      href: `${docsBaseUrl}/getting-started/quickstart`,
-    },
-    description: "For builders who want full control.",
-    featured: false,
-  },
-  {
-    id: "cloud",
-    name: "Cloud",
-    price: "Pricing on request",
-    note: "Pro plugins and managed cloud",
-    cta: { label: "Talk to us", href: contactUrl },
-    description: "For teams ready to hand off the operations.",
-    featured: true,
-  },
-  {
-    id: "enterprise",
-    name: "Enterprise",
-    price: "Pricing on request",
-    note: "Deployed in your cloud",
-    cta: { label: "Talk to us", href: contactUrl },
-    description: "For organizations with their own requirements.",
-    featured: false,
-  },
-] as const;
-
-// true = included, false = not included, string = shown as text.
-type Cell = boolean | string;
-type Row = {
-  label: string;
-  hint?: string;
-  icon?: string;
-  values: readonly [Cell, Cell, Cell];
-};
-type Group = { title: string; rows: readonly Row[] };
-
-const groups: readonly Group[] = [
-  {
-    title: "Platform",
-    rows: [
-      {
-        label: "Workspace for your whole data stack",
-        values: [true, true, true],
-      },
-      {
-        label: "Built-in adapters",
-        hint: "Airflow, dbt, PostgreSQL, ClickHouse, S3-compatible, DuckDB, Trino",
-        values: [true, true, true],
-      },
-      {
-        label: "Connections encrypted with your master key",
-        values: [true, true, true],
-      },
-    ],
-  },
-  {
-    title: "Plugins",
-    rows: [
-      {
-        label: "AI assistant",
-        icon: "/assets/dsui-agent-icon.webp",
-        values: [true, true, true],
-      },
-      {
-        label: "AI usage included",
-        hint: "AI assistant and AI diagnostics",
-        values: [false, true, true],
-      },
-      {
-        label: "Service health",
-        icon: "/assets/service-health-icon.webp",
-        values: [true, true, true],
-      },
-      {
-        label: "Monitoring",
-        icon: "/assets/host-monitoring-icon.webp",
-        values: [true, true, true],
-      },
-      {
-        label: "Code repository",
-        icon: "/assets/code-repositories-icon.webp",
-        values: [true, true, true],
-      },
-      {
-        label: "Notifications",
-        icon: "/assets/notifications-icon.webp",
-        hint: "Slack and Discord, rules, delivery history",
-        values: [false, true, true],
-      },
-      {
-        label: "AI diagnostics",
-        icon: "/assets/ai-diagnostics-icon.webp",
-        hint: "Evidence-based reports and draft pull requests",
-        values: [false, true, true],
-      },
-      {
-        label: "Team access",
-        icon: "/assets/team-access-icon.webp",
-        hint: "Teams, roles and service-level access",
-        values: [false, true, true],
-      },
-      {
-        label: "MCP",
-        icon: "/assets/mcp-icon.webp",
-        hint: "Connect AI clients with scoped access to your services",
-        values: [false, true, true],
-      },
-      { label: "Early access to new Pro plugins", values: [false, true, true] },
-    ],
-  },
-  {
-    title: "Extensibility",
-    rows: [
-      { label: "Adapter SDK and Plugin SDK", values: [true, true, true] },
-      {
-        label: "Private adapters and plugins",
-        hint: "Pulled from your own git and built on startup",
-        values: [true, true, true],
-      },
-      {
-        label: "Help building custom adapters and plugins",
-        values: [false, false, true],
-      },
-    ],
-  },
-  {
-    title: "Deployment",
-    rows: [
-      { label: "Self-hosted with npx or Docker", values: [true, true, true] },
-      { label: "Managed cloud, hosted by us", values: [false, true, true] },
-      {
-        label: "Deployed into your AWS, Azure or GCP account",
-        values: [false, false, true],
-      },
-      {
-        label: "Data stays in your own cloud",
-        values: ["Self-hosted", "Self-hosted", true],
-      },
-      {
-        label: "Private networking to your services",
-        values: [false, false, true],
-      },
-    ],
-  },
-  {
-    title: "Security and access",
-    rows: [
-      { label: "Email and password sign-in", values: [false, true, true] },
-      { label: "Role-based access by team", values: [false, true, true] },
-      { label: "Single sign-on (SSO)", values: [false, false, true] },
-      { label: "Audit log", values: [false, false, true] },
-      { label: "Security review with your team", values: [false, false, true] },
-    ],
-  },
-  {
-    title: "Support",
-    rows: [
-      { label: "Documentation and GitHub issues", values: [true, true, true] },
-      { label: "Email support", values: [false, true, true] },
-      {
-        label: "Dedicated support and onboarding",
-        values: [false, false, true],
-      },
-      { label: "Custom contract and invoicing", values: [false, false, true] },
-    ],
-  },
-];
+interface Props {
+  /** "h1" where the table is the page itself. */
+  headingLevel?: "h1" | "h2";
+  /** Only the plans, with a link to the full comparison. */
+  compact?: boolean;
+}
+const { headingLevel: Heading = "h2", compact = false } = Astro.props;
+const groups = compact ? [] : await pricingGroups();
 ---
 
 <section id="pricing" class="pricing-section relative overflow-clip px-6 py-24 text-foreground sm:py-32" aria-labelledby="pricing-title">
   <div class="mx-auto max-w-6xl">
     <div class="max-w-2xl">
       <p class="mb-5 font-mono text-[11px] tracking-[0.16em] text-brand-muted">PRICING</p>
-      <h2 id="pricing-title" class="text-balance text-4xl font-semibold tracking-tight sm:text-6xl">
+      <Heading id="pricing-title" class="text-balance text-4xl font-semibold tracking-tight sm:text-6xl">
         Open source at the core.<br />Choose how you run it.
-      </h2>
+      </Heading>
       <p class="mt-6 text-pretty text-base leading-7 text-copy sm:text-lg">
         The platform and its SDKs are open source. Paid tiers add plugins built by us, hosting we manage, and deployment into your own cloud.
       </p>
@@ -215,9 +47,10 @@ const groups: readonly Group[] = [
                   <span class="tier-name">{tier.name}</span>
                 </span>
                 <span class="tier-description">{tier.description}</span>
-                <span class:list={["tier-price", { "tier-price-free": tier.id === "community" }]}>{tier.price}</span>
+                <span class:list={["tier-price", { "tier-price-large": "period" in tier || tier.id === "community" }]}>{tier.price}{"period" in tier && <small>{tier.period}</small>}</span>
                 <span class="tier-note">{tier.note}</span>
-                <a class:list={["pricing-cta", { "pricing-cta-primary": tier.featured }]} href={tier.cta.href}>{tier.cta.label}<span aria-hidden="true">↗</span></a>
+                <a class:list={["pricing-cta", { "pricing-cta-primary": tier.featured }]} href={tier.cta.href} data-cloud-link={tier.id === "cloud" ? "pricing" : undefined}>{tier.cta.label === "Talk to us" && <TalkAvatar />}{tier.cta.label}<span aria-hidden="true">↗</span></a>
+                {"contact" in tier && <a class="pricing-cta pricing-contact" href={contactUrl}><TalkAvatar />Talk to us<span aria-hidden="true">↗</span></a>}
               </th>
             ))}
           </tr>
@@ -254,18 +87,27 @@ const groups: readonly Group[] = [
             ))}
           </tbody>
         ))}
+        {!compact && (
         <tfoot>
           <tr>
             <th scope="row" class="pricing-foot-label">Ready when you are.</th>
             {tiers.map((tier) => (
               <td class="pricing-foot">
-                <a class:list={["pricing-cta", { "pricing-cta-primary": tier.featured }]} href={tier.cta.href}>{tier.cta.label}<span aria-hidden="true">↗</span></a>
+                <a class:list={["pricing-cta", { "pricing-cta-primary": tier.featured }]} href={tier.cta.href} data-cloud-link={tier.id === "cloud" ? "pricing" : undefined}>{tier.cta.label === "Talk to us" && <TalkAvatar />}{tier.cta.label}<span aria-hidden="true">↗</span></a>
+                {"contact" in tier && <a class="pricing-cta pricing-contact" href={contactUrl}><TalkAvatar />Talk to us<span aria-hidden="true">↗</span></a>}
               </td>
             ))}
           </tr>
         </tfoot>
+        )}
       </table>
     </div>
+    {compact && (
+      <div class="pricing-all">
+        <a href="/pricing/">Compare every feature <span aria-hidden="true">→</span></a>
+        <a href="/deployments/">Cloud vs self-hosted <span aria-hidden="true">→</span></a>
+      </div>
+    )}
 
   </div>
 </section>
@@ -290,13 +132,16 @@ const groups: readonly Group[] = [
   .tier-name { font-size: 19px; font-weight: 500; letter-spacing: -.035em; color: var(--ds-color-foreground); }
   .tier-description { display: block; min-height: 54px; margin-top: 14px; color: var(--ds-color-copy-subtle); font-size: 12px; line-height: 1.7; }
   .tier-price { display: flex; align-items: end; min-height: 56px; margin-top: 24px; color: var(--ds-color-foreground); font-size: 22px; font-weight: 500; line-height: 1.25; letter-spacing: -.04em; }
-  .tier-price-free { font-size: 38px; line-height: 1; }
+  .tier-price-large { font-size: 38px; line-height: 1; }
   .tier-note { display: block; min-height: 36px; margin-top: 9px; font-size: 10px; line-height: 1.7; color: var(--ds-color-copy-subtle); }
-  .pricing-cta { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--ds-color-copy) 23%, transparent); border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--ds-color-copy); }
+  .pricing-cta { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--ds-color-copy) 23%, transparent); border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--ds-color-copy); }
   .pricing-head .pricing-cta { margin-top: 14px; }
-  .pricing-cta > span { color: var(--ds-color-copy-subtle); }
+  .tier-price small { margin: 0 0 3px 3px; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--ds-color-copy-subtle); }
+  .pricing-cta + .pricing-contact, .pricing-head .pricing-cta + .pricing-contact { margin-top: 8px; }
+  .pricing-foot { vertical-align: top; }
+  .pricing-cta > span:not(.talk-avatars) { margin-left: auto; color: var(--ds-color-copy-subtle); }
   .pricing-cta-primary { background: var(--ds-color-brand-strong); border-color: var(--ds-color-brand-strong); color: var(--ds-color-foreground); }
-  .pricing-cta-primary > span { color: var(--ds-color-brand-softest); }
+  .pricing-cta-primary > span:not(.talk-avatars) { color: var(--ds-color-brand-softest); }
   .pricing-cta:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 4px; }
   .group-row th { padding: 32px 0 14px; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-copy) 20%, transparent); text-align: left; }
   .group-heading { position: sticky; left: 0; display: inline-flex; align-items: center; gap: 12px; color: var(--ds-color-foreground); font-size: 13px; font-weight: 500; letter-spacing: -.01em; }
@@ -316,7 +161,9 @@ const groups: readonly Group[] = [
   .pricing-foot { padding: 28px 24px; border-top: 1px solid color-mix(in srgb, var(--ds-color-copy) 22%, transparent); border-left: 1px solid color-mix(in srgb, var(--ds-color-copy) 10%, transparent); }
   .pricing-foot-label { padding: 28px 24px 28px 0; border-top: 1px solid color-mix(in srgb, var(--ds-color-copy) 22%, transparent); color: var(--ds-color-copy-subtle); font-size: 12px; text-align: left; }
   .pricing-scroll-hint { display: none; }
+  .pricing-all { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 32px; margin-top: 22px; font-size: 13.5px; font-weight: 600; color: var(--ds-color-brand-muted); }
+  .pricing-all a:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 4px; }
   @media (hover: hover) and (pointer: fine) { .pricing-cta:hover { border-color: var(--ds-color-copy-subtle); background: color-mix(in srgb, var(--ds-color-copy) 6%, transparent); } .pricing-cta-primary:hover { background: var(--ds-color-brand-deep); border-color: var(--ds-color-brand-deep); } tbody tr:not(.group-row):hover > * { background: color-mix(in srgb, var(--ds-color-surface) 70%, var(--ds-color-canvas)); } }
-  @media (max-width: 900px) { .pricing-head, .pricing-foot { padding-inline: 18px; } .tier-name { font-size: 18px; } .tier-price { font-size: 20px; } .tier-price-free { font-size: 36px; } }
-  @media (max-width: 760px) { .pricing-scroll-hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 36px; color: var(--ds-color-copy-subtle); font-size: 11px; } .pricing-scroll { margin-top: 14px; } .pricing-table { min-width: 640px; } .col-feature { width: 160px; } .tier-description { min-height: 64px; } .tier-price { font-size: 18px; } .tier-price-free { font-size: 34px; } .pricing-intro { padding-right: 24px; } .comparison-title { font-size: 21px; } }
+  @media (max-width: 900px) { .pricing-head, .pricing-foot { padding-inline: 18px; } .tier-name { font-size: 18px; } .tier-price { font-size: 20px; } .tier-price-large { font-size: 36px; } }
+  @media (max-width: 760px) { .pricing-scroll-hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 36px; color: var(--ds-color-copy-subtle); font-size: 11px; } .pricing-scroll { margin-top: 14px; } .pricing-table { min-width: 640px; } .col-feature { width: 160px; } .tier-description { min-height: 64px; } .tier-price { font-size: 18px; } .tier-price-large { font-size: 34px; } .pricing-intro { padding-right: 24px; } .comparison-title { font-size: 21px; } }
 </style>

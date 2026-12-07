@@ -4,6 +4,16 @@
  */
 import { z } from "zod";
 
+// What the host passes to a browser bundle as `createComponents`' third argument.
+export type {
+  ConfirmDialogProps as UiConfirmDialogProps,
+  MenuProps as UiMenuProps,
+  Notify as UiNotify,
+  SelectOption as UiSelectOption,
+  SelectProps as UiSelectProps,
+  TooltipProps as UiTooltipProps,
+  UiKit,
+} from "@northgraindata/dsui-ui/kit";
 export {
   type ActionBinding,
   type ActionDefinition,
@@ -28,6 +38,7 @@ export {
   type AdapterHealthReport,
   type AdapterHealthRuntime,
   type AdapterInfo,
+  type AdapterNavigation,
   type AdapterPresentation,
   type ConnectionMethodDefinition,
   type ConnectionRequestConcurrency,
@@ -40,6 +51,7 @@ export {
   scoreChecks,
   statusFor,
 } from "./adapter/index";
+export { type ArtworkName, pageArtwork } from "./art";
 export {
   assertBlobKey,
   type BlobInfo,
@@ -54,6 +66,13 @@ export {
   Button,
   type ButtonNode,
   type ButtonProps,
+  Callout,
+  type CalloutNode,
+  type CalloutProps,
+  type CapacityCard,
+  CapacityCards,
+  type CapacityCardsData,
+  type CapacityCardsProps,
   Card,
   type CardBadgeTone,
   type CardNode,
@@ -79,11 +98,26 @@ export {
   Columns,
   type ColumnsColumn,
   type ColumnsNode,
+  ColumnsPanel,
+  type ColumnsPanelProps,
   type ColumnsProps,
+  CommandBar,
+  type CommandBarNode,
+  type CommandBarProps,
   type ComponentReferenceNode,
   type ComponentReferenceProps,
+  DataPreview,
+  type DataPreviewProps,
   defineComponent,
+  ExpandableList,
+  type ExpandableListProps,
+  type FailureCard,
+  FailureCards,
+  type FailureCardsData,
+  type FailureCardsProps,
   type FieldReference,
+  FileImport,
+  type FileImportProps,
   Flex,
   type FlexAlign,
   type FlexDirection,
@@ -100,6 +134,10 @@ export {
   Grid,
   type GridNode,
   type GridProps,
+  type HeaderFact,
+  HourlyBars,
+  type HourlyBarsData,
+  type HourlyBarsProps,
   Icon,
   type IconNode,
   type IconProps,
@@ -107,6 +145,10 @@ export {
   type KeyValueNode,
   type KeyValueProps,
   type LayoutGap,
+  Lineage,
+  type LineageData,
+  type LineageNode,
+  type LineageProps,
   Link,
   type LinkNode,
   type LinkProps,
@@ -120,14 +162,6 @@ export {
   type MeterNode,
   type MeterProps,
   type MeterSegment,
-  Notebook,
-  type NotebookBlock,
-  NotebookCatalog,
-  type NotebookCatalogItem,
-  type NotebookCatalogNode,
-  type NotebookCatalogProps,
-  type NotebookNode,
-  type NotebookProps,
   type PageDocument,
   PageHeader,
   type PageHeaderAction,
@@ -153,6 +187,13 @@ export {
   type ResourceTreeBranchProps,
   type ResourceTreeNode,
   type ResourceTreeProps,
+  RunGrid,
+  type RunGridCell,
+  type RunGridData,
+  type RunGridLinks,
+  type RunGridProps,
+  type RunGridRun,
+  type RunGridTask,
   Section,
   type SectionLink,
   type SectionNode,
@@ -164,9 +205,18 @@ export {
   SplitPane,
   type SplitPaneNode,
   type SplitPaneProps,
+  SqlWorkbench,
+  type SqlWorkbenchProps,
   Stack,
   type StackNode,
   type StackProps,
+  type StatTile,
+  StatTiles,
+  type StatTilesProps,
+  type SummaryData,
+  type SummaryItem,
+  SummaryList,
+  type SummaryListProps,
   serializeNode,
   serializeNodes,
   Table,
@@ -188,10 +238,15 @@ export {
   type TextInputProps,
   toneForValue,
   UnserializablePageError,
+  UsageBreakdown,
+  type UsageBreakdownData,
+  type UsageBreakdownProps,
   Value,
   type ValueFormat,
   type ValueNode,
   type ValueProps,
+  type WorkbenchRelation,
+  type WorkbenchSchema,
 } from "./components/index";
 export type {
   CodeExplorerContent,
@@ -199,6 +254,10 @@ export type {
   CodeExplorerProps,
 } from "./components/primitives/code-explorer";
 export { CodeExplorer } from "./components/primitives/code-explorer";
+export type {
+  ServerFilter,
+  ServerPagination,
+} from "./components/primitives/paging";
 export type { ComponentClient, ComponentProps } from "./components/runtime";
 export { componentProps } from "./components/runtime";
 export {
@@ -260,6 +319,7 @@ export {
   type ResourceReference,
   type ResourceRuntimeContext,
 } from "./resource/index";
+export { type Page, type PageQuery, pageInput } from "./resource/paging";
 export {
   type AnyRouteDefinition,
   DEFAULT_ROUTE_BODY_BYTES,

@@ -5,9 +5,9 @@ import {
 } from "@northgraindata/dsui-adapter-sdk";
 import {
   artifactSource,
-  readArtifact,
   readArtifacts,
   readLocalRunLog,
+  readRunResults,
 } from "../artifacts.js";
 import type { DbtContext } from "../context.js";
 import { readRun, summarizeRun } from "../run-history.js";
@@ -31,10 +31,7 @@ export const runDetail = defineResource({
         };
       }
     }
-    const artifact = await readArtifact(
-      artifactSource(ctx),
-      "run_results.json",
-    );
+    const artifact = await readRunResults(artifactSource(ctx));
     if (runId === "local-latest") {
       const rows = Array.isArray(artifact.data?.results)
         ? artifact.data.results
@@ -81,7 +78,7 @@ export const runLogs = defineResource({
     const content =
       source.method === "local" ? await readLocalRunLog(source) : undefined;
     if (content) return { content };
-    const results = await readArtifact(source, "run_results.json");
+    const results = await readRunResults(source);
     return {
       content: results.data
         ? JSON.stringify(results.data, null, 2)

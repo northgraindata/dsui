@@ -1,0 +1,440 @@
+{
+  "args": {
+    "allow_jinja_file_extensions": false,
+    "builtin_macros_prefer_overrides": false,
+    "cache_selected_only": false,
+    "defer": false,
+    "empty": false,
+    "enable_grouped_warn_error_parser_logs": false,
+    "exclude": [],
+    "exclude_resource_types": [],
+    "export_saved_queries": false,
+    "favor_state": false,
+    "hints_enabled": true,
+    "include_saved_query": false,
+    "indirect_selection": "eager",
+    "introspect": true,
+    "invocation_command": "dbt build",
+    "latest_version_pointer_enabled_by_default": false,
+    "log_file_max_bytes": 10485760,
+    "log_format": "default",
+    "log_format_file": "debug",
+    "log_level": "info",
+    "log_level_file": "debug",
+    "log_path": "/project/shop/logs",
+    "macro_debugging": false,
+    "maximum_seed_size_mib": 1,
+    "partial_parse": true,
+    "partial_parse_file_diff": true,
+    "populate_cache": true,
+    "print": true,
+    "printer_width": 80,
+    "profiles_dir": "/project/shop",
+    "project_dir": "/project/shop",
+    "quiet": false,
+    "require_all_warnings_handled_by_warn_error": true,
+    "require_batched_execution_for_custom_microbatch_strategy": true,
+    "require_corrected_analysis_fqns": false,
+    "require_explicit_package_overrides_for_builtin_materializations": true,
+    "require_generic_test_arguments_property": true,
+    "require_nested_cumulative_type_params": true,
+    "require_ref_searches_node_package_before_root": false,
+    "require_resource_names_without_spaces": true,
+    "require_source_and_semantic_model_names_without_spaces": false,
+    "require_sql_header_in_test_configs": false,
+    "require_unique_project_resource_names": false,
+    "require_valid_schema_from_generate_schema_name": false,
+    "require_yaml_configuration_for_mf_time_spines": true,
+    "resource_types": [],
+    "select": [],
+    "send_anonymous_usage_stats": false,
+    "show": false,
+    "show_all_deprecations": false,
+    "show_resource_report": false,
+    "skip_nodes_if_on_run_start_fails": true,
+    "snowflake_projects_otel": false,
+    "source_freshness_run_project_hooks": true,
+    "sqlparse": {
+      "MAX_GROUPING_DEPTH": null,
+      "MAX_GROUPING_TOKENS": null
+    },
+    "state_modified_compare_more_unrendered_values": true,
+    "state_modified_compare_vars": false,
+    "static_parser": true,
+    "strict_mode": false,
+    "support_custom_ref_kwargs": false,
+    "upload_to_artifacts_ingest_api": false,
+    "use_catalogs_v2": false,
+    "use_colors": true,
+    "use_colors_file": true,
+    "use_fast_test_edges": false,
+    "use_v2_parser": false,
+    "v2_parser": "dbt-core-experimental-parser parse",
+    "validate_macro_args": true,
+    "vars": {},
+    "version_check": true,
+    "warn_error_options": {
+      "error": [],
+      "silence": [],
+      "warn": []
+    },
+    "which": "build",
+    "write_json": true
+  },
+  "elapsed_time": 0.23695898056030273,
+  "metadata": {
+    "dbt_schema_version": "https://schemas.getdbt.com/dbt/run-results/v6.json",
+    "dbt_version": "1.12.7",
+    "generated_at": "2026-11-29T22:56:33.628656Z",
+    "invocation_id": "00e7ce13-d81b-4421-9c6a-73996a6a3014",
+    "invocation_started_at": "2026-11-29T22:56:32.950584Z"
+  },
+  "results": [
+    {
+      "adapter_response": {
+        "_message": "INSERT 3",
+        "code": "INSERT",
+        "rows_affected": 3
+      },
+      "batch_results": null,
+      "compiled": null,
+      "compiled_code": null,
+      "execution_time": 0.05142521858215332,
+      "failures": null,
+      "message": "INSERT 3",
+      "overload_results": null,
+      "relation_name": null,
+      "status": "success",
+      "thread_id": "Thread-2 (worker)",
+      "timing": [
+        {
+          "completed_at": "2026-11-29T22:56:33.462920Z",
+          "name": "compile",
+          "started_at": "2026-11-29T22:56:33.462917Z"
+        },
+        {
+          "completed_at": "2026-11-29T22:56:33.510399Z",
+          "name": "execute",
+          "started_at": "2026-11-29T22:56:33.463266Z"
+        }
+      ],
+      "unique_id": "seed.shop.raw_customers"
+    },
+    {
+      "adapter_response": {
+        "_message": "INSERT 4",
+        "code": "INSERT",
+        "rows_affected": 4
+      },
+      "batch_results": null,
+      "compiled": null,
+      "compiled_code": null,
+      "execution_time": 0.05398130416870117,
+      "failures": null,
+      "message": "INSERT 4",
+      "overload_results": null,
+      "relation_name": null,
+      "status": "success",
+      "thread_id": "Thread-3 (worker)",
+      "timing": [
+        {
+          "completed_at": "2026-11-29T22:56:33.463072Z",
+          "name": "compile",
+          "started_at": "2026-11-29T22:56:33.463070Z"
+        },
+        {
+          "completed_at": "2026-11-29T22:56:33.511249Z",
+          "name": "execute",
+          "started_at": "2026-11-29T22:56:33.463719Z"
+        }
+      ],
+      "unique_id": "seed.shop.raw_orders"
+    },
+    {
+      "adapter_response": {
+        "_message": "OK"
+      },
+      "batch_results": null,
+      "compiled": true,
+      "compiled_code": "select id as order_id, customer_id, status, amount, cast(ordered_at as timestamp) as ordered_at\nfrom \"shop\".\"main\".\"raw_orders\"",
+      "execution_time": 0.05662989616394043,
+      "failures": null,
+      "message": "OK",
+      "overload_results": null,
+      "relation_name": "\"shop\".\"main\".\"stg_orders\"",
+      "status": "success",
+      "thread_id": "Thread-1 (worker)",
+      "timing": [
+        {
+          "completed_at": "2026-11-29T22:56:33.464402Z",
+          "name": "compile",
+          "started_at": "2026-11-29T22:56:33.460348Z"
+        },
+        {
+          "completed_at": "2026-11-29T22:56:33.515392Z",
+          "name": "execute",
+          "started_at": "2026-11-29T22:56:33.464794Z"
+        }
+      ],
+      "unique_id": "model.shop.stg_orders"
+    },
+    {
+      "adapter_response": {
+        "_message": "OK"
+      },
+      "batch_results": null,
+      "compiled": true,
+      "compiled_code": "select id as customer_id, email, created_at from \"shop\".\"main\".\"raw_customers\"",
+      "execution_time": 0.03800010681152344,
+      "failures": null,
+      "message": "OK",
+      "overload_results": null,
+      "relation_name": "\"shop\".\"main\".\"stg_customers\"",
+      "status": "success",
+      "thread_id": "Thread-2 (worker)",
+      "timing": [
+        {
+          "completed_at": "2026-11-29T22:56:33.518004Z",
+          "name": "compile",
+          "started_at": "2026-11-29T22:56:33.516643Z"
+        },
+        {
+          "completed_at": "2026-11-29T22:56:33.553831Z",
+          "name": "execute",
+          "started_at": "2026-11-29T22:56:33.518777Z"
+        }
+      ],
+      "unique_id": "model.shop.stg_customers"
+    },
+    {
+      "adapter_response": {
+        "_message": "OK"
+      },
+      "batch_results": null,
+      "compiled": true,
+      "compiled_code": "select * from \"shop\".\"main\".\"stg_orders\"",
+      "execution_time": 0.0688478946685791,
+      "failures": null,
+      "message": "OK",
+      "overload_results": null,
+      "relation_name": "\"shop\".\"main_snapshots\".\"orders_snapshot\"",
+      "status": "success",
+      "thread_id": "Thread-3 (worker)",
+      "timing": [
+        {
+          "completed_at": "2026-11-29T22:56:33.520955Z",
+          "name": "compile",
+          "started_at": "2026-11-29T22:56:33.518148Z"
+        },
+        {
+          "completed_at": "2026-11-29T22:56:33.586325Z",
+          "name": "execute",
+          "started_at": "2026-11-29T22:56:33.521258Z"
+        }
+      ],
+      "unique_id": "snapshot.shop.orders_snapshot"
+    },
+    {
+      "adapter_response": {
+        "_message": "OK"
+      },
+      "batch_results": null,
+      "compiled": true,
+      "compiled_code": "\nselect o.order_id, o.customer_id, o.amount, o.ordered_at, c.email\nfrom \"shop\".\"main\".\"stg_orders\" o left join \"shop\".\"main\".\"stg_customers\" c using (customer_id)\nwhere o.status = 'paid'",
+      "execution_time": 0.03485417366027832,
+      "failures": null,
+      "message": "OK",
+      "overload_results": null,
+      "relation_name": "\"shop\".\"main\".\"fct_orders\"",
+      "status": "success",
+      "thread_id": "Thread-1 (worker)",
+      "timing": [
+        {
+          "completed_at": "2026-11-29T22:56:33.558525Z",
+          "name": "compile",
+          "started_at": "2026-11-29T22:56:33.557154Z"
+        },
+        {
+          "completed_at": "2026-11-29T22:56:33.591470Z",
+          "name": "execute",
+          "started_at": "2026-11-29T22:56:33.558683Z"
+        }
+      ],
+      "unique_id": "model.shop.fct_orders"
+    },
+    {
+      "adapter_response": {
+        "_message": "OK"
+      },
+      "batch_results": null,
+      "compiled": true,
+      "compiled_code": "\n    \n    \n\nselect\n    order_id as unique_field,\n    count(*) as n_records\n\nfrom \"shop\".\"main\".\"fct_orders\"\nwhere order_id is not null\ngroup by order_id\nhaving count(*) > 1\n\n\n",
+      "execution_time": 0.027108192443847656,
+      "failures": 0,
+      "message": null,
+      "overload_results": null,
+      "relation_name": null,
+      "status": "pass",
+      "thread_id": "Thread-1 (worker)",
+      "timing": [
+        {
+          "completed_at": "2026-11-29T22:56:33.603872Z",
+          "name": "compile",
+          "started_at": "2026-11-29T22:56:33.600123Z"
+        },
+        {
+          "completed_at": "2026-11-29T22:56:33.619647Z",
+          "name": "execute",
+          "started_at": "2026-11-29T22:56:33.604538Z"
+        }
+      ],
+      "unique_id": "test.shop.unique_fct_orders_order_id.523ddb6ce5"
+    },
+    {
+      "adapter_response": {
+        "_message": "OK"
+      },
+      "batch_results": null,
+      "compiled": true,
+      "compiled_code": "\n    \n    \n\n\n\nselect order_id\nfrom \"shop\".\"main\".\"fct_orders\"\nwhere order_id is null\n\n\n",
+      "execution_time": 0.02747797966003418,
+      "failures": 0,
+      "message": null,
+      "overload_results": null,
+      "relation_name": null,
+      "status": "pass",
+      "thread_id": "Thread-3 (worker)",
+      "timing": [
+        {
+          "completed_at": "2026-11-29T22:56:33.603718Z",
+          "name": "compile",
+          "started_at": "2026-11-29T22:56:33.594913Z"
+        },
+        {
+          "completed_at": "2026-11-29T22:56:33.619063Z",
+          "name": "execute",
+          "started_at": "2026-11-29T22:56:33.604187Z"
+        }
+      ],
+      "unique_id": "test.shop.not_null_fct_orders_order_id.4e687af8d0"
+    },
+    {
+      "adapter_response": {
+        "_message": "OK"
+      },
+      "batch_results": null,
+      "compiled": true,
+      "compiled_code": "select * from \"shop\".\"main\".\"fct_orders\" where amount < 0",
+      "execution_time": 0.028302907943725586,
+      "failures": 1,
+      "message": "Got 1 result, configured to fail if != 0",
+      "overload_results": null,
+      "relation_name": null,
+      "status": "fail",
+      "thread_id": "Thread-2 (worker)",
+      "timing": [
+        {
+          "completed_at": "2026-11-29T22:56:33.604031Z",
+          "name": "compile",
+          "started_at": "2026-11-29T22:56:33.594169Z"
+        },
+        {
+          "completed_at": "2026-11-29T22:56:33.620140Z",
+          "name": "execute",
+          "started_at": "2026-11-29T22:56:33.604742Z"
+        }
+      ],
+      "unique_id": "test.shop.assert_amount_not_negative"
+    },
+    {
+      "adapter_response": {},
+      "batch_results": null,
+      "compiled": false,
+      "compiled_code": null,
+      "execution_time": 0,
+      "failures": null,
+      "message": null,
+      "overload_results": null,
+      "relation_name": "\"shop\".\"main\".\"dim_customers\"",
+      "status": "skipped",
+      "thread_id": "Thread-1 (worker)",
+      "timing": [],
+      "unique_id": "model.shop.dim_customers"
+    },
+    {
+      "adapter_response": {},
+      "batch_results": null,
+      "compiled": false,
+      "compiled_code": null,
+      "execution_time": 0,
+      "failures": null,
+      "message": null,
+      "overload_results": null,
+      "relation_name": "\"shop\".\"main\".\"fct_invoices\"",
+      "status": "skipped",
+      "thread_id": "Thread-3 (worker)",
+      "timing": [],
+      "unique_id": "model.shop.fct_invoices"
+    },
+    {
+      "adapter_response": {},
+      "batch_results": null,
+      "compiled": null,
+      "compiled_code": null,
+      "execution_time": 0,
+      "failures": null,
+      "message": null,
+      "overload_results": null,
+      "relation_name": null,
+      "status": "skipped",
+      "thread_id": "Thread-2 (worker)",
+      "timing": [],
+      "unique_id": "exposure.shop.finance_dashboard"
+    },
+    {
+      "adapter_response": {},
+      "batch_results": null,
+      "compiled": false,
+      "compiled_code": null,
+      "execution_time": 0,
+      "failures": null,
+      "message": null,
+      "overload_results": null,
+      "relation_name": null,
+      "status": "skipped",
+      "thread_id": "Thread-1 (worker)",
+      "timing": [],
+      "unique_id": "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4"
+    },
+    {
+      "adapter_response": {},
+      "batch_results": null,
+      "compiled": false,
+      "compiled_code": null,
+      "execution_time": 0,
+      "failures": null,
+      "message": null,
+      "overload_results": null,
+      "relation_name": null,
+      "status": "skipped",
+      "thread_id": "Thread-3 (worker)",
+      "timing": [],
+      "unique_id": "test.shop.unique_dim_customers_email.0472f7c2e8"
+    },
+    {
+      "adapter_response": {},
+      "batch_results": null,
+      "compiled": false,
+      "compiled_code": null,
+      "execution_time": 0,
+      "failures": null,
+      "message": null,
+      "overload_results": null,
+      "relation_name": "\"shop\".\"main\".\"rpt_invoice_totals\"",
+      "status": "skipped",
+      "thread_id": "Thread-2 (worker)",
+      "timing": [],
+      "unique_id": "model.shop.rpt_invoice_totals"
+    }
+  ]
+}

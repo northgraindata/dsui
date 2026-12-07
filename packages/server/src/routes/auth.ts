@@ -1,8 +1,10 @@
 import type { Hono } from "hono";
 import {
   LOCAL_PRINCIPAL_ID,
+  localOwnerGuard,
   localPrincipalMiddleware,
   type Principal,
+  parseAllowedHosts,
   type Role,
 } from "../auth.js";
 import type { PluginRuntime } from "../plugins/runtime.js";
@@ -56,10 +58,19 @@ function registerAuthenticationPluginRoutes(
  * context so downstream route handlers do not care which case applies.
  */
 export function registerAuthMiddleware(app: Hono, deps: AuthRouteDeps): void {
+  const guard = localOwnerGuard(
+    parseAllowedHosts(process.env.DSUI_ALLOWED_HOSTS),
+  );
   app.use("/api/v1/*", async (context, next) => {
     const runtime = deps.pluginRuntime;
-    if (!runtime?.hasAuthentication())
+    if (!runtime?.hasAuthentication()) {
+      let passed = false;
+      const refused = await guard(context, async () => {
+        passed = true;
+      });
+      if (!passed) return refused;
       return localPrincipalMiddleware()(context, next);
+    }
     const { pathname } = new URL(context.req.url);
     // A page a security plugin declared public is the one request an anonymous
     // caller may make. Everything else still needs an identity.

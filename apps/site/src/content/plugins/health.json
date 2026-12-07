@@ -1,0 +1,18 @@
+{
+  "name": "Service health",
+  "group": "monitor",
+  "plan": "open-source",
+  "order": 1,
+  "tagline": "Know when a service stops being healthy, and how often it has.",
+  "features": [
+    "Uptime, response times and outage history",
+    "Availability targets and error budgets",
+    "Maintenance windows and silences"
+  ],
+  "icon": "/assets/service-health-icon.webp",
+  "link": {
+    "kind": "docs",
+    "href": "/guides/plugins"
+  },
+  "featured": true
+}

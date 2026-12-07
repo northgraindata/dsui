@@ -1,4 +1,5 @@
 ---
+import { canonicalDocsUrl } from "@/lib/canonical";
 import "../styles/tokens.css";
 import "../styles/page.css";
 import "../styles/layout.css";
@@ -7,14 +8,19 @@ import "../styles/search.css";
 
 interface Props {
   title: string;
+  /** Path of the generated share card, such as /og/docs/quickstart.png. */
+  og?: string;
   description?: string;
+  /** Off for pages that have no address of their own, such as the 404 page. */
+  indexable?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, indexable = true, og } = Astro.props;
+const canonicalUrl = canonicalDocsUrl(Astro.url.pathname);
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const siteName = "DSUI Docs";
 const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
-const ogImage = "https://dsui.northgraindata.com/docs/og-ai-native.png";
+const ogImage = `https://dsui.northgraindata.com${og ?? "/og/docs.png"}`;
 ---
 <!doctype html>
 <html lang="en">
@@ -33,13 +39,14 @@ const ogImage = "https://dsui.northgraindata.com/docs/og-ai-native.png";
       } catch {}
     </script>
     <title>{fullTitle}</title>
+    {indexable && <link rel="canonical" href={canonicalUrl} />}
     {description && <meta name="description" content={description} />}
     <meta property="og:title" content={fullTitle} />
     {description && <meta property="og:description" content={description} />}
     <meta property="og:image" content={ogImage} />
-    <meta property="og:image:width" content="1672" />
-    <meta property="og:image:height" content="941" />
-    <meta property="og:image:alt" content="DSUI: the AI-native control plane for your data stack." />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={fullTitle} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitle} />
     {description && <meta name="twitter:description" content={description} />}

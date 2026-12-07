@@ -1,0 +1,72 @@
+---
+import CodeWindow from "@/components/code-window.astro";
+import { docsBaseUrl } from "@/lib/docs-url";
+
+const command = "npx skills add northgraindata/dsui";
+const skills = [
+  {
+    name: "dsui-setup",
+    title: "Connect your stack",
+    summary:
+      "Install DSUI locally or with Docker Compose, write dsui.yaml, and connect your data stack.",
+  },
+  {
+    name: "dsui-adapter-dev",
+    title: "Build an adapter",
+    summary:
+      "Build typed adapters with @northgraindata/dsui-adapter-sdk and primitive-first UI rules.",
+  },
+  {
+    name: "dsui-plugin-dev",
+    title: "Create a plugin",
+    summary:
+      "Extend DSUI with pages, slots, procedures, stores, and jobs via @northgraindata/dsui-plugin-sdk.",
+  },
+  {
+    name: "dsui-troubleshoot",
+    title: "Find the problem",
+    summary:
+      "Diagnose dsui.yaml, DSUI_MASTER_KEY, adapter-host builds, and Docker Compose networking.",
+  },
+] as const;
+const source = "https://github.com/northgraindata/dsui/blob/main/skills";
+---
+
+<section
+  id="agent-skills"
+  class="border-t border-brand-muted/10 bg-canvas px-6 py-24 text-foreground sm:py-32"
+  aria-labelledby="agent-skills-title"
+>
+  <div class="skills-layout mx-auto max-w-6xl">
+    <div class="skills-intro">
+      <p class="font-mono text-[11px] tracking-[0.16em] text-brand-muted">AGENT SKILLS</p>
+      <h2 id="agent-skills-title" class="mt-5 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">Teach your coding agent DSUI.</h2>
+      <p class="mt-6 text-pretty text-base leading-7 text-copy">Give Claude Code, Cursor, Codex, and other compatible agents the context to set up DSUI, build adapters, and troubleshoot your stack.</p>
+      <ul class="agent-logos" aria-label="Compatible coding agents">
+        <li><img src="/assets/agents/claude.svg" alt="" width="22" height="22" loading="lazy" />Claude Code</li>
+        <li><img src="/assets/agents/openai.svg" alt="" width="22" height="22" loading="lazy" />Codex</li>
+        <li><img src="/assets/agents/cursor.svg" alt="" width="22" height="22" loading="lazy" />Cursor</li>
+      </ul>
+      <CodeWindow class="mt-8" file="Terminal" code={command} />
+      <a class="skills-guide" href={`${docsBaseUrl}/guides/agent-skills`}>Read the setup guide <span aria-hidden="true">↗</span></a>
+    </div>
+    <ul class="skill-list">
+      {skills.map((skill) => (
+        <li>
+          <h3>{skill.title}</h3>
+          <p>{skill.summary}</p>
+          <a class="skill-source" href={`${source}/${skill.name}/SKILL.md`} target="_blank" rel="noopener noreferrer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.59 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49l-.01-1.89c-2.78.62-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.64-1.37-2.22-.26-4.55-1.14-4.55-5.07 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.72 0 0 .84-.28 2.75 1.05a9.3 9.3 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.42.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9l-.01 2.82c0 .27.18.6.69.49A10.2 10.2 0 0 0 22 12.25C22 6.59 17.52 2 12 2Z" /></svg>
+            northgraindata/{skill.name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+#agent-skills{position:relative;isolation:isolate;overflow:hidden}#agent-skills::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 18% 45%,color-mix(in srgb,var(--ds-color-brand) 15%,transparent),transparent 65%),url('/assets/cta-aurora.webp') center / 100% 100% no-repeat;opacity:.5;mask-image:linear-gradient(transparent,black 25% 75%,transparent)}.agent-logos{display:flex;flex-wrap:wrap;align-items:center;gap:24px;margin-top:24px}.agent-logos li{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:500;color:var(--ds-color-copy)}.agent-logos img{object-fit:contain}
+
+.skills-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:80px;align-items:center}.skills-guide{display:inline-flex;gap:14px;margin-top:24px;font-size:14px;font-weight:600;color:var(--ds-color-brand-muted)}.skill-list{display:grid;gap:0}.skill-list li{padding:24px 0;border-bottom:1px solid color-mix(in srgb,var(--ds-color-brand-muted) 15%,transparent)}.skill-list li:first-child{padding-top:0}.skill-list li:last-child{border-bottom:0;padding-bottom:0}.skill-list h3{font-size:16px;font-weight:600}.skill-list p{margin-top:10px;font-size:13px;line-height:1.7;color:var(--ds-color-copy-subtle)}.skill-source{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--ds-color-copy)}.skill-source:hover{color:var(--ds-color-brand-muted)}.skill-source:focus-visible,.skills-guide:focus-visible{outline:2px solid var(--ds-color-brand-muted);outline-offset:4px}@media(max-width:850px){.skills-layout{grid-template-columns:minmax(0,1fr);gap:40px}}
+</style>

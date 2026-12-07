@@ -40,6 +40,7 @@ const actorOf = (context: HealthContext) =>
  */
 export const checkNow = defineAction({
   id: "check-now",
+  safe: true,
   input: z.object({
     serviceIds: z.array(z.string().min(1)).max(500).optional(),
   }),

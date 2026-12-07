@@ -31,6 +31,7 @@ const toc = headings.map((heading) => ({
 ---
 <DocsLayout
   title={page.data.title}
+  og={`/og/docs${page.id === "index" ? "" : `/${page.id.replace(/\/index$/, "")}`}.png`}
   description={page.data.description}
   tree={source.getPageTree()}
   toc={toc}

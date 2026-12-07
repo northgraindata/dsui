@@ -8,7 +8,8 @@ export type DbtLocalCommand =
   | "build"
   | "test"
   | "compile"
-  | "docs-generate";
+  | "docs-generate"
+  | "retry";
 
 export interface DbtLocalExecution {
   readonly command: DbtLocalCommand;

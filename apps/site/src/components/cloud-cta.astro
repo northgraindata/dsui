@@ -1,0 +1,60 @@
+---
+import Marquee from "@/components/marquee.astro";
+import SiteCta from "@/components/site-cta.astro";
+import { pluginMarqueeItems } from "@/lib/plugin-marquee";
+import { cloudPrice } from "@/lib/pricing";
+import { billPerYear, dollars } from "@/lib/vendor-bill";
+
+const plugins = await pluginMarqueeItems();
+---
+
+<section id="cloud-cta" class="px-6 pb-24 sm:pb-32">
+  <div class="mx-auto max-w-6xl">
+    <SiteCta
+      title="Every Cloud plugin, managed for you."
+      description="Incidents, data monitors, AI assistant, MCP and managed hosting for one flat price."
+      primaryLabel="Explore Cloud"
+      primaryHref="/cloud/"
+      secondaryLabel="Compare plans"
+      secondaryHref="/pricing/"
+    >
+      <div class="versus">
+        <p class="them">
+          <span class="who">Tool by tool</span>
+          <span class="sum"><s>{dollars(billPerYear)}+</s></span>
+          <span class="unit">/year</span>
+        </p>
+        <span class="to" aria-hidden="true">→</span>
+        <p class="us">
+          <span class="who">DSUI Cloud</span>
+          <span class="sum"><b data-roll={cloudPrice.amount}>{cloudPrice.amount}</b></span>
+          <span class="unit">/month</span>
+        </p>
+      </div>
+      <div slot="after" class="plugins"><Marquee items={plugins} /></div>
+    </SiteCta>
+  </div>
+</section>
+
+<script>
+  import { rollWhenSeen } from "@/scripts/roll-number";
+  rollWhenSeen();
+</script>
+
+<style>
+  .versus { display: flex; align-items: center; justify-content: center; gap: clamp(20px, 5vw, 56px); margin-block: 36px 4px; }
+  .versus p { display: flex; flex-direction: column; align-items: center; margin: 0; }
+  .who { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ds-color-copy-subtle); }
+  .sum { margin-block: 12px 8px; font-weight: 600; line-height: 1; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+  .sum b { display: inline-block; font-weight: inherit; }
+  .them .sum { font-size: clamp(26px, 4vw, 44px); color: var(--ds-color-copy-muted); }
+  .them s { text-decoration-color: var(--ds-color-brand-muted); text-decoration-thickness: 3px; }
+  .us .sum { font-size: clamp(64px, 10vw, 112px); color: var(--ds-color-foreground); filter: drop-shadow(0 0 24px color-mix(in srgb, var(--ds-color-brand) 75%, transparent)); }
+  .unit { font-size: 13px; color: var(--ds-color-copy-subtle); }
+  .plugins { width: min(560px, 100%); margin: 32px auto 0; }
+  .to { font-size: 28px; color: var(--ds-color-brand-muted); }
+  @media (max-width: 640px) {
+    .versus { flex-direction: column; gap: 14px; }
+    .to { transform: rotate(90deg); }
+  }
+</style>

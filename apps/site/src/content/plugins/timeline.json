@@ -1,0 +1,17 @@
+{
+  "name": "Timeline",
+  "group": "monitor",
+  "plan": "cloud",
+  "order": 4,
+  "tagline": "See what changed before something broke.",
+  "features": [
+    "Runs, failed queries and code changes in one view",
+    "One lane for each service",
+    "Context from the two hours before a failure"
+  ],
+  "icon": "/assets/timeline-icon.webp",
+  "link": {
+    "kind": "pricing"
+  },
+  "featured": true
+}

@@ -1,0 +1,10 @@
+{
+  "name": "StatTiles",
+  "description": "A compact strip of labeled values from the surrounding resource.",
+  "props": {
+    "field": {
+      "description": "Field containing an array of label and value pairs"
+    }
+  },
+  "example": "StatTiles({ field: 'tiles' })"
+}

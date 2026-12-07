@@ -5,12 +5,14 @@ export interface TabsItem {
   label: string;
   content: PageNode | readonly PageNode[];
   link?: string;
+  tone?: "running" | "healthy" | "warning" | "unavailable" | "info";
+  count?: number;
+  align?: "start" | "end";
 }
 
 export interface TabsProps {
   items: readonly TabsItem[];
   defaultIndex?: number;
-  variant?: "default" | "detail";
 }
 
 export interface TabsNode {
@@ -39,7 +41,6 @@ export const Tabs = defineComponent<TabsProps, TabsNode>({
         ...(props.defaultIndex === undefined
           ? {}
           : { defaultIndex: props.defaultIndex }),
-        ...(props.variant ? { variant: props.variant } : {}),
       },
     };
   },

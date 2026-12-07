@@ -9,14 +9,17 @@ import Toc from "@/components/Toc.astro";
 
 interface Props {
   title: string;
+  og?: string;
   description?: string;
   tree: Root;
   toc: { depth: number; title: string; url: string }[];
   editPath?: string;
   markdownUrl?: string;
+  indexable?: boolean;
 }
 
-const { title, description, tree, toc, editPath, markdownUrl } = Astro.props;
+const { title, description, tree, toc, editPath, markdownUrl, indexable, og } =
+  Astro.props;
 const pathname = Astro.url.pathname;
 const crumbs = getBreadcrumbItems(pathname.replace(/\/$/, ""), tree, {
   includePage: false,
@@ -26,7 +29,7 @@ const editUrl = editPath
   ? `https://github.com/northgraindata/dsui/edit/main/apps/docs/${editPath}`
   : undefined;
 ---
-<Layout title={title} description={description}>
+<Layout title={title} description={description} indexable={indexable} og={og}>
   <a class="skip-link" href="#main">Skip to content</a>
   <Header tree={tree} pathname={pathname} />
   <dialog class="drawer" aria-label="Navigation" data-drawer>

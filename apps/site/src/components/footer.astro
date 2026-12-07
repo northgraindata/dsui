@@ -1,13 +1,13 @@
 ---
 import { ConsentDialogLink } from "c15t/astro/components";
-import { cloudUrl } from "@/lib/cloud-url";
+import TalkAvatar from "@/components/talk-avatar.astro";
+import { talkUrl } from "@/lib/talk-url";
 
 const docsBaseUrl = import.meta.env.DEV
   ? "http://localhost:4322/docs"
   : "/docs";
 const discordUrl = "https://discord.gg/6vgtDbVggc";
-const calendarUrl =
-  "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ3iuWDoljrMQ03OLD1igxjaM_ksj4CRUxuDstDgoNgsuNve12C_0Mkb0XnyS09HZYFiF4jL2dEN";
+
 const navigation = [
   {
     title: "Product",
@@ -17,15 +17,18 @@ const navigation = [
         href: `${docsBaseUrl}/getting-started/quickstart`,
       },
       { label: "Live demo", href: "https://dsui.northgraindata.com/demo" },
-      { label: "DSUI Cloud", href: cloudUrl("footer") },
-      { label: "Pricing", href: "/#pricing" },
+      { label: "Overview", href: "/product/" },
+      { label: "DSUI Cloud", href: "/cloud/" },
+      { label: "Deployment", href: "/deployments/" },
+      { label: "Pricing", href: "/pricing/" },
     ],
   },
   {
     title: "Build",
     links: [
       { label: "Documentation", href: docsBaseUrl },
-      { label: "Adapters", href: "/#adapters" },
+      { label: "Integrations", href: "/integrations/" },
+      { label: "Plugins", href: "/product/#all-plugins" },
       { label: "Adapter SDK", href: `${docsBaseUrl}/adapter-sdk/overview` },
       { label: "Plugin SDK", href: `${docsBaseUrl}/plugin-sdk/overview` },
     ],
@@ -36,6 +39,7 @@ const navigation = [
       { label: "Discord", href: discordUrl },
       { label: "GitHub", href: "https://github.com/northgraindata/dsui" },
       { label: "Contribute", href: `${docsBaseUrl}/contributing` },
+      { label: "Changelog", href: "/changelog/" },
       {
         label: "Releases",
         href: "https://github.com/northgraindata/dsui/releases",
@@ -56,12 +60,11 @@ const navigation = [
           <p class="conversation-description">I’m Joachim, building DSUI. Bring your setup, questions, or ideas. Let’s see where DSUI fits.</p>
         </div>
         <div class="conversation-action">
-          <a class="call-link" href={calendarUrl} target="_blank" rel="noopener noreferrer">
-            <img src="/assets/joachim-hodana.jpg" alt="" width="40" height="40" loading="lazy" />
-            <span>Talk to Joachim</span>
+          <a class="call-link" href={talkUrl} target="_blank" rel="noopener noreferrer">
+            <TalkAvatar size={40} />
+            <span>Talk to us</span>
             <span class="call-arrow" aria-hidden="true">↗</span>
           </a>
-          <p>30 minutes. Your stack, on the agenda.</p>
         </div>
       </section>
       <div class="footer-directory">
@@ -115,16 +118,14 @@ const navigation = [
   .site-footer { padding: 72px 0 28px; }
   .footer-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr); gap: 12px; }
   .conversation { position: relative; display: flex; flex-direction: column; justify-content: space-between; isolation: isolate; overflow: hidden; min-height: 398px; padding: 36px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 18%, transparent); border-radius: 8px; background: var(--ds-color-surface); }
-  .conversation-art { position: absolute; z-index: -1; inset: 0; background: url('/assets/footer-ascii-blue.png') center / cover; opacity: .42; }
+  .conversation-art { position: absolute; z-index: -1; inset: 0; background: url('/assets/footer-ascii-blue.webp') center / cover; opacity: .42; }
   .footer-eyebrow { color: var(--ds-color-copy-subtle); font-family: monospace; font-size: 10px; font-weight: 400; letter-spacing: .1em; text-transform: uppercase; }
   .conversation .footer-eyebrow { color: var(--ds-color-brand-soft); }
   .conversation h2 { max-width: 300px; margin-top: 20px; font-size: clamp(30px, 3.4vw, 42px); font-weight: 500; letter-spacing: -.045em; line-height: 1.1; text-wrap: balance; }
   .conversation-description { max-width: 300px; margin-top: 18px; color: var(--ds-color-copy); font-size: 14px; line-height: 1.75; }
   .conversation-action { margin-top: 40px; }
   .call-link { display: inline-flex; min-height: 56px; align-items: center; gap: 12px; padding: 8px 16px 8px 8px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 25%, transparent); border-radius: 6px; background: var(--ds-color-canvas); color: var(--ds-color-foreground); font-size: 14px; font-weight: 500; transition: border-color 160ms ease, transform 160ms ease; }
-  .call-link img { flex-shrink: 0; border-radius: 50%; object-fit: cover; }
   .call-arrow { margin-left: 12px; color: var(--ds-color-brand-muted); }
-  .conversation-action > p { margin-top: 12px; color: var(--ds-color-copy-subtle); font-size: 11px; }
   .footer-directory { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .footer-navigation { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ds-color-copy) 8%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--ds-color-copy) 8%, transparent); }
   .footer-link-group { padding: 28px 22px; background: var(--ds-color-canvas); }

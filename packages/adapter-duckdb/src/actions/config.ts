@@ -4,7 +4,7 @@ import {
   z,
 } from "@northgraindata/dsui-adapter-sdk";
 import type { DuckDbContext } from "../context.js";
-import { settings } from "../resources/config.js";
+import { settings, settingsPageItems } from "../resources/config.js";
 
 type Ctx = DuckDbContext & ActionRuntimeContext;
 
@@ -19,6 +19,7 @@ export const setSetting = defineAction({
   run: async ({ name, value }, ctx: Ctx) => {
     await ctx.client.setSetting(name, value);
     ctx.invalidate(settings);
+    ctx.invalidate(settingsPageItems);
     return { name, value };
   },
 });
@@ -31,6 +32,7 @@ export const resetSetting = defineAction({
   run: async ({ name }, ctx: Ctx) => {
     await ctx.client.resetSetting(name);
     ctx.invalidate(settings);
+    ctx.invalidate(settingsPageItems);
     return { name, reset: true };
   },
 });

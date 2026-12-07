@@ -225,6 +225,7 @@ export function createCodeRepositoryPlugin() {
         definePage({ path: "/overview", render: () => Screen({}) }),
         {
           id: "overview",
+          ownHeading: true,
           title: "Code repositories",
           settings: {
             category: "Integrations",
@@ -239,7 +240,7 @@ export function createCodeRepositoryPlugin() {
           path: "/services/:serviceId",
           render: ({ params }) => Screen({ serviceId: params.serviceId }),
         }),
-        { id: "settings", title: "Repository settings" },
+        { id: "settings", title: "Repository settings", ownHeading: true },
       );
       registry.page(
         definePage({
@@ -251,7 +252,7 @@ export function createCodeRepositoryPlugin() {
               path: params.path,
             }),
         }),
-        { id: "files", title: "Code explorer" },
+        { id: "files", title: "Code explorer", ownHeading: true },
       );
       registry.navigation({
         id: "repositories",

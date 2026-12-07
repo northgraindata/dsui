@@ -1,0 +1,17 @@
+{
+  "name": "Notifications",
+  "group": "respond",
+  "plan": "cloud",
+  "order": 6,
+  "tagline": "Send the right signal to the right Slack or Discord channel.",
+  "features": [
+    "Slack and Discord",
+    "Rules for each service",
+    "Delivery history"
+  ],
+  "icon": "/assets/notifications-icon.webp",
+  "link": {
+    "kind": "pricing"
+  },
+  "featured": true
+}

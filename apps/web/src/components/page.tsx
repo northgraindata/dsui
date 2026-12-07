@@ -5,6 +5,25 @@ import { Icon } from "./icon";
 export const pageClass =
   "mx-auto w-full max-w-5xl flex-1 px-6 py-6 [&_code]:font-mono";
 
+/** The heading of the application's own pages, as adapter pages have it. */
+export function ArtHeading({
+  art,
+  title,
+  aside,
+}: {
+  art: string;
+  title: string;
+  aside?: ReactNode;
+}) {
+  return (
+    <header className="art-heading">
+      <img src={art} width="52" height="52" alt="" />
+      <h1>{title}</h1>
+      {aside}
+    </header>
+  );
+}
+
 export function PageHeading({
   title,
   detail,

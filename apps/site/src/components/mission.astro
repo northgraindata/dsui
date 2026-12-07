@@ -1,0 +1,95 @@
+---
+import SectionBackdrop from "@/components/section-backdrop.astro";
+
+const source =
+  "https://www.seagate.com/news/news-archive/seagates-rethink-data-report-reveals-that-68-percent-of-data-available-to-businesses-goes-unleveraged-pr-master/";
+/** One tile is one percent. The tiles fill column by column. */
+const used = 32;
+const tiles = Array.from({ length: 100 }, (_, index) => index);
+---
+
+<section id="mission" class="mission px-6 py-24 sm:py-32 relative isolate overflow-clip" aria-labelledby="mission-title">
+    <SectionBackdrop variant="dots" />
+  <div class="mission-inner">
+    <p class="font-mono text-[11px] tracking-[0.16em] text-brand-muted">OUR MISSION</p>
+    <h2 id="mission-title">Every company should be able to use its data <span>like the largest ones do.</span></h2>
+
+    <figure class="field">
+      <div class="labels">
+        <p class="label-used"><strong>32%</strong> put to work</p>
+        <p class="label-unused"><strong>68%</strong> goes unused</p>
+      </div>
+      <div class="tiles" role="img" aria-label="Of the data available to businesses, 32 percent is put to work and 68 percent goes unused.">
+        {tiles.map((index) => (
+          <i
+            class:list={[index < used ? "lit" : "dark"]}
+            style={`--order:${index};--wave:${(index % 4) + Math.floor(index / 4)}`}
+          />
+        ))}
+      </div>
+      <figcaption>
+        Data available to businesses. <a href={source} target="_blank" rel="noopener noreferrer">Seagate Rethink Data report, research by IDC, 2020</a>
+      </figcaption>
+    </figure>
+
+    <div class="gap">
+      <p>Large enterprises have platform teams and big budgets to see what is happening in their data. Most companies don't.</p>
+      <p><strong>DSUI is an open-source workspace for data operations.</strong> It connects the tools you already run, so a small team can explore, operate and fix its data stack in one place.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Without JavaScript, or with reduced motion, the tiles are simply there.
+  const field = document.querySelector<HTMLElement>("#mission .field");
+  if (field && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    field.dataset.state = "waiting";
+    new IntersectionObserver(
+      ([entry], observer) => {
+        if (!entry?.isIntersecting) return;
+        field.dataset.state = "shown";
+        observer.disconnect();
+      },
+      { threshold: 0.5 },
+    ).observe(field);
+  }
+</script>
+
+<style>
+  .mission { overflow: clip; background: var(--ds-color-canvas); color: var(--ds-color-foreground); scroll-margin-top: 100px; }
+  .mission-inner { max-width: 1152px; margin-inline: auto; text-align: center; }
+  h2 { max-width: 900px; margin: 20px auto 0; font-size: clamp(34px, 5vw, 64px); font-weight: 600; line-height: 1.08; letter-spacing: -.05em; text-wrap: balance; }
+  h2 > span { color: var(--ds-color-copy-subtle); }
+
+  .field { margin-top: 72px; }
+  .labels { display: grid; grid-template-columns: 32fr 68fr; margin-bottom: 16px; text-align: left; font-size: 14px; color: var(--ds-color-copy-subtle); }
+  .labels strong { display: block; font-size: clamp(36px, 5vw, 60px); font-weight: 600; line-height: 1.1; letter-spacing: -.05em; }
+  .label-used strong { color: var(--ds-color-brand-muted); }
+  .label-unused { padding-left: 12px; }
+  .label-unused strong { color: var(--ds-color-copy-subtle); }
+
+  .tiles { display: grid; grid-auto-flow: column; grid-template-columns: repeat(25, 1fr); grid-template-rows: repeat(4, auto); gap: clamp(3px, .7vw, 8px); }
+  i { aspect-ratio: 1; border-radius: 22%; }
+  .lit { background: linear-gradient(145deg, var(--ds-color-brand-muted), var(--ds-color-brand-strong)); box-shadow: 0 0 18px color-mix(in srgb, var(--ds-color-brand) 45%, transparent); }
+  .dark { border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); background: color-mix(in srgb, var(--ds-color-brand-muted) 5%, transparent); }
+
+  .field[data-state] .lit { transition: opacity .35s ease-out, transform .45s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--order) * 28ms); }
+  .field[data-state="waiting"] .lit { opacity: .08; transform: scale(.6); }
+  .field[data-state="shown"] .dark { animation: sweep 5s ease-in-out infinite; animation-delay: calc(1.2s + var(--wave) * 90ms); }
+  @keyframes sweep { 0%, 14%, 100% { background: color-mix(in srgb, var(--ds-color-brand-muted) 5%, transparent); } 7% { background: color-mix(in srgb, var(--ds-color-brand-muted) 22%, transparent); } }
+
+  figcaption { margin-top: 18px; text-align: left; font-size: 12px; color: var(--ds-color-copy-muted); }
+  figcaption a { text-decoration: underline; text-underline-offset: 3px; }
+  figcaption a:hover, figcaption a:focus-visible { color: var(--ds-color-foreground); }
+
+  .gap { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 72px; text-align: left; font-size: 17px; line-height: 1.7; color: var(--ds-color-copy-subtle); text-wrap: pretty; }
+  .gap strong { font-weight: 600; color: var(--ds-color-foreground); }
+
+  @media (max-width: 760px) {
+    .field { margin-top: 48px; }
+    /* The narrow labels would not fit over their own share of the tiles. */
+    .labels { grid-template-columns: 1fr 1fr; }
+    .label-unused { text-align: right; }
+    .gap { grid-template-columns: 1fr; gap: 24px; margin-top: 48px; font-size: 15px; }
+  }
+</style>

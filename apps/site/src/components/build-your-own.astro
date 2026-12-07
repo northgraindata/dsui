@@ -4,7 +4,7 @@ import { Code } from "astro:components";
 const docsBaseUrl = import.meta.env.DEV
   ? "http://localhost:4322/docs"
   : "/docs";
-const example = `import { definePage, PageHeader, Card }
+const example = `import { definePage, PageHeader, Gauge, Chart }
   from "@northgraindata/dsui-plugin-sdk";
 
 export const overview = definePage({
@@ -14,21 +14,20 @@ export const overview = definePage({
       title: "Deployment overview",
       description: "Your releases, at a glance.",
     }),
-    Card({
-      title: "Production",
-      description: "v2.8.0 · Deployed 12 minutes ago",
-      badge: "Healthy",
-      badgeTone: "healthy",
-    }),
+    Gauge({ value: 98, label: "Deploy success" }),
 `;
-const addedCard = `    Card({
-      title: "Staging",
-      description: "v2.9.0-rc.1 · Ready for review",
-      badge: "Preview",
-      badgeTone: "info",
+const addedCode = `    Chart({
+      kind: "area",
+      label: "Build time in seconds",
+      points: buildTimes,
+      showValue: true,
     }),`;
 const exampleEnd = `  ],
 });`;
+
+/* The chart's line, drawn in a 400 by 120 box. */
+const line =
+  "M0 82 C 24 80, 34 58, 58 62 S 96 92, 124 84 S 160 38, 190 46 S 232 76, 262 66 S 300 22, 330 34 S 374 58, 400 40";
 ---
 
 <section id="build-your-own" class="bg-canvas px-6 py-24 text-foreground sm:py-32" aria-labelledby="build-title">
@@ -46,10 +45,10 @@ const exampleEnd = `  ],
     <div class="build-panel mt-14 sm:mt-16" data-build-demo>
       <div class="code-pane">
         <div class="panel-label"><span>01 / YOUR CAPABILITY</span><span>overview.ts</span></div>
-        <div class="code-content" aria-label="SDK example: adding a Staging card renders it in the preview; removing it removes the card.">
+        <div class="code-content" aria-label="SDK example: adding a chart draws it in the preview; removing it removes the chart.">
           <div class="code-example">
             <Code code={example.trimEnd()} lang="ts" theme="github-dark" />
-            <div class="code-addition"><Code code={addedCard} lang="ts" theme="github-dark" /></div>
+            <div class="code-addition"><Code code={addedCode} lang="ts" theme="github-dark" /></div>
             <div class="code-end"><Code code={exampleEnd} lang="ts" theme="github-dark" /></div>
           </div>
         </div>
@@ -61,14 +60,27 @@ const exampleEnd = `  ],
             <div class="preview-toolbar"><img src="/branding/logo-icon.svg" width="18" height="18" alt="DSUI" /><span>Workspace <span aria-hidden="true">/</span> Deployment overview</span></div>
             <div class="preview-page">
               <header class="preview-page-header"><div><h3>Deployment overview</h3><p>Your releases, at a glance.</p></div></header>
-              <section class="preview-card">
-                <header><div class="preview-card-heading"><h4>Production</h4><span class="preview-badge" data-tone="healthy"><span aria-hidden="true"></span>Healthy</span></div><p><code>v2.8.0</code> · Deployed 12 minutes ago</p></header>
-                <div class="preview-card-content"></div>
-              </section>
-              <section class="preview-card preview-card-added">
-                <header><div class="preview-card-heading"><h4>Staging</h4><span class="preview-badge" data-tone="info"><span aria-hidden="true"></span>Preview</span></div><p><code>v2.9.0-rc.1</code> · Ready for review</p></header>
-                <div class="preview-card-content"></div>
-              </section>
+              <div class="preview-gauge" role="img" aria-label="Deploy success: 98">
+                <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+                  <circle cx="32" cy="32" r="27" class="gauge-track" />
+                  <circle cx="32" cy="32" r="27" class="gauge-value" pathLength="100" stroke-dasharray="98 100" />
+                </svg>
+                <span aria-hidden="true">98</span>
+              </div>
+              <div class="preview-card-added preview-chart" role="img" aria-label="Build time in seconds, now 48">
+                <strong aria-hidden="true">48</strong>
+                <svg viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="build-area" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0" stop-color="#2870ff" stop-opacity=".45" />
+                      <stop offset="1" stop-color="#2870ff" stop-opacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path class="chart-grid" d="M0 30H400 M0 60H400 M0 90H400" />
+                  <path class="chart-fill" d={`${line} L400 120 L0 120 Z`} fill="url(#build-area)" />
+                  <path class="chart-line" d={line} pathLength="1" />
+                </svg>
+              </div>
             </div>
           </div>
         </div>
@@ -87,19 +99,17 @@ const exampleEnd = `  ],
   .preview-page { min-height: 224px; padding: 24px; }
   .preview-page-header { display: flex; align-items: center; gap: 12px; min-width: 0; margin-bottom: 12px; }
   .preview-page-header h3 { margin: 0; font-size: 17px; font-weight: 600; color: #f0f3fc; }
-  .preview-card { min-width: 0; border: 1px solid #172134; border-radius: 10px; padding: 14px; background: linear-gradient(135deg, #080e1b, #040813); }
-  .preview-card header { display: grid; gap: 4px; padding: 16px 18px 0; }
-  .preview-card h4 { margin: 0; color: #f0f3fc; font-size: 14px; font-weight: 600; }
-  .preview-card p { margin: 0; color: #8399bd; font-size: 12px; }
-  .preview-card-content { padding: 8px 18px; }
   .preview-page-header p { margin-top: 4px; color: #b0c1df; font-size: 12px; }
-  .preview-card + .preview-card { margin-top: 12px; }
-  .preview-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .preview-card header { padding: 8px 8px 0; gap: 12px; }
-  .preview-card p code { color: #b0c1df; font: 11px ui-monospace, monospace; }
-  .preview-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid #2870ff44; border-radius: 999px; background: #2870ff14; color: #93c5fd; font-size: 10px; white-space: nowrap; }
-  .preview-badge[data-tone="healthy"] { border-color: #50c87866; background: #50c8781f; color: #50c878; }
-  .preview-badge > span { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+  .preview-gauge { position: relative; display: grid; place-items: center; width: 64px; height: 64px; margin-block: 4px 14px; }
+  .preview-gauge svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke-width: 6; }
+  .preview-gauge span { color: #f0f3fc; font-size: 16px; font-weight: 600; }
+  .gauge-track { stroke: #172134; }
+  .gauge-value { stroke: #50c878; stroke-linecap: round; }
+  .preview-chart { position: relative; }
+  .preview-chart strong { position: absolute; top: 0; right: 0; color: #f0f3fc; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+  .preview-chart svg { display: block; width: 100%; height: 132px; fill: none; }
+  .chart-grid { stroke: #172134; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .chart-line { stroke: #5b93ff; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; }
   @media (max-width: 540px) { .sdk-preview { padding: 20px; min-height: 300px; } .preview-page { padding: 20px; } }
   .build-panel { display: grid; grid-template-columns: 1fr 1.15fr; min-width: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ds-color-copy) 14%, transparent); border-radius: 12px; }
   .code-pane, .result-pane { min-width: 0; }
@@ -119,6 +129,9 @@ const exampleEnd = `  ],
   [data-animated] .code-addition { animation: build-code-card 10s var(--build-ease-out) infinite both; }
   [data-animated] .code-end { animation: build-code-end 10s var(--build-ease-out) infinite both; }
   [data-animated] .preview-card-added { animation: build-preview-card 10s var(--build-ease-out) infinite both; }
+  [data-animated] .chart-line { animation: build-chart-line 10s var(--build-ease-out) infinite both; }
+  [data-animated] .chart-fill { animation: build-chart-fill 10s ease infinite both; }
+  [data-playing="false"] .chart-line, [data-playing="false"] .chart-fill,
   [data-playing="false"] .code-addition, [data-playing="false"] .code-end, [data-playing="false"] .preview-card-added { animation-play-state: paused; }
   @keyframes build-code-card {
     0%, 16% { opacity: 0; transform: translateY(4px); visibility: hidden; }
@@ -135,7 +148,16 @@ const exampleEnd = `  ],
     25%, 74% { opacity: 1; transform: translateY(0) scale(1); visibility: visible; }
     77%, 100% { opacity: 0; transform: translateY(8px) scale(.97); visibility: hidden; }
   }
+  @keyframes build-chart-line {
+    0%, 24% { stroke-dashoffset: 1; }
+    42%, 100% { stroke-dashoffset: 0; }
+  }
+  @keyframes build-chart-fill {
+    0%, 32% { opacity: 0; }
+    46%, 100% { opacity: 1; }
+  }
   @media (prefers-reduced-motion: reduce) {
+    [data-animated] .chart-line, [data-animated] .chart-fill,
     [data-animated] .code-addition, [data-animated] .code-end, [data-animated] .preview-card-added { animation: none; }
   }
 </style>

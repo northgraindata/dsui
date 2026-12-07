@@ -1,0 +1,16 @@
+{
+  "name": "CapacityCards",
+  "description": "Cards for things with a fixed number of slots, such as pools.",
+  "props": {
+    "source": {
+      "description": "Resource binding that returns `{ items, note }`"
+    },
+    "noun": {
+      "description": "Singular noun for a card"
+    },
+    "actions": {
+      "description": "Actions kept in each card's menu"
+    }
+  },
+  "example": "CapacityCards({ source: poolCards(), noun: \"pool\" })"
+}

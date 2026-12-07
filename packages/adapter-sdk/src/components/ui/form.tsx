@@ -2,23 +2,43 @@ import {
   Button,
   Field,
   Input,
-  OptionSelect,
+  notify,
+  Select,
   Surface,
 } from "@northgraindata/dsui-ui";
-import { type FormEvent, useState } from "react";
+import {
+  type FormEvent,
+  Fragment,
+  useContext,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import type { ComponentProps as RegistryViewProps } from "../runtime";
+import { FormHostContext } from "./spec-dialog";
+import { useAction } from "./use-action";
 
 type FormField = {
   kind: string;
   props: {
     name: string;
     label?: string;
-    value?: string | null;
+    value?: unknown;
     placeholder?: string;
     secret?: boolean;
     options?: readonly { label: string; value: string }[];
+    hint?: string;
+    heading?: string;
+    width?: string;
+    suggestions?: readonly string[];
+    multiline?: boolean;
+    fold?: string;
+    readOnly?: boolean;
+    hidden?: boolean;
   };
 };
+
+const LAYOUT_TEXTS = ["hint", "heading", "width", "fold"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object";
@@ -37,14 +57,23 @@ function readFieldProps(value: unknown): FormField["props"] | null {
   return {
     name: value.name,
     ...(typeof value.label === "string" ? { label: value.label } : {}),
-    ...(typeof value.value === "string" || value.value === null
-      ? { value: value.value }
-      : {}),
+    ...(value.value === undefined ? {} : { value: value.value }),
     ...(typeof value.placeholder === "string"
       ? { placeholder: value.placeholder }
       : {}),
     ...(typeof value.secret === "boolean" ? { secret: value.secret } : {}),
     ...(options ? { options } : {}),
+    ...Object.fromEntries(
+      LAYOUT_TEXTS.flatMap((key) =>
+        typeof value[key] === "string" ? [[key, value[key]]] : [],
+      ),
+    ),
+    ...(Array.isArray(value.suggestions)
+      ? { suggestions: value.suggestions.map(String) }
+      : {}),
+    ...(value.multiline === true ? { multiline: true } : {}),
+    ...(value.readOnly === true ? { readOnly: true } : {}),
+    ...(value.hidden === true ? { hidden: true } : {}),
   };
 }
 
@@ -59,80 +88,168 @@ function formField(node: unknown): FormField | null {
   return { kind: component, props };
 }
 
-export default function ActionForm({ client, node }: RegistryViewProps) {
+/** A field's value, read from the record in context when it is a reference. */
+function initialValue(
+  value: unknown,
+  context: Record<string, unknown> | undefined,
+): string | undefined {
+  if (typeof value === "string") return value;
+  if (!isRecord(value) || typeof value.field !== "string") return undefined;
+  const found = context?.[value.field];
+  return found === undefined || found === null || found === ""
+    ? undefined
+    : String(found);
+}
+
+export default function ActionForm({
+  client,
+  node,
+  context,
+}: RegistryViewProps) {
   const rawFields: unknown[] =
     node.kind === "form" ? [...node.props.fields] : [];
   const fields: FormField[] = rawFields
     .map(formField)
     .filter((field): field is FormField => field !== null);
-  const [values, setValues] = useState<Record<string, string>>(() =>
+  const [initial] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       fields.flatMap((field) => {
-        const value = field.props.value;
-        return value == null ? [] : [[field.props.name, value]];
+        const value = initialValue(field.props.value, context);
+        return value === undefined ? [] : [[field.props.name, value]];
       }),
     ),
   );
-  const [message, setMessage] = useState<string>();
+  const [values, setValues] = useState(initial);
+  const host = useContext(FormHostContext);
+  const id = useId();
+  // A form with fields has nothing to send until something differs.
+  const changed =
+    fields.length === 0 ||
+    fields.some(
+      (field) =>
+        (values[field.props.name] ?? "") !== (initial[field.props.name] ?? ""),
+    );
+  useEffect(() => {
+    host?.setDirty(changed && fields.length > 0);
+  });
+  const { run, pending, failed, dialog } = useAction();
   if (node.kind !== "form") return null;
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const result = await client.executeAction({
-      ...node.props.action,
-      input: values,
-    });
-    setMessage(
-      result.status === "success"
-        ? "Action completed."
-        : (result.message ?? "Action failed"),
+  const label = node.props.submitLabel ?? "Submit";
+  const set = (name: string, value: string) =>
+    setValues({ ...values, [name]: value });
+  const control = (field: FormField) => {
+    const { name } = field.props;
+    const shared = {
+      name,
+      value: values[name] ?? "",
+      placeholder: field.props.placeholder,
+    };
+    if (field.kind === "select")
+      return (
+        <Select
+          {...shared}
+          onValueChange={(value) => set(name, value)}
+          options={field.props.options ?? []}
+        />
+      );
+    if (field.props.multiline)
+      return (
+        <textarea
+          {...shared}
+          className="dsui-form-area"
+          rows={4}
+          onChange={(event) => set(name, event.target.value)}
+        />
+      );
+    const list = field.props.suggestions && `${id}-${name}`;
+    return (
+      <>
+        <Input
+          {...shared}
+          list={list}
+          readOnly={field.props.readOnly}
+          type={field.props.secret ? "password" : "text"}
+          onChange={(event) => set(name, event.target.value)}
+        />
+        {list ? (
+          <datalist id={list}>
+            {field.props.suggestions?.map((value) => (
+              <option key={value} value={value} />
+            ))}
+          </datalist>
+        ) : null}
+      </>
     );
   };
+  const shown = fields.filter((field) => !field.props.hidden);
+  const placed = (field: FormField) => (
+    <Fragment key={field.props.name}>
+      {field.props.heading ? <h3>{field.props.heading}</h3> : null}
+      <div className="dsui-form-field" data-width={field.props.width}>
+        <Field
+          label={field.props.label ?? field.props.name}
+          {...(field.props.hint ? { hint: field.props.hint } : {})}
+        >
+          {control(field)}
+        </Field>
+      </div>
+    </Fragment>
+  );
+  const folds = [...new Set(fields.flatMap((field) => field.props.fold ?? []))];
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    run({
+      id: `form:${node.props.action.actionId}`,
+      label,
+      perform: async () => {
+        const result = await client.executeAction({
+          ...node.props.action,
+          input: values,
+        });
+        if (result.status !== "success")
+          return result.message ?? "Action failed";
+        // In a dialog the list behind it shows the result. On a page the
+        // form often shows no effect of its own.
+        if (host) {
+          host.setDirty(false);
+          host.done();
+        } else notify.success(`${label}: done`);
+        return undefined;
+      },
+    });
+  };
   return (
-    <Surface className="p-4">
-      <form className="grid gap-3" onSubmit={submit}>
-        {fields.map((field) => (
-          <Field
-            key={field.props.name}
-            label={field.props.label ?? field.props.name}
-          >
-            {field.kind === "select" ? (
-              <OptionSelect
-                name={field.props.name}
-                value={values[field.props.name] ?? field.props.value ?? ""}
-                onValueChange={(value) =>
-                  setValues({
-                    ...values,
-                    [field.props.name]: value,
-                  })
-                }
-                placeholder={field.props.placeholder}
-                options={field.props.options ?? []}
-              />
-            ) : (
-              <Input
-                name={field.props.name}
-                type={field.props.secret ? "password" : "text"}
-                value={values[field.props.name] ?? field.props.value ?? ""}
-                placeholder={field.props.placeholder}
-                onChange={(event) =>
-                  setValues({
-                    ...values,
-                    [field.props.name]: event.target.value,
-                  })
-                }
-              />
-            )}
-          </Field>
+    <Surface className={host ? "border-0 bg-transparent p-0" : "p-4"}>
+      <form className="dsui-form" onSubmit={submit}>
+        {shown.filter((field) => !field.props.fold).map(placed)}
+        {folds.map((fold) => (
+          <details key={fold}>
+            <summary>{fold}</summary>
+            <div className="dsui-form">
+              {fields.filter((field) => field.props.fold === fold).map(placed)}
+            </div>
+          </details>
         ))}
-        <div>
-          <Button type="submit">{node.props.submitLabel ?? "Submit"}</Button>
+        <div
+          className="dsui-form-footer flex justify-end gap-2 data-[page=true]:justify-start"
+          data-page={!host}
+        >
+          {host ? (
+            <Button type="button" variant="secondary" onClick={host.cancel}>
+              Cancel
+            </Button>
+          ) : null}
+          <Button
+            type="submit"
+            disabled={pending || !changed}
+            aria-busy={pending}
+            data-state={failed ? "error" : undefined}
+          >
+            {label}
+          </Button>
         </div>
-        {message ? (
-          <p role="status" className="m-0 text-[12px] text-secondary">
-            {message}
-          </p>
-        ) : null}
       </form>
+      {dialog}
     </Surface>
   );
 }

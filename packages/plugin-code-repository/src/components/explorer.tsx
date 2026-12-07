@@ -1,8 +1,11 @@
 import { CodeExplorer } from "@northgraindata/dsui-plugin-sdk";
 import { route } from "../model";
+import { art } from "./art";
+import { ui } from "./host-ui";
 import { React } from "./react";
 import { type Props, treeSchema, useResource } from "./shared";
 
+/** Reading the saved code, in the host's code explorer. */
 export function Explorer({
   client,
   renderNode,
@@ -16,18 +19,38 @@ export function Explorer({
 }) {
   const tree = useResource(client, "tree", { serviceId, connectionId });
   const data = tree.data ? treeSchema.parse(tree.data) : undefined;
+  const { PageHeading } = ui;
+  const connection = data?.connection;
   return (
-    <section>
-      <button
-        className="cr-back"
-        type="button"
-        onClick={() => client.navigate?.(route(serviceId))}
-      >
-        ← Connection settings
-      </button>
-      {(tree.error || data?.connection.error) && (
+    <>
+      <PageHeading
+        art={art}
+        title={connection?.name ?? "Code"}
+        {...(connection
+          ? {
+              subtitle: [
+                connection.repository,
+                connection.branch,
+                connection.version?.slice(0, 12),
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            }
+          : {})}
+        crumbs={[
+          {
+            label: "Code repositories",
+            onOpen: () => client.navigate?.("/overview"),
+          },
+          {
+            label: "Connections",
+            onOpen: () => client.navigate?.(route(serviceId)),
+          },
+        ]}
+      />
+      {(tree.error || connection?.error) && (
         <p role="alert" className="cr-error">
-          {tree.error ?? data?.connection.error}
+          {tree.error ?? connection?.error}
         </p>
       )}
       {data ? (
@@ -48,6 +71,6 @@ export function Explorer({
       ) : (
         <p>Loading files…</p>
       )}
-    </section>
+    </>
   );
 }

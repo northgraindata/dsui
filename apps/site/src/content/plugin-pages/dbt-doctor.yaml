@@ -1,0 +1,45 @@
+seoTitle: "dbt Doctor scores for dbt projects | DSUI"
+description: "Run dbt Doctor from DSUI. Get a health score for each dbt project, see which rules fire in which files and watch the score over time. Open source."
+heading: "Know how healthy your dbt projects are."
+intro: "Point DSUI at a dbt project or use one that is already connected. Scan it, read what to fix and watch the score change."
+preview:
+  kind: rows
+  title: "Last scan of Analytics"
+  rows:
+    - { label: "Score", detail: "Needs work", value: "62", tone: warn }
+    - { label: "no-select-star", detail: "2 models", value: "2 errors", tone: bad }
+    - { label: "missing-description", detail: "5 models", value: "5 warnings", tone: warn }
+    - { label: "Naming", detail: "All models follow the convention", value: "Clean", tone: ok }
+  note: { tag: "Offline", title: "Scans stay on your machine", text: "DSUI runs dbt Doctor in offline mode by default." }
+flow:
+  inputs: ["A dbt project folder", "Or a local dbt connection", "Your own dbt Doctor install"]
+  action: "Runs dbt Doctor and keeps the JSON of every scan"
+  outputs: ["A score for each project", "Findings by rule and file", "A history of scores"]
+capabilities:
+  - { icon: grid, title: "Project scores", text: "See the score, the errors and the warnings for every project in one list." }
+  - { icon: shield, title: "Findings", text: "Filter by severity and category, then open a rule to see every place it fires." }
+  - { icon: file, title: "Files", text: "Find the files with the most findings and open the exact lines." }
+  - { icon: grid, title: "Connected dbt projects", text: "Use a local dbt connection from DSUI instead of typing a path." }
+notes:
+  - { icon: file, title: "dbt Doctor is not included", text: "Install it yourself. DSUI runs the executable you point it at." }
+  - { icon: file, title: "Offline by default", text: "Turn offline mode off in the configuration to allow network checks." }
+  - { icon: file, title: "Projects you add", text: "Adding a folder from the workspace needs allowedRoots in the configuration." }
+setup:
+  intro: "Install dbt Doctor first, then add the plugin and one project."
+  config: |
+    plugins:
+      dbt-doctor:
+        package: "@northgraindata/dsui-plugin-dbt-doctor"
+        config:
+          executable: /absolute/path/to/dbt-doctor
+          projects:
+            - id: analytics
+              name: Analytics
+              path: /absolute/path/to/your/dbt/project
+worksWith:
+  - { slug: dex, text: "Dex checks the warehouse side of the same project." }
+  - { slug: code-repository, text: "Keep the dbt project in a repository and scan the same folder." }
+faq:
+  - { question: "Do I need an account?", answer: "No. DSUI runs the dbt Doctor executable on your machine or server." }
+  - { question: "Can DSUI change my dbt project?", answer: "No. It reads the scan output and shows it." }
+  - { question: "Does it use the network?", answer: "Not by default. Scans run in offline mode unless you turn that off." }

@@ -1,0 +1,70 @@
+---
+/**
+ * A screen of the product as it really is: markup and styles captured from the
+ * running app by scripts/capture-product-ui.ts. It is a picture, so it is not
+ * interactive and screen readers skip it; describe it with `label`.
+ */
+interface Props {
+  name: string;
+  label: string;
+  /** How much to scale it down on a wide container; it shrinks further on narrow ones. */
+  zoom?: number;
+  /** Sets a page, which has no edge of its own, in a window like the app's. */
+  frame?: boolean;
+}
+const { name, label, zoom = 0.8, frame = false } = Astro.props;
+const html = import.meta.glob("../generated/product-ui/*.html", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+const css = import.meta.glob("../generated/product-ui/*.css", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+const size = import.meta.glob("../generated/product-ui/*.json", {
+  import: "default",
+  eager: true,
+}) as Record<string, { width: number; height: number }>;
+const key = `../generated/product-ui/${name}`;
+const markup = html[`${key}.html`];
+if (markup === undefined)
+  throw new Error(
+    `No snapshot named ${name}. Run scripts/capture-product-ui.ts.`,
+  );
+const { width, height } = size[`${key}.json`] ?? { width: 720, height: 480 };
+---
+
+<div class:list={["snap", { framed: frame }]} style={`--w: ${width}px; --h: ${height}px; --z: ${zoom}`} data-width={width} data-zoom={zoom} role="img" aria-label={label}>
+  <div class="scale" aria-hidden="true" inert>
+    <div class={`ps-${name}`} set:html={markup} />
+  </div>
+  <style is:global set:html={css[`${key}.css`]} />
+</div>
+
+<script>
+  // Zoom is a plain number, so the fit to the container is worked out here.
+  const fit = (box: HTMLElement) => {
+    const width = Number.parseFloat(box.dataset.width ?? "0");
+    const base = Number.parseFloat(box.dataset.zoom ?? "1");
+    const style = getComputedStyle(box);
+    const room = box.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+    if (width > 0 && room > 0)
+      box.style.setProperty("--z", String(Math.min(base, room / width)));
+  };
+  const observer = new ResizeObserver((entries) => {
+    for (const entry of entries) fit(entry.target as HTMLElement);
+  });
+  for (const box of document.querySelectorAll<HTMLElement>(".snap")) {
+    observer.observe(box);
+    fit(box);
+  }
+</script>
+
+<style>
+  .snap { display: grid; justify-items: center; min-width: 0; }
+  /* Drawn at its real size and scaled down to fit the space it is in. */
+  .framed { padding: 28px 24px; border: 1px solid #172134; border-radius: 14px; background: #040813; box-shadow: 0 24px 80px #0007; }
+  .scale { zoom: var(--z); width: var(--w); height: var(--h); }
+</style>

@@ -1,0 +1,71 @@
+---
+/** A row of linked icons that drifts sideways and slows under the pointer. */
+interface Props {
+  items: readonly { name: string; src: string; href: string }[];
+  /** Show each name beside its icon. */
+  labels?: boolean;
+  class?: string;
+}
+const { items, labels = false, class: className } = Astro.props;
+---
+
+<div class:list={["marquee-shell", className]} data-marquee-shell>
+  <div class="marquee-track" data-marquee>
+    {[0, 1].map((copy) => (
+      <div class="marquee-group" aria-hidden={copy === 1 ? "true" : undefined}>
+        {items.map((item) => (
+          <a href={item.href} class="marquee-item" title={item.name} tabindex={copy === 1 ? -1 : undefined}>
+            <img src={item.src} alt={labels || copy === 1 ? "" : item.name} width="36" height="36" loading="lazy" />
+            {labels && <span>{item.name}</span>}
+          </a>
+        ))}
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .marquee-shell { overflow: hidden; padding-block: 6px; -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent); mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent); }
+  .marquee-track { display: flex; width: max-content; will-change: transform; }
+  .marquee-group { display: flex; align-items: center; gap: 20px; padding-right: 20px; }
+  .marquee-item { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 8px; border-radius: 12px; font-size: 13px; white-space: nowrap; color: var(--ds-color-copy); transition: opacity .2s ease, transform .2s ease; }
+  .marquee-item img { width: 36px; height: 36px; object-fit: contain; flex-shrink: 0; }
+  .marquee-item:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+  .marquee-track:has(.marquee-item:hover) .marquee-item:not(:hover),
+  .marquee-track:has(.marquee-item:focus-visible) .marquee-item:not(:focus-visible) { opacity: .28; }
+  @media (hover: hover) and (pointer: fine) {
+    .marquee-item:hover, .marquee-item:focus-visible { transform: scale(1.12); }
+  }
+</style>
+
+<script>
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  /** Pixels a second, so long and short rows drift at one speed. */
+  const SPEED = 28;
+
+  for (const shell of document.querySelectorAll<HTMLElement>("[data-marquee-shell]")) {
+    const track = shell.querySelector<HTMLElement>("[data-marquee]");
+    if (!track) continue;
+    let animation: Animation | undefined;
+    const start = () => {
+      if (reducedMotion.matches || animation) return;
+      animation = track.animate(
+        [{ transform: "translateX(0)" }, { transform: "translateX(-50%)" }],
+        { duration: (track.scrollWidth / 2 / SPEED) * 1000, iterations: Infinity, easing: "linear" },
+      );
+    };
+    const pace = (rate: number) => () => {
+      if (animation) animation.playbackRate = rate;
+    };
+    start();
+    shell.addEventListener("mouseenter", pace(0.2));
+    shell.addEventListener("mouseleave", pace(1));
+    shell.addEventListener("focusin", pace(0.2));
+    shell.addEventListener("focusout", pace(1));
+    reducedMotion.addEventListener("change", () => {
+      if (!reducedMotion.matches) return start();
+      animation?.cancel();
+      animation = undefined;
+    });
+  }
+</script>

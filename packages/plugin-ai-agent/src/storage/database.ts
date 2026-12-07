@@ -1,5 +1,6 @@
 import type { PluginContext } from "@northgraindata/dsui-plugin-sdk";
 import { PluginRequestError } from "@northgraindata/dsui-plugin-sdk";
+import { type ApprovalMode, approvalModes } from "../agent/approvals";
 import {
   type Config,
   type Conversation,
@@ -20,7 +21,33 @@ function database(context: PluginContext<Config>) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS attachments (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, data TEXT NOT NULL); CREATE INDEX IF NOT EXISTS attachments_conversation ON attachments(conversation_id);",
   );
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS approval_modes (owner_id TEXT PRIMARY KEY, mode TEXT NOT NULL);",
+  );
   return db;
+}
+export function approvalMode(
+  context: PluginContext<Config>,
+  ownerId: string,
+): ApprovalMode {
+  const stored = database(context)
+    .query<{ mode: string }, [string]>(
+      "SELECT mode FROM approval_modes WHERE owner_id=?",
+    )
+    .get(ownerId)?.mode;
+  // Anything unreadable, or no longer allowed, falls back to asking.
+  const mode = approvalModes.find((item) => item === stored) ?? "ask";
+  return mode === "all" && !context.config.allowAutoMode ? "ask" : mode;
+}
+export function setApprovalMode(
+  context: PluginContext<Config>,
+  mode: ApprovalMode,
+) {
+  database(context)
+    .query(
+      "INSERT INTO approval_modes VALUES (?, ?) ON CONFLICT(owner_id) DO UPDATE SET mode=excluded.mode",
+    )
+    .run(owner(context), mode);
 }
 export function save(
   context: PluginContext<Config>,

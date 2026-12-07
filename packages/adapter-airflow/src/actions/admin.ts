@@ -4,7 +4,12 @@ import {
   z,
 } from "@northgraindata/dsui-adapter-sdk";
 import type { AirflowContext } from "../context.js";
-import { connections, pools, variables } from "../resources/admin.js";
+import {
+  connectionList,
+  poolCards,
+  variableList,
+  variableValue,
+} from "../resources/configure.js";
 
 type Ctx = AirflowContext & ActionRuntimeContext;
 
@@ -25,7 +30,7 @@ export const createConnection = defineAction({
   input: createConnectionInput,
   run: async (input, ctx: Ctx) => {
     const connection = await ctx.client.createConnection(input, ctx.signal);
-    ctx.invalidate(connections);
+    ctx.invalidate(connectionList);
     return connection;
   },
 });
@@ -35,7 +40,7 @@ export const updateConnection = defineAction({
   input: createConnectionInput,
   run: async (input, ctx: Ctx) => {
     const connection = await ctx.client.updateConnection(input, ctx.signal);
-    ctx.invalidate(connections);
+    ctx.invalidate(connectionList);
     return connection;
   },
 });
@@ -45,7 +50,7 @@ export const deleteConnection = defineAction({
   input: z.object({ connectionId: z.string().min(1) }),
   run: async ({ connectionId }, ctx: Ctx) => {
     await ctx.client.deleteConnection(connectionId, ctx.signal);
-    ctx.invalidate(connections);
+    ctx.invalidate(connectionList);
     return { connectionId };
   },
 });
@@ -61,7 +66,8 @@ export const createVariable = defineAction({
   input: createVariableInput,
   run: async (input, ctx: Ctx) => {
     const variable = await ctx.client.createVariable(input, ctx.signal);
-    ctx.invalidate(variables);
+    ctx.invalidate(variableList);
+    ctx.invalidate(variableValue);
     return variable;
   },
 });
@@ -71,7 +77,8 @@ export const updateVariable = defineAction({
   input: createVariableInput,
   run: async (input, ctx: Ctx) => {
     const variable = await ctx.client.updateVariable(input, ctx.signal);
-    ctx.invalidate(variables);
+    ctx.invalidate(variableList);
+    ctx.invalidate(variableValue);
     return variable;
   },
 });
@@ -81,7 +88,8 @@ export const deleteVariable = defineAction({
   input: z.object({ key: z.string().min(1) }),
   run: async ({ key }, ctx: Ctx) => {
     await ctx.client.deleteVariable(key, ctx.signal);
-    ctx.invalidate(variables);
+    ctx.invalidate(variableList);
+    ctx.invalidate(variableValue);
     return { key };
   },
 });
@@ -97,7 +105,7 @@ export const createPool = defineAction({
   input: createPoolInput,
   run: async (input, ctx: Ctx) => {
     const pool = await ctx.client.createPool(input, ctx.signal);
-    ctx.invalidate(pools);
+    ctx.invalidate(poolCards);
     return pool;
   },
 });
@@ -107,7 +115,7 @@ export const updatePool = defineAction({
   input: createPoolInput,
   run: async (input, ctx: Ctx) => {
     const pool = await ctx.client.updatePool(input, ctx.signal);
-    ctx.invalidate(pools);
+    ctx.invalidate(poolCards);
     return pool;
   },
 });
@@ -117,7 +125,7 @@ export const deletePool = defineAction({
   input: z.object({ name: z.string().min(1) }),
   run: async ({ name }, ctx: Ctx) => {
     await ctx.client.deletePool(name, ctx.signal);
-    ctx.invalidate(pools);
+    ctx.invalidate(poolCards);
     return { name };
   },
 });

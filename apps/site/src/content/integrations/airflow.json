@@ -1,0 +1,16 @@
+{
+  "name": "Apache Airflow",
+  "category": "orchestration",
+  "tier": "official",
+  "order": 1,
+  "tagline": "See what's failing, then retry it from the same screen.",
+  "features": [
+    "DAGs, runs, task logs and task graphs",
+    "Trigger, pause, retry and clear",
+    "Connections, variables and pools"
+  ],
+  "logo": "/assets/logos/airflow.svg",
+  "docs": "/integrations/airflow",
+  "source": "https://github.com/northgraindata/dsui/tree/main/packages/adapter-airflow",
+  "picker": true
+}

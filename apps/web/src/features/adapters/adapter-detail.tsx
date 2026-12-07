@@ -6,6 +6,7 @@ import { ConnectionDialog } from "../../components/connection-dialog";
 import { Icon } from "../../components/icon";
 import { ServiceMark } from "../../components/service-mark";
 import { SERVICE_CONNECTIONS_CHANGED } from "../../service-events";
+import { healthLabel } from "../../service-pages";
 import { useAdapterCatalog } from "./use-adapter-catalog";
 import "./adapter-catalog.css";
 import "./adapter-detail.css";
@@ -77,7 +78,7 @@ function AdapterConnections({ adapter }: { adapter: Adapter }) {
               <span>{service.name}</span>
               <span className="adapter-connection-status">
                 <i className="health-dot" data-health={service.health} />
-                {service.health}
+                {healthLabel[service.health]}
               </span>
               <Icon name="chevron" size={14} />
             </Link>
@@ -254,15 +255,10 @@ export function AdapterDetailScreen() {
       {back}
       <header className="adapter-detail-heading">
         <div className="adapter-detail-brand">
-          <ServiceMark
-            adapter={adapter.id}
-            logo={adapter.logo}
-            size={48}
-            variant="bare"
-          />
+          <ServiceMark adapter={adapter.id} logo={adapter.logo} size={52} />
           <div>
-            <span className="adapter-category">{adapter.category}</span>
             <h1>{adapter.name}</h1>
+            <span className="adapter-category">{adapter.category}</span>
           </div>
         </div>
         <p>{adapter.presentation?.overview ?? adapter.description}</p>

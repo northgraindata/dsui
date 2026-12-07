@@ -91,6 +91,7 @@ done
 
 - **Artifacts**: DSUI accepts `manifest.json`, `catalog.json`, `run_results.json`, `sources.json`, `freshness.json`, `semantic_manifest.json`, `osi_document.json`, and `graph_summary.json`. Each must be a JSON object of at most 128 MB
 - **Replacement**: the latest upload of each artifact replaces the previous one
+- **Upload `run_results.json` before you run `dbt docs generate`**: `compile`, `docs generate`, `show`, `run-operation`, and `clone` overwrite the file in `target/` without building or testing anything. DSUI accepts such an upload and ignores it, so your build's own results are lost unless you uploaded them first
 - **Run history**: every `run_results.json` is also kept as its own run, so the **Runs** page lists the history. DSUI keeps runs for 14 days, up to 500, and deletes older ones when a new one arrives. Pushing the same run again replaces it
 - **Read-only**: a `push` service shows what CI sent. It never runs dbt
 
@@ -98,12 +99,32 @@ The upload endpoint authenticates with the push token alone, not with a DSUI sig
 
 ## What you can do
 
-- **Overview and Projects**: see the state of your dbt projects
-- **Jobs and runs**: list jobs and runs, and open a run to see its details, logs, artifacts, and graph
-- **Models**: open a model to see its columns and its lineage
-- **Sources and tests**: browse sources and test results
-- **Artifacts**: open the raw manifest and the other artifacts
-- **Operate**: trigger a dbt Cloud job, cancel a dbt Cloud run, and run dbt commands on a `local` service
+- **Overview**: see what failed in the latest runs and what it blocks, source freshness, and the latest build
+- **Catalog**: search resources or select them as dbt does, such as `+fct_orders tag:finance`. Open one to see its columns, SQL, tests, run history, and lineage. The **Lineage** tab shows the whole project or your selection
+- **Tests**: see every test with its latest results, and copy the SQL that finds the failing rows
+- **Runs**: open a run to see each result, which thread ran what, and the log
+- **Jobs**: list dbt Cloud jobs with their recent runs. The page is shown for `cloud` services only
+- **Docs**: read the project's documentation: its overview, descriptions, columns, owners, groups, metrics, semantic models, exposures, and macros
+- **Artifacts**: see how old each artifact is, whether the catalog is older than the manifest, and download the files, up to 24 MB each
+
+## Run dbt
+
+What you can start depends on the method:
+
+- **`local`**: **Run dbt** runs `build`, `run`, `test`, or `compile` with a selection, and shows how much the selection runs before you start. You can also run one test, or a resource with everything downstream of it. **Retry from failure** runs `dbt retry` and is offered for the latest run only
+- **`cloud`**: you trigger a job, optionally with its steps replaced, cancel a run in progress, and rerun a job from where its latest run failed. The **Overview** lists what is running
+- **`push`**: DSUI starts nothing. **CI setup** shows the script that uploads your artifacts
+
+A `local` run goes on while you move between DSUI's pages. Closing or reloading the browser tab stops it, and DSUI stops a run after 10 minutes.
+
+## Share the documentation
+
+**Share** on the **Docs** pages gives you two things:
+
+- **A link**: it opens the same page for people who can sign in to DSUI
+- **One HTML file**: it opens without DSUI and shows the documentation as it is now, for the whole project or one resource. It holds no run results or errors. SQL and table statistics are left out unless you include them
+
+The file contains your table, column, and owner names, so share it only with people who may read them. DSUI has no public or password-protected documentation links.
 
 ## Signals
 
@@ -116,7 +137,7 @@ The adapter emits one signal for each finished run:
 How DSUI finds finished runs depends on the method:
 
 - **`cloud`**: every 60 seconds, DSUI reads the 100 most recent runs and emits for each one that finished after the previous check
-- **`local`**: every 60 seconds, DSUI reads `run_results.json` in the target directory and emits for a new invocation
+- **`local`**: every 60 seconds, DSUI reads `run_results.json` in the target directory and emits for a new invocation. Results written by `compile`, `docs generate`, `show`, `run-operation`, or `clone` aren't a run, so DSUI shows none until the next build, run, or test
 - **`push`**: DSUI emits when your CI uploads `run_results.json`
 
 Each run emits once, keyed by its run ID. The first check starts from the moment DSUI first polls, so runs that finished earlier don't emit. A plugin job can react with `onSignals: ["dbt.run-failed"]`, where the part before the dot is the adapter's ID.

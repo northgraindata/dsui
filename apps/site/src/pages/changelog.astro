@@ -1,0 +1,91 @@
+---
+import Footer from "@/components/footer.astro";
+import SiteNav from "@/components/site-nav.astro";
+import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
+import Base from "@/layouts/Base.astro";
+import { fetchReleases, inline } from "@/lib/changelog";
+
+const title = "DSUI changelog: what changed in every release | DSUI";
+const description =
+  "Every DSUI release in one place: what was added, changed and fixed. What was added, changed and fixed.";
+
+const releases = await fetchReleases();
+const formatDate = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+---
+
+<Base title={title} description={description}>
+  <main class="min-h-screen bg-canvas text-foreground">
+    <SiteNav />
+    <section class="relative px-6 pb-24 pt-36 sm:pb-32 sm:pt-44">
+      <div
+        class="pointer-events-none absolute inset-x-0 top-0 h-dvh overflow-hidden"
+        style="-webkit-mask-image: var(--ds-mask-hero); mask-image: var(--ds-mask-hero);"
+      >
+        <ShaderBackground class="pointer-events-none absolute inset-0 size-full" />
+      </div>
+      <div class="relative z-10 mx-auto max-w-3xl">
+        <p class="mb-5 font-mono text-[11px] tracking-[0.16em] text-brand-muted">CHANGELOG</p>
+        <h1 class="text-balance text-4xl font-semibold tracking-tight sm:text-6xl">What changed in DSUI.</h1>
+        <p class="mt-6 text-pretty text-base leading-7 text-copy sm:text-lg">
+          Every release, newest first.
+        </p>
+
+        {releases.length === 0 && (
+          <p class="mt-12 text-copy">The list is on <a class="underline" href="https://github.com/northgraindata/dsui/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</p>
+        )}
+        <ol class="releases">
+          {releases.map((release) => (
+            <li id={release.version.toLowerCase().replace(/[^a-z0-9]+/g, "-")}>
+              <div class="meta">
+                <h2>{release.version}</h2>
+                {release.date ? <time datetime={release.date}>{formatDate(release.date)}</time> : <span class="soon">Next release</span>}
+              </div>
+              <div class="body">
+                {release.intro.map((text) => <p class="intro" set:html={inline(text)} />)}
+                {release.sections.map((section) => (
+                  <section>
+                    <h3>{section.title}</h3>
+                    <ul>
+                      {section.changes.map((change) => <li set:html={inline(change.text)} />)}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <p class="more">
+          Authors and commits for every change are on <a href="https://github.com/northgraindata/dsui/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
+        </p>
+      </div>
+    </section>
+    <Footer />
+  </main>
+</Base>
+
+<style>
+  .releases { list-style: none; margin: 72px 0 0; padding: 0; border-top: 1px solid color-mix(in srgb, var(--ds-color-foreground) 10%, transparent); }
+  .releases > li { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 32px; padding: 40px 0; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-foreground) 10%, transparent); scroll-margin-top: 100px; }
+  .meta { display: grid; align-content: start; gap: 6px; }
+  .meta h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+  .meta time, .soon { font: 12px ui-monospace, "SF Mono", Menlo, monospace; color: var(--ds-color-copy-subtle); }
+  .soon { color: var(--ds-color-brand-muted); }
+  .body { display: grid; gap: 24px; min-width: 0; }
+  .intro { margin: 0; color: var(--ds-color-copy); line-height: 1.7; }
+  h3 { margin: 0 0 10px; font: 11px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ds-color-copy-subtle); }
+  ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  ul > li { position: relative; padding-left: 18px; color: var(--ds-color-copy); line-height: 1.65; text-wrap: pretty; }
+  ul > li::before { content: ""; position: absolute; left: 0; top: .7em; width: 6px; height: 6px; border-radius: 2px; background: var(--ds-color-brand-muted); }
+  .body :global(code) { padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--ds-color-foreground) 8%, transparent); font-size: .9em; }
+  .body :global(a) { text-decoration: underline; text-underline-offset: 3px; }
+  .more { margin-top: 32px; font-size: 14px; color: var(--ds-color-copy-subtle); }
+  .more a { text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 700px) { .releases > li { grid-template-columns: 1fr; gap: 16px; padding: 32px 0; } }
+</style>

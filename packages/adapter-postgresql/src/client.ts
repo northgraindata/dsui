@@ -1,6 +1,7 @@
 import postgres from "postgres";
 import type { PostgreSQLConfig } from "./context.js";
 import { connectThroughProxy } from "./proxy.js";
+import { createPostgreSQLQueries } from "./queries.js";
 
 const MAX_RESULT_BYTES = 16 * 1024 * 1024;
 
@@ -162,6 +163,7 @@ export interface PostgreSQLClient {
   }): Promise<PostgreSQLActivityEntry[]>;
   cancelQuery(pid: number): Promise<boolean>;
   execute(sql: string, maxRows: number): Promise<PostgreSQLQueryResult>;
+  q: ReturnType<typeof createPostgreSQLQueries>;
   dispose(): Promise<void>;
 }
 
@@ -194,6 +196,7 @@ export function createPostgreSQLClient(
     ssl: sslOption(config),
     connect_timeout: config.connectTimeout,
     max_lifetime: 60 * 60,
+    onnotice: () => undefined,
     connection: {
       application_name: config.applicationName,
       statement_timeout: config.statementTimeout,
@@ -516,8 +519,8 @@ export function createPostgreSQLClient(
       const result = await sql<Record<string, unknown>[]>`
         select * from ${sql(schema)}.${sql(relation)} limit ${maxRows}
       `;
-      const columns = result.columns.map((column) => column.name);
-      const columnTypes = result.columns.map((column) =>
+      const columns = (result.columns ?? []).map((column) => column.name);
+      const columnTypes = (result.columns ?? []).map((column) =>
         postgresTypeName(column.type),
       );
       if (new Set(columns).size !== columns.length)
@@ -615,8 +618,8 @@ export function createPostgreSQLClient(
           `Query returned more than ${maxRows} rows; narrow the query or raise the limit`,
         );
 
-      const columns = result.columns.map((column) => column.name);
-      const columnTypes = result.columns.map((column) =>
+      const columns = (result.columns ?? []).map((column) => column.name);
+      const columnTypes = (result.columns ?? []).map((column) =>
         postgresTypeName(column.type),
       );
       if (new Set(columns).size !== columns.length)
@@ -631,6 +634,8 @@ export function createPostgreSQLClient(
         throw new Error("Query result exceeds the 16 MiB response limit");
       return { columns, columnTypes, rows, rowCount: rows.length };
     },
+
+    q: createPostgreSQLQueries(sql),
 
     async dispose() {
       await sql.end({ timeout: 5 });

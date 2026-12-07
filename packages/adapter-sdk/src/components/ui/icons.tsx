@@ -22,7 +22,18 @@ export const iconPaths: Record<string, string> = {
   network:
     "M5 5l7 7 7-7M12 12v8M5 19l7-7 7 7M7 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM21 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM14 21a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",
   play: "m7 4 14 8-14 8Z",
+  stop: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9 9h6v6H9z",
+  retry: "M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5",
+  bolt: "M13 2 4 14h7l-1 8 10-13h-7z",
+  python:
+    "M9 4h6v5H9a3 3 0 0 0-3 3v2H4V9h8M15 20H9v-5h6a3 3 0 0 0 3-3v-2h2v5h-8",
+  sql: "M5 6c0-1.1 3.1-2 7-2s7 .9 7 2-3.1 2-7 2-7-.9-7-2zM5 6v12c0 1.1 3.1 2 7 2s7-.9 7-2V6M5 12c0 1.1 3.1 2 7 2s7-.9 7-2",
+  dbt: "M5 5l14 14M19 5 5 19M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  http: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
   pause: "M7 4v16M17 4v16",
+  "chevron-right": "m9 5 7 7-7 7",
+  bucket: "M4 6c0-3 16-3 16 0s-16 3-16 0Zm0 0 2 13c0 3 12 3 12 0l2-13",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
   plus: "M12 5v14M5 12h14",
   close: "m6 6 12 12M18 6 6 18",
   database:
@@ -30,6 +41,7 @@ export const iconPaths: Record<string, string> = {
   download: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
   expand:
     "M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M3 3l6 6m6 6 6 6M21 3l-6 6M9 15l-6 6",
+  external: "M13 5h6v6M19 5l-9 9M17 13v6H5V7h6",
   check: "m5 12 4 4L19 6",
   format: "M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4M9 8h6m-6 4h4m-4 4h6",
   edit: "M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4",

@@ -57,6 +57,64 @@ declare module "hono" {
   }
 }
 
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** Host names from a comma separated list such as `DSUI_ALLOWED_HOSTS`. */
+export function parseAllowedHosts(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+const hostName = (host: string) => host.toLowerCase().replace(/:\d+$/, "");
+
+/**
+ * Refuses requests that a web page, rather than the operator, is making.
+ *
+ * Without an authentication plugin every caller is the local owner, so
+ * whichever page the operator has open in the same browser could otherwise
+ * drive the API. Two checks apply, and only in this credential-free mode:
+ * - A request that is not a read must come from the same origin. Browsers say
+ *   so in `Sec-Fetch-Site`; when that is missing, an `Origin` that differs from
+ *   `Host` is refused. Callers that send neither header (CLI, CI) pass.
+ * - When `allowedHosts` is set, the `Host` header must be loopback or listed,
+ *   which stops DNS rebinding. It is opt-in because the right names depend on
+ *   how DSUI is reached.
+ */
+export function localOwnerGuard(
+  allowedHosts: readonly string[] = [],
+): MiddlewareHandler {
+  return async (context, next) => {
+    const host = context.req.header("host") ?? "";
+    if (
+      allowedHosts.length > 0 &&
+      !LOOPBACK_HOSTS.has(hostName(host)) &&
+      !allowedHosts.includes(hostName(host))
+    )
+      return context.json({ message: "Host not allowed" }, 421);
+    if (["GET", "HEAD", "OPTIONS"].includes(context.req.method)) return next();
+    const site = context.req.header("sec-fetch-site");
+    if (site !== undefined) {
+      if (site !== "same-origin" && site !== "none")
+        return context.json({ message: "Cross-site request refused" }, 403);
+      return next();
+    }
+    const origin = context.req.header("origin");
+    if (origin !== undefined) {
+      let originHost = "";
+      try {
+        originHost = new URL(origin).host.toLowerCase();
+      } catch {
+        // "null" and malformed values are refused below.
+      }
+      if (originHost === "" || originHost !== host.toLowerCase())
+        return context.json({ message: "Cross-site request refused" }, 403);
+    }
+    return next();
+  };
+}
+
 /**
  * Assigns the local principal to every request.
  *

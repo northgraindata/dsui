@@ -1,0 +1,179 @@
+---
+import type { Preview } from "@/lib/plugin-page-schema";
+
+interface Props {
+  preview: Preview;
+  icon: string;
+}
+
+const { preview, icon } = Astro.props;
+/** The window's own title; a report and a message carry theirs inside. */
+function windowTitle() {
+  if (preview.kind === "message") return `# ${preview.channel}`;
+  if (preview.kind === "report") return "Investigation report";
+  return preview.title;
+}
+const title = windowTitle();
+---
+
+<figure class="preview">
+  <div class="window">
+    <div class="head">
+      <img src={icon} alt="" width="22" height="22" />
+      <span>{title}</span>
+      {preview.kind === "events" && preview.badge && <em>{preview.badge}</em>}
+    </div>
+
+    {preview.kind === "rows" && (
+      <ul class="rows">
+        {preview.rows.map((row) => (
+          <li>
+            <span class="what"><strong>{row.label}</strong>{row.detail && <small>{row.detail}</small>}</span>
+            <span class={`chip tone-${row.tone}`}>{row.value}</span>
+          </li>
+        ))}
+      </ul>
+    )}
+    {preview.kind === "rows" && preview.note && (
+      <div class="note"><small>{preview.note.tag}</small><strong>{preview.note.title}</strong><p>{preview.note.text}</p></div>
+    )}
+
+    {preview.kind === "strips" && (
+      <ul class="strips">
+        {preview.rows.map((row) => (
+          <li>
+            <p><strong>{row.label}</strong><span>{row.value}</span></p>
+            <div aria-hidden="true">
+              {Array.from({ length: 36 }, (_, slot) => <i class:list={[row.down.includes(slot) && "down"]} />)}
+            </div>
+          </li>
+        ))}
+      </ul>
+    )}
+
+    {preview.kind === "meters" && (
+      <ul class="meters">
+        {preview.rows.map((row) => (
+          <li>
+            <small>{row.label}</small>
+            <strong>{row.value}</strong>
+            <div aria-hidden="true"><i style={`width: ${row.percent}%`} /></div>
+          </li>
+        ))}
+      </ul>
+    )}
+
+    {preview.kind === "events" && (
+      <ol class="events">
+        {preview.events.map((event) => (
+          <li class={`tone-${event.tone}`}>
+            <time>{event.time}</time>
+            <span><strong>{event.title}</strong><small>{event.detail}</small></span>
+          </li>
+        ))}
+      </ol>
+    )}
+
+    {preview.kind === "message" && (
+      <div class="message">
+        <p class="author"><img src="/branding/logo-icon.svg" alt="" width="30" height="30" /><strong>DSUI</strong><em>APP</em></p>
+        <div class="attachment">
+          <strong>{preview.title}</strong>
+          <dl>{preview.fields.map((field) => <div><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
+          <span class="button">{preview.action} ↗</span>
+        </div>
+      </div>
+    )}
+
+    {preview.kind === "report" && (
+      <div class="report">
+        <strong class="report-title">{preview.title}</strong>
+        <small>{preview.meta}</small>
+        <dl>{preview.sections.map((section) => <div><dt>{section.label}</dt><dd>{section.value}</dd></div>)}</dl>
+        <div class="result"><strong>{preview.result.title}</strong><small>{preview.result.text}</small></div>
+      </div>
+    )}
+
+    {preview.kind === "chat" && (
+      <ul class="chat">
+        {preview.messages.map((message) => (
+          <li class={message.from}><span class="sr-only">{message.from === "you" ? "You:" : "Assistant:"}</span>{message.text}</li>
+        ))}
+      </ul>
+    )}
+  </div>
+
+</figure>
+
+<style>
+  .preview { min-width: 0; }
+  .window { overflow: hidden; border-radius: 14px; border: 1px solid #1b2840; background: linear-gradient(160deg, #080f1d, #070d19); box-shadow: var(--ds-shadow-dashboard); text-align: left; }
+  figcaption { margin-top: 12px; text-align: center; font-size: 11px; color: var(--ds-color-copy-subtle); }
+  .head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #172236; font-size: 13px; font-weight: 600; letter-spacing: -.01em; }
+  .head img { box-sizing: content-box; width: 20px; height: 20px; padding: 4px; object-fit: contain; border: 1px solid #172236; border-radius: 8px; background: #0b1424; }
+  .head em { margin-left: auto; padding: 2px 8px; border-radius: 6px; border: 1px solid #25344f; font-size: 11px; font-style: normal; color: var(--ds-color-copy); }
+  small { display: block; font-size: 11.5px; line-height: 1.5; color: var(--ds-color-copy-subtle); }
+  strong { font-weight: 600; }
+
+  .rows { padding: 4px 18px; }
+  .rows li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 0; }
+  .rows li + li { border-top: 1px solid #172236; }
+  .what { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+  .chip { flex: none; padding: 3px 9px; border-radius: 6px; border: 1px solid color-mix(in srgb, currentColor 32%, transparent); background: color-mix(in srgb, currentColor 10%, transparent); font-size: 11.5px; font-weight: 600; }
+  .tone-ok { --tone: var(--ds-teal-200); }
+  .tone-warn { --tone: var(--ds-orange-400); }
+  .tone-bad { --tone: var(--ds-rose-400); }
+  .tone-info { --tone: var(--ds-color-brand-muted); }
+  .tone-muted { --tone: var(--ds-color-copy-subtle); }
+  .chip { color: var(--tone); }
+  .note { margin: 8px 18px 18px; padding: 14px; border-radius: 10px; border: 1px solid #172236; background: #060c18; }
+  .note strong { display: block; margin-top: 3px; font-size: 13.5px; }
+  .note p { margin-top: 4px; font-size: 12px; line-height: 1.6; color: var(--ds-color-copy); }
+
+  .strips { display: grid; gap: 18px; padding: 20px 18px; }
+  .strips p { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+  .strips p span { font-variant-numeric: tabular-nums; color: var(--ds-color-copy-subtle); }
+  .strips div { display: flex; gap: 2px; height: 28px; margin-top: 8px; }
+  .strips i { flex: 1; border-radius: 2px; background: color-mix(in srgb, var(--ds-teal-200) 58%, transparent); }
+  .strips i.down { background: var(--ds-rose-400); }
+
+  .meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 18px; }
+  .meters li { padding: 16px; border-radius: 10px; border: 1px solid #172236; background: #060c18; }
+  .meters strong { display: block; margin-top: 8px; font-size: 19px; letter-spacing: -.02em; }
+  .meters div { height: 6px; margin-top: 14px; overflow: hidden; border-radius: 3px; background: #ffffff12; }
+  .meters i { display: block; height: 100%; border-radius: 3px; background: var(--ds-color-brand); }
+
+  .events { padding: 10px 18px 14px; }
+  .events li { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 26px; padding: 12px 0; font-size: 13px; }
+  .events li::before { content: ""; position: absolute; left: 54px; top: 18px; z-index: 1; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); }
+  .events li:not(:last-child)::after { content: ""; position: absolute; left: 58px; top: 27px; bottom: -18px; width: 1px; background: #ffffff1f; }
+  .events time { font: 11.5px/1.9 ui-monospace, monospace; color: var(--ds-color-copy-subtle); }
+  .events strong { display: block; }
+
+  .message { padding: 18px; }
+  .author { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+  .author img { padding: 5px; border-radius: 6px; background: #111c33; }
+  .author em { padding: 0 5px; border-radius: 3px; background: #ffffff17; font-size: 10px; font-style: normal; color: var(--ds-color-copy-subtle); }
+  .attachment { margin-top: 14px; padding: 2px 0 2px 16px; border-left: 3px solid var(--ds-rose-400); font-size: 14px; }
+  .attachment dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+  dt { font-size: 11.5px; font-weight: 600; color: var(--ds-color-copy-subtle); }
+  dd { margin-top: 3px; overflow-wrap: anywhere; font-size: 12.5px; }
+  .button { display: inline-block; margin-top: 18px; padding: 7px 14px; border-radius: 7px; border: 1px solid #25344f; font-size: 12px; font-weight: 600; }
+
+  .report { padding: 20px 18px 18px; }
+  .report-title { display: block; font-size: 15px; }
+  .report dl { margin-top: 18px; }
+  .report dl > div { padding: 12px 0; border-top: 1px solid #ffffff0f; }
+  .report dd { font-size: 13px; line-height: 1.6; }
+  .report dl > div:not(:first-child) dd { font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--ds-color-brand-soft); }
+  .result { margin-top: 8px; padding: 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--ds-violet-400) 55%, transparent); background: color-mix(in srgb, var(--ds-violet-500) 12%, transparent); font-size: 13.5px; }
+
+  .chat { display: grid; gap: 12px; padding: 18px; }
+  .chat li { max-width: 88%; padding: 11px 14px; border-radius: 14px; font-size: 13px; line-height: 1.65; }
+  .chat .you { justify-self: end; background: var(--ds-color-brand-strong); border-bottom-right-radius: 4px; }
+  .chat .assistant { justify-self: start; border: 1px solid #ffffff17; border-bottom-left-radius: 4px; color: var(--ds-color-copy); }
+
+  @media (max-width: 420px) {
+    .meters, .attachment dl { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

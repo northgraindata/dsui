@@ -12,7 +12,7 @@ import {
 import { qualified } from "./client.js";
 import type { ClickHouseContext } from "./context.js";
 import { catalogResources } from "./resources.js";
-import { quoteIdentifier, validateSql } from "./sql.js";
+import { quoteIdentifier, quoteString, validateSql } from "./sql.js";
 
 type Context = ClickHouseContext & ActionRuntimeContext;
 const base = {
@@ -153,9 +153,7 @@ export const alterTableInput = z.object({
   partitionId: z.string().default(""),
   destination: z.string().default(""),
 });
-function literal(value: string) {
-  return `'${value.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'`;
-}
+const literal = quoteString;
 export function alterTableSql(input: z.output<typeof alterTableInput>) {
   const target = qualified(input.database, input.name);
   const scope = clusterClause(input.cluster);

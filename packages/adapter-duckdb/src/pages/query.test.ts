@@ -19,9 +19,10 @@ test("query deep links fill the editor without executing SQL", () => {
     }),
   );
   const editor = nodes.find(
-    (node) => node.kind === "custom" && node.props.component === "query-editor",
+    (node) =>
+      node.kind === "custom" && node.props.component === "sql-workbench",
   );
-  expect(editor?.props.props.value).toBe(sql);
+  expect(editor?.props.props.initialSql).toBe(sql);
   const empty = serializeNodes(
     queryPage.render({
       params: {},
@@ -39,7 +40,7 @@ test("query deep links fill the editor without executing SQL", () => {
   expect(
     empty.find(
       (node) =>
-        node.kind === "custom" && node.props.component === "query-editor",
-    )?.props.props.value,
-  ).toBeUndefined();
+        node.kind === "custom" && node.props.component === "sql-workbench",
+    )?.props.props.initialSql,
+  ).toBe("SELECT version() AS duckdb_version;");
 });

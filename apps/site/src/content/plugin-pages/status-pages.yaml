@@ -1,0 +1,40 @@
+seoTitle: "Internal status pages for data teams | DSUI"
+description: "Group the services behind your data into status pages and post notices, so the people who wait for it know what is delayed. Open-source DSUI plugin."
+heading: "Tell the people waiting for data what is going on."
+intro: "Status pages group the services behind your data and carry your notices, inside the workspace your team already uses."
+preview:
+  kind: rows
+  title: "Data platform"
+  rows:
+    - { label: "Airflow", value: "Degraded", tone: warn }
+    - { label: "PostgreSQL", value: "Operational", tone: ok }
+    - { label: "Snowflake", value: "Operational", tone: ok }
+  note: { tag: "Identified", title: "Daily revenue is delayed", text: "A source column was renamed. A fix is in review." }
+flow:
+  inputs: ["The services you pick for a page", "Notices your team writes", "History from Service health, if installed"]
+  action: "Brings services and notices together on a page"
+  outputs: ["A page per audience or domain", "Notices with their updates", "90-day uptime bars with Service health"]
+capabilities:
+  - { icon: grid, title: "Pages and components", text: "Choose which services belong on each page." }
+  - { icon: grid, title: "Notices", text: "Post a notice, update it as you learn more and resolve it." }
+  - { icon: spark, title: "Recorded status", text: "With Service health, show recorded status and maintenance." }
+  - { icon: history, title: "Uptime history", text: "With Service health, show daily uptime for the services on a page." }
+notes:
+  - { icon: file, title: "Pages stay inside the workspace", text: "There are no public share links. Readers need access to every service on the page." }
+  - { icon: file, title: "Notices are written by people", text: "A failed check does not publish one. The Incidents plugin can publish and update notices for an incident." }
+  - { icon: server, title: "Service health is optional", text: "Without it notices work and uptime shows as unavailable." }
+setup:
+  intro: "Load it from a checkout of the DSUI repository, then create pages in the workspace."
+  config: |
+    plugins:
+      status-pages:
+        source: local
+        path: ./packages/plugin-status-pages
+worksWith:
+  - { slug: health, text: "Supplies the recorded status and uptime that a page shows." }
+  - { slug: incidents, text: "Publishes an incident as a notice that follows its status." }
+  - { slug: team-access, text: "A page is visible to people who can access all of its services." }
+faq:
+  - { question: "Can customers outside my team see a status page?", answer: "No. Pages are part of the workspace and have no public links." }
+  - { question: "Does a page update by itself when something fails?", answer: "Component history can come from Service health. Notices are posted by a person, or by the Incidents plugin for an incident." }
+  - { question: "Who can edit a page?", answer: "Someone who can manage every service on it. Publishing needs execute access to those services." }

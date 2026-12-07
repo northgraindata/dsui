@@ -1,5 +1,5 @@
 ---
-import { Code } from "astro:components";
+import CodeWindow from "@/components/code-window.astro";
 import NeuralNoise from "@/components/ui/neural-noise.astro";
 import ConnectionPreview from "./connection-preview.astro";
 
@@ -133,7 +133,6 @@ volumes:
       </a>
     </div>
     <div class="min-w-0">
-      <p class="copy-status sr-only" role="status" data-copy-status></p>
       {paths.map((path, pathIndex) => (
         <div id={`setup-panel-${path.id}`} role="tabpanel" aria-labelledby={`setup-tab-${path.id}`} tabindex="0" hidden={pathIndex !== 0} data-setup-panel={path.id} data-guide={path.guide}>
           <ol class="border-t border-foreground/10">
@@ -144,21 +143,7 @@ volumes:
                   <p class="font-mono text-[10px] tracking-[0.14em] text-copy-faint">{step.tag}</p>
                   <h3 class="mt-3 text-2xl font-semibold tracking-tight">{step.title}</h3>
                   <p class="mt-3 max-w-xl text-sm leading-6 text-copy-subtle sm:text-base sm:leading-7">{step.description}</p>
-                  {"code" in step && <div class="setup-code mt-6">
-                    <div class="code-label">
-                      <span>{step.file}</span>
-                      <div class="code-actions">
-                        {step.lang === "text" && <a class="code-action" href={step.code} target="_blank" rel="noopener noreferrer" aria-label="Open DSUI workspace in a new tab" title="Open workspace">
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" /></svg>
-                        </a>}
-                        <button type="button" class="code-action" data-copy-code={step.code} aria-label={`Copy ${step.file === "Terminal" ? "command" : step.file}`} title="Copy">
-                          <svg class="copy-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></svg>
-                          <svg class="copied-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
-                        </button>
-                      </div>
-                    </div>
-                    {step.lang === "text" ? <a class="workspace-address" href={step.code} target="_blank" rel="noopener noreferrer">{step.code}</a> : <Code code={step.code} lang={step.lang} theme="github-dark" />}
-                  </div>}
+                  {"code" in step && <CodeWindow class="mt-6" file={step.file} code={step.code} lang={step.lang} />}
                   {"preview" in step && <div class="mt-6 overflow-hidden rounded-lg border border-foreground/10"><ConnectionPreview /></div>}
                 </article>
               </li>
@@ -177,52 +162,11 @@ volumes:
   .setup-guide { display: inline-flex; min-height: 44px; align-items: center; font-size: 14px; font-weight: 600; color: var(--ds-color-copy); }
   .setup-tabs button:focus-visible, .setup-guide:focus-visible, [role="tabpanel"]:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 4px; border-radius: 5px; }
   [hidden] { display: none; }
-  .setup-code { overflow: hidden; border: 1px solid color-mix(in srgb, var(--ds-color-copy) 12%, transparent); border-radius: 8px; background: var(--ds-color-canvas); }
-  .code-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-copy) 8%, transparent); font: 10px/1.5 ui-monospace, monospace; color: var(--ds-color-copy-subtle); }
-  .copy-status { font-size: 12px; color: var(--ds-color-copy-subtle); }
-  .copy-status:not(:empty) { margin-bottom: 12px; }
-  .code-actions { display: flex; align-items: center; gap: 4px; }
-  .code-action { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 5px; color: var(--ds-color-copy-subtle); cursor: pointer; }
-  .code-action:focus-visible, .workspace-address:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
-  .copied-icon, [data-copied] .copy-icon { display: none; }
-  [data-copied] .copied-icon { display: block; color: var(--ds-color-brand-muted); }
-  .workspace-address { display: block; padding: 18px 16px; overflow-wrap: anywhere; font: 11px/1.8 ui-monospace, monospace; color: var(--ds-color-copy); }
-  @media (hover: hover) and (pointer: fine) { .code-action:hover { color: var(--ds-color-foreground); background: color-mix(in srgb, var(--ds-color-copy) 8%, transparent); } .workspace-address:hover { text-decoration: underline; } }
-  .setup-code :global(pre) { margin: 0; padding: 18px 16px; background: transparent !important; font-size: 11px; line-height: 1.8; overflow-x: auto; }
   @media (hover: hover) and (pointer: fine) { .setup-tabs button:hover, .setup-guide:hover { color: var(--ds-color-brand-muted); } }
 </style>
 
 <script>
   document.querySelectorAll<HTMLElement>("[data-setup-root]").forEach((root) => {
-    const status = root.querySelector<HTMLElement>("[data-copy-status]");
-    root.querySelectorAll<HTMLButtonElement>("[data-copy-code]").forEach((button) => {
-      let resetTimer: ReturnType<typeof setTimeout> | undefined;
-      const label = button.getAttribute("aria-label") ?? "Copy code";
-      button.addEventListener("click", async () => {
-        const code = button.dataset.copyCode;
-        if (code === undefined) return;
-        if (status) {
-          status.textContent = "";
-          status.classList.add("sr-only");
-        }
-        try {
-          await navigator.clipboard.writeText(code);
-          clearTimeout(resetTimer);
-          button.dataset.copied = "";
-          button.setAttribute("aria-label", "Copied");
-          if (status) status.textContent = "Copied to clipboard.";
-          resetTimer = setTimeout(() => {
-            delete button.dataset.copied;
-            button.setAttribute("aria-label", label);
-          }, 2000);
-        } catch {
-          if (status) {
-            status.classList.remove("sr-only");
-            status.textContent = "Could not copy. Select the code and copy it manually.";
-          }
-        }
-      });
-    });
     const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-setup-tab]"));
     const panels = root.querySelectorAll<HTMLElement>("[data-setup-panel]");
     const guide = root.querySelector<HTMLAnchorElement>("[data-setup-guide]");

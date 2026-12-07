@@ -1,0 +1,380 @@
+/* The dependency graph, its node cards and the panel beside it. */
+.ax-page:has(> .gx-page) {
+  max-width: none;
+  padding: 14px 18px;
+}
+.gx {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 640px;
+  min-height: 0;
+}
+.gx-page .gx {
+  height: calc(100dvh - 168px);
+  min-height: 460px;
+}
+.gx-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.gx-bar .gx-query {
+  flex: 1 1 320px;
+  max-width: 560px;
+  height: 36px;
+}
+.gx-query input {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+.gx-count {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.gx-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ax-app .gx-filters button {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  color: var(--color-secondary);
+  font-size: 12px;
+}
+.ax-app .gx-filters button:hover {
+  background: var(--color-surface-hover);
+}
+.ax-app .gx-filters button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-selected);
+  color: var(--color-primary);
+}
+.gx-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+.gx-body[data-panel="true"] {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+.gx-canvas {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(
+    var(--color-border-strong) 1px,
+    transparent 1px
+  );
+  background-position: var(--x) var(--y);
+  background-size: calc(22px * var(--zoom)) calc(22px * var(--zoom));
+  cursor: grab;
+  touch-action: none;
+}
+.gx-canvas:active {
+  cursor: grabbing;
+}
+.gx-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.gx-world > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.gx-world path {
+  fill: none;
+  stroke: var(--color-control-border-strong);
+  stroke-width: 1.5;
+}
+.gx-world path[data-lit="true"] {
+  stroke: var(--color-accent);
+  stroke-width: 2.25;
+}
+.gx-world path[data-dim="true"] {
+  opacity: 0.16;
+}
+.gx-group {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+}
+.ax-app .gx-group-name {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin: 9px 12px 0;
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--color-secondary);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.ax-app button.gx-group-name:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-primary);
+}
+.ax-app .gx-card,
+.ax-app .gx-world .gx-node {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface-raised);
+  text-align: left;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 28%);
+}
+.ax-app .gx-card {
+  gap: 5px;
+  padding: 9px 12px;
+}
+.gx-card .gx-node-name strong {
+  font-size: 14px;
+}
+.ax-app .gx-card > small {
+  font-size: 12px;
+}
+.ax-app .gx-world .gx-node {
+  gap: 4px;
+  padding: 7px 11px 7px 14px;
+  border-color: color-mix(
+    in srgb,
+    var(--state) 38%,
+    var(--color-border-strong)
+  );
+  box-shadow:
+    inset 3px 0 0 var(--state),
+    0 8px 22px rgb(0 0 0 / 28%);
+}
+.ax-app .gx-card:hover,
+.ax-app .gx-world .gx-node:hover {
+  border-color: var(--color-accent);
+}
+.ax-app .gx-world .gx-node[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-selected);
+  outline: 2px solid var(--color-accent);
+}
+.ax-app .gx-world [data-dim="true"] {
+  opacity: 0.28;
+}
+.gx-node-name {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-width: 0;
+}
+.gx-node-name strong {
+  flex: 1;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gx-node-state {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--color-secondary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.gx-node-facts {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 14px;
+  overflow: hidden;
+}
+.gx-node-facts .dx-checks {
+  font-size: 10.5px;
+}
+.gx-group-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 9px;
+  font-size: 12px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.gx-group-states > span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--color-secondary);
+}
+.gx-zoom,
+.gx-picked {
+  position: absolute;
+  bottom: 12px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 11px;
+  background: var(--color-surface-raised);
+  cursor: default;
+}
+.gx-zoom {
+  right: 12px;
+}
+.gx-zoom span {
+  min-width: 38px;
+  color: var(--color-muted);
+  font-size: 11px;
+  text-align: center;
+}
+.gx-picked {
+  left: 50%;
+  gap: 10px;
+  padding-left: 12px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.gx-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+}
+.gx-empty p {
+  margin: 0;
+  color: var(--color-muted);
+}
+.gx-node-panel {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+.gx-node-panel header {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+}
+.gx-node-panel header > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.gx-node-panel header strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.gx-node-panel p {
+  margin: 0;
+  color: var(--color-secondary);
+  font-size: 12px;
+}
+.gx-node-panel p.ax-warn {
+  color: var(--color-warning);
+}
+.gx-node-panel .dx-kinds {
+  flex-wrap: wrap;
+}
+.gx-error-line code {
+  display: block;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-unavailable) 13%, transparent);
+  color: var(--color-danger-foreground);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.gx-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gx-node-panel dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+.gx-node-panel dt {
+  color: var(--color-muted);
+}
+.gx-node-panel dd {
+  display: flex;
+  margin: 0;
+}
+.gx-focus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  color: var(--color-muted);
+  font-size: 11.5px;
+}
+.ax-app .gx-focus button {
+  padding: 2px 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 7px;
+  color: var(--color-secondary);
+  font-size: 11.5px;
+}
+.ax-app .gx-focus button:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-primary);
+}
+.gx-node-panel section {
+  display: grid;
+  gap: 1px;
+}
+.gx-node-panel h3 {
+  margin: 0 0 3px;
+  font-size: 12px;
+}
+.ax-app .gx-node-panel section button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  padding: 3px 5px;
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: left;
+}
+.ax-app .gx-node-panel section button:hover {
+  background: var(--color-surface-hover);
+}
+.gx-node-panel section button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .gx-body[data-panel="true"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 0.8fr);
+  }
+}

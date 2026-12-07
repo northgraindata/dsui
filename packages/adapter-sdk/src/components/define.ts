@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { PageNode } from "./nodes";
+import { serializeNodes } from "./serialize";
 
 /** Props for a browser component reference. */
 export interface ComponentReferenceProps {
@@ -29,14 +30,29 @@ function browserProps(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(browserProps);
   if (!value || typeof value !== "object") return value;
   const record = value as Record<string, unknown>;
+  // Nested browser components have already converted their own props.
+  if (record.kind === "custom" && record.props) return record;
   if (record.kind === "action-binding" && typeof record.actionId === "string")
     return {
       actionId: record.actionId,
       ...("input" in record ? { input: browserProps(record.input) } : {}),
     };
   return Object.fromEntries(
-    Object.entries(record).map(([key, item]) => [key, browserProps(item)]),
+    Object.entries(record).map(([key, item]) => [
+      key,
+      // A dialog holds page nodes, which need the page protocol.
+      key === "dialog" && item && typeof item === "object"
+        ? dialogProps(item as Record<string, unknown>)
+        : browserProps(item),
+    ]),
   );
+}
+
+function dialogProps(spec: Record<string, unknown>): unknown {
+  return {
+    ...spec,
+    content: serializeNodes(spec.content as PageNode | readonly PageNode[]),
+  };
 }
 
 /**

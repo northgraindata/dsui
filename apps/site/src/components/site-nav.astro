@@ -1,0 +1,304 @@
+---
+import ProductMenu from "@/components/product-menu.astro";
+import { docsBaseUrl } from "@/lib/docs-url";
+
+const gettingStartedUrl = `${docsBaseUrl}/getting-started/quickstart`;
+const githubUrl = "https://github.com/northgraindata/dsui";
+const mobileGroups = [
+  {
+    title: "Product",
+    links: [
+      { label: "Overview", href: "/product/" },
+      { label: "Plugins", href: "/product/#all-plugins" },
+      { label: "Compare deployments", href: "/deployments/" },
+      { label: "Self-hosted", href: "/deployments/#self-hosted" },
+    ],
+  },
+  {
+    title: "Explore",
+    links: [
+      { label: "Integrations", href: "/integrations/" },
+      { label: "DSUI Cloud", href: "/cloud/" },
+      { label: "Pricing", href: "/pricing/" },
+      { label: "Documentation", href: docsBaseUrl },
+    ],
+  },
+];
+---
+
+<header
+  class="sticky top-0 z-20 -mb-[72px] px-4 sm:-mb-[80px] sm:px-6 pt-4"
+>
+  <nav
+    class="relative mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center rounded-2xl border border-foreground/10 bg-canvas/70 px-3 py-3 shadow-navbar backdrop-blur-xl sm:px-4"
+    aria-label="Primary navigation"
+  >
+    <a
+      href="/"
+      class="inline-flex min-h-10 items-center justify-self-start gap-2 rounded-lg px-2 text-lg font-semibold tracking-tight transition-colors hover:text-brand-muted"
+      aria-label="DSUI home"
+    >
+      <img
+        src="/branding/logo-icon.svg"
+        alt=""
+        width="24"
+        height="24"
+        class="size-6"
+      />
+      DSUI
+    </a>
+    <div class="hidden items-center md:flex lg:gap-1">
+      <ProductMenu />
+      <a
+        class="rounded-lg px-3 py-2 text-sm text-copy transition-colors hover:bg-foreground/8 hover:text-foreground aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground"
+        href="/integrations/"
+        aria-current={Astro.url.pathname.startsWith("/integrations") ? "page" : undefined}
+        >Integrations</a
+      >
+      <a
+        class="rounded-lg px-3 py-2 text-sm text-copy transition-colors hover:bg-foreground/8 hover:text-foreground aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground"
+        href="/cloud/"
+        aria-current={Astro.url.pathname.startsWith("/cloud") ? "page" : undefined}
+        >Cloud</a
+      >
+      <a
+        class="rounded-lg px-3 py-2 text-sm text-copy transition-colors hover:bg-foreground/8 hover:text-foreground aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground"
+        href="/pricing/"
+        aria-current={Astro.url.pathname.startsWith("/pricing") ? "page" : undefined}
+        >Pricing</a
+      >
+      <a
+        class="hidden lg:block rounded-lg px-3 py-2 text-sm text-copy transition-colors hover:bg-foreground/8 hover:text-foreground"
+        href={docsBaseUrl}>Documentation</a
+      >
+    </div>
+    <div class="flex items-center justify-end gap-2">
+      <a
+        class="hidden h-10 items-center gap-2 rounded-lg px-3 text-copy-subtle transition-colors hover:bg-foreground/6 hover:text-foreground sm:inline-flex md:hidden lg:inline-flex"
+        href="https://github.com/northgraindata/dsui"
+        aria-label="DSUI on GitHub"
+      >
+        <svg
+          class="size-4"
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+        >
+          <path d="M12 2C6.477 2 2 6.589 2 12.253c0 4.53 2.865 8.37 6.839 9.727.5.096.682-.22.682-.49 0-.24-.009-1.04-.014-1.886-2.782.62-3.369-1.215-3.369-1.215-.455-1.184-1.11-1.5-1.11-1.5-.908-.637.069-.624.069-.624 1.005.073 1.533 1.058 1.533 1.058.892 1.566 2.341 1.114 2.912.852.091-.665.349-1.114.635-1.37-2.22-.26-4.555-1.14-4.555-5.07 0-1.12.39-2.035 1.03-2.753-.104-.26-.446-1.306.098-2.724 0 0 .84-.276 2.75 1.052A9.35 9.35 0 0 1 12 6.93a9.35 9.35 0 0 1 2.504.348c1.91-1.328 2.748-1.052 2.748-1.052.546 1.418.202 2.464.1 2.724.64.718 1.028 1.633 1.028 2.753 0 3.94-2.339 4.807-4.566 5.063.36.32.68.95.68 1.915 0 1.383-.012 2.498-.012 2.838 0 .272.18.59.688.49A10.27 10.27 0 0 0 22 12.253C22 6.589 17.523 2 12 2Z"></path>
+        </svg>
+        <span data-github-stars class="star-count font-mono text-xs tabular-nums"></span>
+        <svg class="size-3.5 text-brand-muted" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+          <path d="m12 2.7 2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.14l-5.66 2.97 1.08-6.3-4.57-4.46 6.32-.92L12 2.7Z"></path>
+        </svg>
+      </a>
+      <a
+        class="hero-action hidden min-h-10 items-center rounded-lg bg-action-primary px-3.5 text-sm font-semibold text-foreground shadow-action-primary hover:shadow-action-primary-hover md:inline-flex"
+        href={gettingStartedUrl}
+        >Get Started <span class="ml-2 text-brand-softest" aria-hidden="true"
+          >→</span
+        ></a
+      >
+      <button
+        type="button"
+        class="nav-toggle inline-flex size-10 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-foreground/8 md:hidden"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        data-nav-toggle
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 8h16M4 16h16"></path>
+        </svg>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<div
+  id="mobile-menu"
+  class="mobile-menu fixed inset-x-0 top-0 z-50 flex h-dvh flex-col overflow-y-auto bg-canvas px-6 pb-6 pt-4 md:hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Menu"
+  inert
+  data-open="false"
+  data-nav-menu
+>
+  <div class="flex items-center justify-between">
+    <a href="/" class="inline-flex min-h-10 items-center gap-2 px-2 text-lg font-semibold tracking-tight" aria-label="DSUI home">
+      <img src="/branding/logo-icon.svg" alt="" width="24" height="24" class="size-6" />
+      DSUI
+    </a>
+    <button
+      type="button"
+      class="inline-flex size-10 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-foreground/8"
+      aria-label="Close menu"
+      data-nav-close
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="m6 6 12 12M18 6 6 18"></path>
+      </svg>
+    </button>
+  </div>
+  <nav class="mt-4 grid shrink-0 gap-5" aria-label="Mobile navigation">
+    {mobileGroups.map((group, groupIndex) => (
+      <div class="mm-item" style={`--i:${groupIndex}`}>
+        <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-copy-subtle">{group.title}</p>
+        <ul class="mm-links mt-2 grid">
+          {group.links.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                class="flex min-h-11 items-center border-b border-foreground/8 text-xl font-medium tracking-tight text-foreground"
+                data-nav-link
+              >{link.label}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </nav>
+  <a class="mm-item mm-feature my-4" style="--i:2" href="/product/" data-nav-link>
+    <span class="mm-feature-copy">
+      <span class="mm-feature-eyebrow">EXPLORE DSUI</span>
+      <strong>Your stack.<br />One workspace.</strong>
+      <span class="mm-feature-link">Discover the product <i aria-hidden="true">↗</i></span>
+    </span>
+    <span class="mm-feature-art" aria-hidden="true">
+      <img src="/assets/nav-workspace-test.webp" alt="" width="1440" height="900" loading="lazy" />
+    </span>
+  </a>
+  <div class="mm-item mm-cta grid shrink-0 gap-3 pt-4" style="--i:3">
+    <a
+      class="hero-action inline-flex min-h-11 items-center justify-center rounded-lg bg-action-primary px-4 text-base font-semibold text-foreground shadow-action-primary"
+      href={gettingStartedUrl}
+      data-nav-link
+      >Get Started <span class="ml-2 text-brand-softest" aria-hidden="true">→</span></a
+    >
+    <a
+      class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-foreground/10 text-copy"
+      href={githubUrl}
+      data-nav-link
+    >
+      <svg class="size-4" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2C6.477 2 2 6.589 2 12.253c0 4.53 2.865 8.37 6.839 9.727.5.096.682-.22.682-.49 0-.24-.009-1.04-.014-1.886-2.782.62-3.369-1.215-3.369-1.215-.455-1.184-1.11-1.5-1.11-1.5-.908-.637.069-.624.069-.624 1.005.073 1.533 1.058 1.533 1.058.892 1.566 2.341 1.114 2.912.852.091-.665.349-1.114.635-1.37-2.22-.26-4.555-1.14-4.555-5.07 0-1.12.39-2.035 1.03-2.753-.104-.26-.446-1.306.098-2.724 0 0 .84-.276 2.75 1.052A9.35 9.35 0 0 1 12 6.93a9.35 9.35 0 0 1 2.504.348c1.91-1.328 2.748-1.052 2.748-1.052.546 1.418.202 2.464.1 2.724.64.718 1.028 1.633 1.028 2.753 0 3.94-2.339 4.807-4.566 5.063.36.32.68.95.68 1.915 0 1.383-.012 2.498-.012 2.838 0 .272.18.59.688.49A10.27 10.27 0 0 0 22 12.253C22 6.589 17.523 2 12 2Z"></path>
+      </svg>
+      GitHub
+      <span data-github-stars class="star-count font-mono text-xs tabular-nums"></span>
+      <svg class="size-3.5 text-brand-muted" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="m12 2.7 2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.14l-5.66 2.97 1.08-6.3-4.57-4.46 6.32-.92L12 2.7Z"></path>
+      </svg>
+    </a>
+  </div>
+</div>
+
+<style>
+  .mobile-menu {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition:
+      opacity 200ms ease-out,
+      transform 320ms cubic-bezier(0.23, 1, 0.32, 1),
+      visibility 0s linear 320ms;
+  }
+  .mobile-menu[data-open="true"] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+  .mm-item {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 180ms ease-out,
+      transform 180ms ease-out;
+  }
+  .mobile-menu[data-open="true"] .mm-item {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 320ms ease-out calc(80ms + var(--i) * 55ms),
+      transform 420ms cubic-bezier(0.23, 1, 0.32, 1) calc(80ms + var(--i) * 55ms);
+  }
+  .mm-feature {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    flex: 1 1 0;
+    min-height: 150px;
+    overflow: hidden;
+    padding: 21px;
+    border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent);
+    border-radius: 10px;
+    background: var(--ds-color-canvas);
+  }
+  .mm-feature::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(180deg, var(--ds-color-canvas), transparent 80%),
+      url("/assets/nav-product-background.webp") center / cover;
+    opacity: 0.8;
+  }
+  .mm-feature-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; }
+  .mm-feature-eyebrow { font: 500 9px ui-monospace, monospace; letter-spacing: 0.16em; color: var(--ds-color-copy-muted); }
+  .mm-feature strong { margin-top: 12px; font-size: 25px; font-weight: 500; line-height: 1.08; letter-spacing: -0.055em; color: var(--ds-color-foreground); }
+  .mm-feature-link { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 11px; font-weight: 500; color: var(--ds-color-copy-subtle); }
+  .mm-feature i { font-style: normal; }
+  .mm-feature-art {
+    position: absolute;
+    top: 150px;
+    left: 21px;
+    right: -60px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 24%, transparent);
+    border-radius: 8px;
+    background: var(--ds-color-canvas);
+    box-shadow: -16px -12px 40px rgb(0 0 0 / 45%);
+  }
+  .mm-feature-art img { display: block; width: 100%; height: auto; filter: brightness(0.68) saturate(0.6); }
+  .mm-feature-art::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent, rgb(2 6 23 / 75%)); }
+  .mm-cta { margin-top: auto; }
+  @media (max-height: 780px) {
+    .mm-feature { display: none; }
+    .mm-links a { min-height: 40px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-menu,
+    .mobile-menu[data-open="true"],
+    .mm-item,
+    .mobile-menu[data-open="true"] .mm-item {
+      transform: none;
+      transition: opacity 120ms linear;
+    }
+  }
+</style>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>("[data-nav-toggle]");
+  const menu = document.querySelector<HTMLElement>("[data-nav-menu]");
+  const setOpen = (open: boolean) => {
+    if (!toggle || !menu) return;
+    menu.dataset.open = String(open);
+    menu.inert = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    document.documentElement.style.overflow = open ? "hidden" : "";
+    if (open) menu.querySelector<HTMLElement>("[data-nav-close]")?.focus();
+    else toggle.focus();
+  };
+  toggle?.addEventListener("click", () => setOpen(true));
+  menu?.querySelector("[data-nav-close]")?.addEventListener("click", () => setOpen(false));
+  menu?.querySelectorAll("[data-nav-link]").forEach((link) => link.addEventListener("click", () => setOpen(false)));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menu?.dataset.open === "true") setOpen(false);
+  });
+  window.matchMedia("(min-width: 768px)").addEventListener("change", (event) => {
+    if (event.matches && menu?.dataset.open === "true") setOpen(false);
+  });
+  import "@/scripts/github-stars";
+  import "@/scripts/page-analytics";
+</script>

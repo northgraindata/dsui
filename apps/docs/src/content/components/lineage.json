@@ -1,0 +1,16 @@
+{
+  "name": "Lineage",
+  "description": "What makes one thing, the thing itself, and what waits for it.",
+  "props": {
+    "title": {
+      "description": "Section title"
+    },
+    "source": {
+      "description": "Resource binding that returns the subject and both sides"
+    },
+    "art": {
+      "description": "Image shown on each node, as a data URL"
+    }
+  },
+  "example": "Lineage({ title: \"Lineage\", source: assetLineage({ assetId }) })"
+}

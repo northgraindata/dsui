@@ -9,6 +9,13 @@ import {
 } from "@northgraindata/dsui-plugin-sdk";
 import { type AgentRuntime, AiSdkRuntime } from "./agent/agent";
 import {
+  actionTarget,
+  approvalModes,
+  needsApproval,
+  PendingApprovals,
+  pausableTimeout,
+} from "./agent/approvals";
+import {
   availableToolNames,
   type Config,
   type Conversation,
@@ -20,7 +27,12 @@ import {
   modelSecrets,
   selectModel,
 } from "./agent/model-config";
-import { boundOutput, executeTool, withAbortSignal } from "./agent/tools";
+import {
+  boundOutput,
+  executeTool,
+  isTruncatedEvidence,
+  withAbortSignal,
+} from "./agent/tools";
 import {
   attachmentUploadSchema,
   MAX_ATTACHMENTS,
@@ -32,11 +44,13 @@ import { replyInputSchema, resolveReply } from "./chat/replies";
 import { conversationTitle, generatedTitle } from "./chat/title";
 import { iconUrl } from "./logo";
 import {
+  approvalMode,
   history,
   owner,
   read,
   readAttachmentData,
   save,
+  setApprovalMode,
 } from "./storage/database";
 
 const launcher = defineComponent({
@@ -56,9 +70,26 @@ async function requirePluginInspect(
     throw new PluginRequestError("Plugin access is unavailable", 403);
 }
 
+function approvalSummary(context: PluginContext<Config>) {
+  return {
+    mode: approvalMode(context, owner(context)),
+    autoModeAllowed: context.config.allowAutoMode,
+  };
+}
+
+function requireAutoMode(context: PluginContext<Config>) {
+  if (!context.config.allowAutoMode)
+    throw new PluginRequestError(
+      '"Always allow" is turned off by your administrator',
+      403,
+    );
+}
+
 export function createAiAgentPlugin(
   runtime: AgentRuntime = new AiSdkRuntime(),
+  { approvalTimeoutMs = 15 * 60_000 }: { approvalTimeoutMs?: number } = {},
 ) {
+  const pendingApprovals = new PendingApprovals(approvalTimeoutMs);
   const active = new Map<
     string,
     { controller: AbortController; done: Promise<void>; ownerId: string }
@@ -87,6 +118,12 @@ export function createAiAgentPlugin(
       conversation.status = "error";
       conversation.error =
         "The previous response was interrupted. Send a new message to continue.";
+      // Nothing holds these any more, so they can never run.
+      for (const tool of conversation.tools)
+        if (tool.status === "waiting") {
+          tool.status = "declined";
+          tool.output = { error: "Interrupted before it was approved." };
+        }
       save(context, conversation);
     }
     return conversation;
@@ -164,6 +201,10 @@ export function createAiAgentPlugin(
             services,
             conversations: input.includeHistory ? await history(context) : [],
             conversation,
+            // Absent when actions are off: there is nothing to approve.
+            approvals: context.config.allowActionExecution
+              ? approvalSummary(context)
+              : undefined,
             tools: availableToolNames(context.config.allowActionExecution).map(
               (name) => ({
                 name,
@@ -411,9 +452,9 @@ export function createAiAgentPlugin(
           conversation.error = undefined;
           save(context, conversation, uploads);
           const controller = new AbortController();
-          const timeout = setTimeout(
-            () => controller.abort(new Error("Agent response timed out")),
+          const timeout = pausableTimeout(
             context.config.timeoutSeconds * 1000,
+            () => controller.abort(new Error("Agent response timed out")),
           );
           const titleSignal = AbortSignal.any([
             controller.signal,
@@ -487,6 +528,52 @@ export function createAiAgentPlugin(
                   conversation.tools.push(tool);
                   save(context, conversation);
                   try {
+                    if (
+                      name === "execute_action" ||
+                      name === "execute_plugin_action"
+                    ) {
+                      const target = await actionTarget(context, name, raw);
+                      if (
+                        needsApproval(approvalMode(context, ownerId), target)
+                      ) {
+                        // The card shows the bounded copy of the input. When that
+                        // copy was cut short the user could not see what they
+                        // approve, so nothing runs.
+                        if (isTruncatedEvidence(tool.input)) {
+                          tool.status = "declined";
+                          tool.output = {
+                            error:
+                              "This action's input is too large to show for approval, so it was not run. Ask for a smaller request.",
+                          };
+                          return tool.output;
+                        }
+                        tool.status = "waiting";
+                        tool.approval = { safe: target.safe };
+                        timeout.pause();
+                        const asked = pendingApprovals.wait(
+                          tool.id,
+                          { ownerId, conversationId: conversation.id },
+                          controller.signal,
+                        );
+                        save(context, conversation);
+                        const answer = await asked.finally(() =>
+                          timeout.resume(),
+                        );
+                        if (answer !== "once" && answer !== "always") {
+                          tool.status = "declined";
+                          tool.output = {
+                            error:
+                              answer === "decline"
+                                ? "The user declined this action. Nothing changed. Do not retry it."
+                                : "Nobody approved this action. Nothing changed.",
+                          };
+                          return tool.output;
+                        }
+                        tool.status = "running";
+                        save(context, conversation);
+                        controller.signal.throwIfAborted();
+                      }
+                    }
                     const output = await withAbortSignal(
                       controller.signal,
                       executeTool(context, [], name, raw, controller.signal),
@@ -601,12 +688,77 @@ export function createAiAgentPlugin(
               await Promise.allSettled([...pendingTools, titleTask]);
               if (streamSaveTimer !== undefined) clearTimeout(streamSaveTimer);
               streamSaveTimer = undefined;
-              clearTimeout(timeout);
+              timeout.stop();
               active.delete(conversation.id);
               save(context, conversation);
             });
           active.set(conversation.id, { controller, done, ownerId });
           return { conversationId: conversation.id };
+        },
+      });
+      // Procedures are not actions, so the model cannot list or call these.
+      registry.procedure({
+        id: "decide",
+        permission: "inspect",
+        input: z.object({
+          conversationId: z.string(),
+          toolId: z.string(),
+          decision: z.enum(["once", "always", "decline"]),
+        }),
+        handler: async (context, input) => {
+          const conversation = read(context, input.conversationId);
+          // "Always allow" is the automatic mode, not an answer about one call.
+          if (input.decision === "always") requireAutoMode(context);
+          if (input.decision !== "decline") {
+            // The held action resumes with the role the turn started with. The
+            // person approving it may have lost that role since, so check what
+            // they can do now.
+            const held = conversation.tools.find(
+              (tool) => tool.id === input.toolId,
+            );
+            const args = Object(held?.input) as Record<string, unknown>;
+            if (
+              held?.name === "execute_action" &&
+              typeof args.serviceId === "string"
+            )
+              try {
+                await context.access.require(args.serviceId, "execute");
+              } catch (error) {
+                pendingApprovals.answer(
+                  input.conversationId,
+                  input.toolId,
+                  "decline",
+                );
+                throw error;
+              }
+          }
+          if (
+            !pendingApprovals.answer(
+              input.conversationId,
+              input.toolId,
+              input.decision,
+            )
+          )
+            throw new PluginRequestError(
+              "This action is no longer waiting for approval",
+              409,
+            );
+          if (input.decision === "always") {
+            setApprovalMode(context, "all");
+            pendingApprovals.release(owner(context));
+          }
+          return { decided: true };
+        },
+      });
+      registry.procedure({
+        id: "approvals",
+        permission: "inspect",
+        input: z.object({ mode: z.enum(approvalModes) }),
+        handler: (context, input) => {
+          if (input.mode === "all") requireAutoMode(context);
+          setApprovalMode(context, input.mode);
+          if (input.mode === "all") pendingApprovals.release(owner(context));
+          return approvalSummary(context);
         },
       });
       registry.procedure({

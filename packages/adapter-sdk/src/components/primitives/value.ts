@@ -1,7 +1,7 @@
 import type { DataSource } from "../../resource";
 import { defineComponent } from "../define";
 
-export type ValueFormat = "text" | "number" | "bytes";
+export type ValueFormat = "text" | "number" | "bytes" | "duration";
 
 export interface ValueProps {
   source?: DataSource;

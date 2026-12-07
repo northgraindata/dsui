@@ -269,7 +269,7 @@ test("oversized requests and responses retire their session without leaking host
   const second = await inspect(host);
   expect(second.data.pid).not.toBe(first.data.pid);
   await expect(
-    inspect(host, { input: { outputBytes: 300_000 } }),
+    inspect(host, { input: { outputBytes: 50 * 1024 * 1024 } }),
   ).rejects.toThrow("exceeds output limit");
   expect((await inspect(host)).data.pid).not.toBe(second.data.pid);
 });

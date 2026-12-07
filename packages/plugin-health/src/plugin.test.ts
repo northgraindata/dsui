@@ -64,7 +64,7 @@ test("the plugin registers its jobs, signals, resources, actions and pages", () 
     "suppressions",
   ]);
   expect(registered.actions).toContain("check-now");
-  expect(registered.pages.sort()).toEqual(["overview", "settings"]);
+  expect(registered.pages.sort()).toEqual(["overview", "service", "settings"]);
   expect(registered.slots.sort()).toEqual(["service-card-status"]);
 });
 

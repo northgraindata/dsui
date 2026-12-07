@@ -1,23 +1,34 @@
-import { Button, Dialog, DialogContent } from "@northgraindata/dsui-ui";
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  DialogContent,
+  Menu,
+  notify,
+  Tooltip,
+} from "@northgraindata/dsui-ui";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { deleteService, type Service } from "../api";
+import homeArt from "../assets/navigation/home.webp";
 import type { RecentAdapterPage } from "../features/adapter-workspace/recent-adapter-page";
 import {
   PluginSlot,
   usePluginSlotBatch,
 } from "../features/plugins/plugin-slots";
-import { pageLabel } from "../service-pages";
+import { healthLabel, pageLabel } from "../service-pages";
+import {
+  ConnectTools,
+  FEW_CONNECTIONS,
+  SkeletonCard,
+  type ToolCatalog,
+} from "./home-tools";
 import { Icon } from "./icon";
+import { ArtHeading } from "./page";
 import { ServiceMark } from "./service-mark";
+import "./home-dashboard.css";
 
 const healthPriority = { unavailable: 0, warning: 1, healthy: 2, unknown: 2 };
-const healthLabel = {
-  unavailable: "Unavailable",
-  warning: "Needs attention",
-  healthy: "Connected",
-  unknown: "Status unknown",
-};
 
 function ResumeAdapterPage({
   service,
@@ -32,39 +43,175 @@ function ResumeAdapterPage({
       <ServiceMark
         adapter={service.adapter}
         logo={service.logo}
-        size={42}
+        size={30}
+        variant="bare"
         fallback="icon"
       />
       <span className="home-resume-copy">
-        <strong>Continue where you left off</strong>
-        <span title={`${service.name} → ${label}`}>
+        <small>Continue where you left off</small>
+        <strong title={`${service.name} → ${label}`}>
           {service.name} <span aria-hidden="true">→</span> {label}
-        </span>
+        </strong>
       </span>
-      <Icon name="chevron" size={16} />
+      <Icon name="chevron" size={14} />
     </Link>
+  );
+}
+
+function ServiceCard({
+  service,
+  slot,
+  checking,
+  onSettings,
+  onRemove,
+}: {
+  service: Service;
+  slot: ReactNode;
+  /** The status is being measured again, so the old one is not shown. */
+  checking: boolean;
+  onSettings: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <article
+      className="home-card"
+      aria-label={service.name}
+      data-health={checking ? "unknown" : service.health}
+      data-dsui-overlay-target={`dashboard.service.${service.id}`}
+    >
+      <Link
+        to="/services/$serviceId"
+        params={{ serviceId: service.id }}
+        className="home-open"
+      >
+        <ServiceMark
+          adapter={service.adapter}
+          logo={service.logo}
+          size={46}
+          fallback="icon"
+        />
+        <span className="home-identity">
+          <strong>{service.name}</strong>
+          {checking ? (
+            <span className="home-state">
+              <i className="home-bone" data-shape="state" aria-hidden="true" />
+              <span className="sr-only">Checking</span>
+            </span>
+          ) : (
+            <span className="home-state">
+              <i aria-hidden="true" />
+              {healthLabel[service.health]}
+            </span>
+          )}
+        </span>
+      </Link>
+      <span className="home-menu">
+        <Menu
+          trigger={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={`Manage ${service.name}`}
+            >
+              <span aria-hidden="true">⋯</span>
+            </Button>
+          }
+          items={[
+            { label: "Settings", onSelect: onSettings },
+            { label: "Remove connection", tone: "danger", onSelect: onRemove },
+          ]}
+        />
+      </span>
+      <div className="home-slot">{slot}</div>
+    </article>
+  );
+}
+
+function ServiceSettings({
+  service,
+  onClose,
+}: {
+  service?: Service;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog.Root
+      open={Boolean(service)}
+      onOpenChange={(open) => !open && onClose()}
+    >
+      <DialogContent
+        title={`${service?.name ?? "Service"} settings`}
+        description="Manage this connection and its workspace preferences."
+        className="service-settings-dialog"
+      >
+        <div className="service-settings-layout">
+          <nav
+            aria-label="Service settings"
+            className="service-settings-sidebar"
+          >
+            <button type="button" className="is-active">
+              Connection
+            </button>
+            <button type="button" disabled>
+              Appearance
+            </button>
+            <button type="button" disabled>
+              Danger zone
+            </button>
+          </nav>
+          <section
+            className="service-settings-content"
+            aria-label="Connection settings"
+          >
+            <h3>Connection</h3>
+            <p>Review the adapter currently connected to your workspace.</p>
+            <dl>
+              <div>
+                <dt>Adapter</dt>
+                <dd>{service?.adapter}</dd>
+              </div>
+              <div>
+                <dt>Endpoint</dt>
+                <dd>{service?.endpoint || "Managed by adapter"}</dd>
+              </div>
+            </dl>
+            <Button variant="secondary" disabled>
+              Change connection
+            </Button>
+            <small className="service-settings-note">
+              Connection editing will be available here once the service update
+              API is enabled.
+            </small>
+          </section>
+        </div>
+      </DialogContent>
+    </Dialog.Root>
   );
 }
 
 export function HomeDashboard({
   services,
   loading,
+  loaded,
   error,
   recentPage,
+  tools,
   onServiceRemoved,
   onRefresh,
 }: {
   services: Service[];
   loading: boolean;
+  /** An answer has arrived at least once. */
+  loaded: boolean;
   error?: string;
   recentPage?: RecentAdapterPage;
+  tools: ToolCatalog;
   onServiceRemoved?: (id: string) => void;
   onRefresh?: () => void;
 }) {
-  const [openMenu, setOpenMenu] = useState<string>();
   const [removeService, setRemoveService] = useState<Service>();
   const [settingsService, setSettingsService] = useState<Service>();
-  const [removing, setRemoving] = useState(false);
   const pluginSlots = usePluginSlotBatch(
     "dashboard.service-card.trailing",
     services.map((service) => service.id).join("\0"),
@@ -75,238 +222,115 @@ export function HomeDashboard({
   const sortedServices = [...services].sort(
     (a, b) => healthPriority[a.health] - healthPriority[b.health],
   );
-  const isEmpty = !loading && !error && services.length === 0;
+  const firstLoad = loading && !loaded;
+  const isEmpty = loaded && !services.length;
+  const remove = async (service: Service) => {
+    try {
+      await deleteService(service.id);
+    } catch (cause) {
+      notify.error(`Could not remove ${service.name}`, {
+        description: cause instanceof Error ? cause.message : undefined,
+      });
+      // The confirmation stays open.
+      throw cause;
+    }
+    onServiceRemoved?.(service.id);
+  };
   return (
     <div className="home-dashboard">
-      {recentPage && resumeService && (
-        <ResumeAdapterPage service={resumeService} page={recentPage} />
-      )}
-      <section className="stack-panel" aria-labelledby="home-adapters-heading">
-        <header>
-          <h1 id="home-adapters-heading">Adapters</h1>
-          <div className="stack-actions">
-            <button
-              type="button"
-              className="outline-action"
-              onClick={onRefresh}
-              disabled={loading}
-              aria-label="Refresh connected adapters"
-            >
-              <Icon name="refresh" />
-              {loading ? "Refreshing…" : "Refresh"}
-            </button>
-            {!isEmpty && (
-              <Link to="/services/new" className="outline-action">
-                <Icon name="plus" />
-                Connect adapter
-              </Link>
-            )}
-          </div>
-        </header>
-        {error && (
-          <p role="alert" className="dashboard-error">
+      <div className="home-page">
+        <ArtHeading
+          art={homeArt}
+          title="Home"
+          aside={
+            // With nothing connected there is nothing to check again.
+            isEmpty ? undefined : (
+              <Tooltip label="Check connections again">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="home-refresh"
+                  aria-label="Check connections again"
+                  aria-busy={loading}
+                  disabled={loading}
+                  onClick={onRefresh}
+                >
+                  <Icon name="refresh" />
+                </Button>
+              </Tooltip>
+            )
+          }
+        />
+        {recentPage && resumeService ? (
+          <ResumeAdapterPage service={resumeService} page={recentPage} />
+        ) : null}
+        {error ? (
+          <pre role="alert" className="home-error">
             {error}
-          </p>
-        )}
-        <div
-          className="stack-cards"
-          data-dsui-overlay-target="dashboard.services"
-          aria-busy={loading}
-        >
-          {loading && (
-            <p className="stack-message" role="status">
+          </pre>
+        ) : null}
+        {firstLoad ? (
+          <section aria-label="Adapters">
+            <p className="sr-only" role="status">
               Checking your services…
             </p>
-          )}
-          {isEmpty && (
-            <div className="stack-empty">
-              <Icon name="plug" size={24} />
-              <h2>No adapters connected yet</h2>
-              <p>
-                Connect an adapter to explore data and manage your services from
-                DSUI.
-              </p>
-              <Button asChild>
-                <Link to="/services/new">
-                  <Icon name="plus" />
-                  Connect adapter
-                </Link>
-              </Button>
+            <div className="home-grid">
+              <SkeletonCard />
+              <SkeletonCard />
+              <SkeletonCard />
             </div>
-          )}
-          {sortedServices.map((service) => (
-            <article
-              key={service.id}
-              className="stack-card"
-              data-health={service.health}
-              data-dsui-overlay-target={`dashboard.service.${service.id}`}
+          </section>
+        ) : null}
+        {services.length ? (
+          <section aria-labelledby="home-adapters" aria-busy={loading}>
+            <h2 id="home-adapters" className="home-title">
+              Adapters <small>{services.length}</small>
+            </h2>
+            <div
+              className="home-grid"
+              data-dsui-overlay-target="dashboard.services"
             >
-              <Link
-                to="/services/$serviceId"
-                params={{ serviceId: service.id }}
-                className="stack-card-main"
-                title={service.endpoint}
-              >
-                <ServiceMark
-                  adapter={service.adapter}
-                  logo={service.logo}
-                  size={42}
-                  fallback="icon"
-                />
-                <div className="stack-card-identity">
-                  <div className="stack-card-title">
-                    <h3>{service.name}</h3>
-                    <Icon name="chevron" size={14} />
-                  </div>
-                  <span className="stack-card-status">
-                    <i className="health-dot" data-health={service.health} />
-                    {healthLabel[service.health]}
-                  </span>
-                </div>
-              </Link>
-              <div className="stack-card-footer">
-                <div className="stack-card-detail">
-                  {service.endpoint && <p>{service.endpoint}</p>}
-                </div>
-                <div className="stack-card-slot">
-                  <PluginSlot
-                    serviceId={service.id}
-                    results={pluginSlots.results}
-                    error={pluginSlots.error}
-                  />
-                </div>
-              </div>
-              <div className="stack-card-menu">
-                <button
-                  type="button"
-                  className="stack-card-menu-trigger"
-                  aria-label={`Manage ${service.name}`}
-                  aria-expanded={openMenu === service.id}
-                  onClick={() =>
-                    setOpenMenu((current) =>
-                      current === service.id ? undefined : service.id,
-                    )
+              {sortedServices.map((service) => (
+                <ServiceCard
+                  key={service.id}
+                  service={service}
+                  checking={loading}
+                  onSettings={() => setSettingsService(service)}
+                  onRemove={() => setRemoveService(service)}
+                  slot={
+                    <PluginSlot
+                      serviceId={service.id}
+                      results={pluginSlots.results}
+                      error={pluginSlots.error}
+                    />
                   }
-                >
-                  <span aria-hidden="true">⋯</span>
-                </button>
-                {openMenu === service.id && (
-                  <div className="stack-card-menu-popover" role="menu">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setSettingsService(service);
-                        setOpenMenu(undefined);
-                      }}
-                    >
-                      <Icon name="gear" size={15} /> Settings
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="is-danger"
-                      onClick={() => {
-                        setRemoveService(service);
-                        setOpenMenu(undefined);
-                      }}
-                    >
-                      Remove connection
-                    </button>
-                  </div>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-      <Dialog.Root
+                />
+              ))}
+            </div>
+          </section>
+        ) : null}
+        {isEmpty || (services.length && services.length < FEW_CONNECTIONS) ? (
+          <ConnectTools
+            tools={tools}
+            problem={error}
+            connected={services.map((service) => service.adapter)}
+          />
+        ) : null}
+      </div>
+      <ConfirmDialog
         open={Boolean(removeService)}
         onOpenChange={(open) => !open && setRemoveService(undefined)}
-      >
-        <DialogContent
-          title="Remove connection"
-          description={
-            removeService
-              ? `Are you sure you want to remove ${removeService.name}?`
-              : undefined
-          }
-        >
-          <div className="flex justify-end gap-3 pt-5">
-            <Button variant="ghost" onClick={() => setRemoveService(undefined)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              disabled={removing}
-              onClick={async () => {
-                if (!removeService) return;
-                setRemoving(true);
-                try {
-                  await deleteService(removeService.id);
-                  onServiceRemoved?.(removeService.id);
-                  setRemoveService(undefined);
-                } finally {
-                  setRemoving(false);
-                }
-              }}
-            >
-              {removing ? "Removing…" : "Yes, remove"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog.Root>
-      <Dialog.Root
-        open={Boolean(settingsService)}
-        onOpenChange={(open) => !open && setSettingsService(undefined)}
-      >
-        <DialogContent
-          title={`${settingsService?.name ?? "Service"} settings`}
-          description="Manage this connection and its workspace preferences."
-          className="service-settings-dialog"
-        >
-          <div className="service-settings-layout">
-            <nav
-              aria-label="Service settings"
-              className="service-settings-sidebar"
-            >
-              <button type="button" className="is-active">
-                Connection
-              </button>
-              <button type="button" disabled>
-                Appearance
-              </button>
-              <button type="button" disabled>
-                Danger zone
-              </button>
-            </nav>
-            <section
-              className="service-settings-content"
-              aria-label="Connection settings"
-            >
-              <h3>Connection</h3>
-              <p>Review the adapter currently connected to your workspace.</p>
-              <dl>
-                <div>
-                  <dt>Adapter</dt>
-                  <dd>{settingsService?.adapter}</dd>
-                </div>
-                <div>
-                  <dt>Endpoint</dt>
-                  <dd>{settingsService?.endpoint || "Managed by adapter"}</dd>
-                </div>
-              </dl>
-              <Button variant="secondary" disabled>
-                Change connection
-              </Button>
-              <small className="service-settings-note">
-                Connection editing will be available here once the service
-                update API is enabled.
-              </small>
-            </section>
-          </div>
-        </DialogContent>
-      </Dialog.Root>
+        title="Remove connection"
+        description={`Are you sure you want to remove ${removeService?.name}?`}
+        confirmLabel="Remove"
+        tone="danger"
+        onConfirm={() => (removeService ? remove(removeService) : undefined)}
+      />
+      <ServiceSettings
+        service={settingsService}
+        onClose={() => setSettingsService(undefined)}
+      />
     </div>
   );
 }

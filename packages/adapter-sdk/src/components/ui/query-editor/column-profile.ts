@@ -30,7 +30,11 @@ export type ColumnProfile = {
   distribution: Distribution;
 };
 
-const SAMPLE_LIMIT = 1000;
+/**
+ * The most rows a column is summarised from. A larger result shows no
+ * summaries, because ones made from its first rows would read as the whole.
+ */
+export const PROFILE_LIMIT = 1000;
 const numberLabel = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 2,
   notation: "compact",
@@ -188,7 +192,7 @@ export function columnProfiles(
   columns: readonly { name: string; type?: string }[],
   rows: readonly Record<string, unknown>[],
 ): ColumnProfile[] {
-  const sample = rows.slice(0, SAMPLE_LIMIT);
+  const sample = rows.slice(0, PROFILE_LIMIT);
   return columns.map((column) => profileColumn(column, sample));
 }
 

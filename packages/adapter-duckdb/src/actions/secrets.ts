@@ -9,6 +9,7 @@ import { secrets } from "../resources/secrets.js";
 type Ctx = DuckDbContext & ActionRuntimeContext;
 
 export const createSecretInput = z.object({
+  name: z.string().min(1).optional(),
   type: z.string().min(1),
   keyId: z.string().optional(),
   secret: z.string().min(1),

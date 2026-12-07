@@ -1,0 +1,551 @@
+{
+  "status": "ok",
+  "data": {
+    "summary": {
+      "models": {
+        "count": 4,
+        "ephemeral": 0,
+        "with_own_tests": {
+          "numerator": 3,
+          "denominator": 4,
+          "of": "enabled project models"
+        },
+        "with_unit_tests": {
+          "numerator": 0,
+          "denominator": 4,
+          "of": "enabled project models"
+        },
+        "downstream_only": {
+          "numerator": 0,
+          "denominator": 4,
+          "of": "enabled project models"
+        },
+        "incremental_branch_tested": {
+          "numerator": 0,
+          "denominator": 0,
+          "of": "enabled incremental project models"
+        },
+        "columns_asserted": {
+          "numerator": 4,
+          "denominator": 6,
+          "of": "documented columns of enabled project models"
+        },
+        "columns_referenced_only": {
+          "numerator": 0,
+          "denominator": 6,
+          "of": "documented columns of enabled project models, read by a singular test and asserted by no generic test"
+        },
+        "strength": {
+          "by_status": {
+            "fresh": 0,
+            "stale": 0,
+            "missing": 3,
+            "untestable": 1
+          },
+          "fresh": {
+            "numerator": 0,
+            "denominator": 4,
+            "of": "enabled project models"
+          },
+          "fresh_score_bands": {
+            "below_0.25": 0,
+            "0.25_to_0.5": 0,
+            "0.5_to_0.75": 0,
+            "0.75_and_above": 0
+          }
+        }
+      },
+      "sources": {
+        "count": 3,
+        "with_own_tests": {
+          "numerator": 0,
+          "denominator": 3,
+          "of": "enabled project sources"
+        },
+        "columns_asserted": {
+          "numerator": 0,
+          "denominator": 0,
+          "of": "documented columns of enabled project sources"
+        },
+        "columns_referenced_only": {
+          "numerator": 0,
+          "denominator": 0,
+          "of": "documented columns of enabled project sources, read by a singular test and asserted by no generic test"
+        },
+        "with_freshness": {
+          "numerator": 0,
+          "denominator": 3,
+          "of": "enabled project sources"
+        }
+      },
+      "snapshots": {
+        "count": 0,
+        "with_own_tests": {
+          "numerator": 0,
+          "denominator": 0,
+          "of": "enabled project snapshots"
+        },
+        "columns_asserted": {
+          "numerator": 0,
+          "denominator": 0,
+          "of": "documented columns of enabled project snapshots"
+        },
+        "columns_referenced_only": {
+          "numerator": 0,
+          "denominator": 0,
+          "of": "documented columns of enabled project snapshots, read by a singular test and asserted by no generic test"
+        }
+      },
+      "seeds": {
+        "count": 0,
+        "with_own_tests": {
+          "numerator": 0,
+          "denominator": 0,
+          "of": "enabled project seeds"
+        },
+        "columns_asserted": {
+          "numerator": 0,
+          "denominator": 0,
+          "of": "documented columns of enabled project seeds"
+        },
+        "columns_referenced_only": {
+          "numerator": 0,
+          "denominator": 0,
+          "of": "documented columns of enabled project seeds, read by a singular test and asserted by no generic test"
+        }
+      },
+      "tests": {
+        "by_kind": { "generic": 7, "singular": 0, "unit": 0, "freshness": 0 },
+        "by_severity": { "error": 7, "warn": 0 },
+        "by_last_run": {
+          "pass": 5,
+          "fail": 2,
+          "warn": 0,
+          "error": 0,
+          "skipped": 0,
+          "not_run": 0
+        }
+      }
+    },
+    "suppressed": {},
+    "scope": { "selected": "all" },
+    "manifest": { "source": "parsed" },
+    "last_run": {
+      "invocation_id": "419b3a00-2ab1-9650-aba3-357006f2c7e9",
+      "generated_at": "2026-12-06T20:29:00.000000Z",
+      "command": "build",
+      "artifact": "project",
+      "cold": false,
+      "age_seconds": 2629
+    },
+    "models": [
+      {
+        "name": "metricflow_time_spine",
+        "resource_type": "model",
+        "tested": false,
+        "own_tests": { "generic": 0, "singular": 0, "unit": 0 },
+        "severity": { "error": 0, "warn": 0 },
+        "path": "models/semantic/metricflow_time_spine.sql",
+        "materialized": "view",
+        "ephemeral": false,
+        "columns": {
+          "documented": 1,
+          "asserted": 0,
+          "unasserted": ["date_day"],
+          "undocumented_tested": [],
+          "referenced": 0,
+          "referenced_only": 0,
+          "referenced_columns": []
+        },
+        "tests": [],
+        "last_run": {
+          "pass": 0,
+          "fail": 0,
+          "warn": 0,
+          "error": 0,
+          "skipped": 0,
+          "not_run": 0
+        },
+        "downstream_tests": { "count": 0, "on": [] },
+        "strength": { "status": "untestable" }
+      },
+      {
+        "name": "stg_order_items",
+        "resource_type": "model",
+        "tested": true,
+        "own_tests": { "generic": 2, "singular": 0, "unit": 0 },
+        "severity": { "error": 2, "warn": 0 },
+        "path": "models/staging/stg_order_items.sql",
+        "materialized": "view",
+        "ephemeral": false,
+        "columns": {
+          "documented": 1,
+          "asserted": 1,
+          "unasserted": [],
+          "undocumented_tested": [],
+          "referenced": 0,
+          "referenced_only": 0,
+          "referenced_columns": []
+        },
+        "tests": [
+          {
+            "kind": "generic",
+            "severity": "error",
+            "last_run": "pass",
+            "test": "not_null",
+            "column": "order_item_id"
+          },
+          {
+            "kind": "generic",
+            "severity": "error",
+            "last_run": "fail",
+            "test": "unique",
+            "column": "order_item_id"
+          }
+        ],
+        "last_run": {
+          "pass": 1,
+          "fail": 1,
+          "warn": 0,
+          "error": 0,
+          "skipped": 0,
+          "not_run": 0
+        },
+        "downstream_tests": { "count": 0, "on": [] },
+        "strength": { "status": "missing" }
+      },
+      {
+        "name": "stg_orders",
+        "resource_type": "model",
+        "tested": true,
+        "own_tests": { "generic": 2, "singular": 0, "unit": 0 },
+        "severity": { "error": 2, "warn": 0 },
+        "path": "models/staging/stg_orders.sql",
+        "materialized": "view",
+        "ephemeral": false,
+        "columns": {
+          "documented": 1,
+          "asserted": 1,
+          "unasserted": [],
+          "undocumented_tested": [],
+          "referenced": 0,
+          "referenced_only": 0,
+          "referenced_columns": []
+        },
+        "tests": [
+          {
+            "kind": "generic",
+            "severity": "error",
+            "last_run": "pass",
+            "test": "not_null",
+            "column": "order_id"
+          },
+          {
+            "kind": "generic",
+            "severity": "error",
+            "last_run": "pass",
+            "test": "unique",
+            "column": "order_id"
+          }
+        ],
+        "last_run": {
+          "pass": 2,
+          "fail": 0,
+          "warn": 0,
+          "error": 0,
+          "skipped": 0,
+          "not_run": 0
+        },
+        "downstream_tests": { "count": 0, "on": [] },
+        "strength": { "status": "missing" }
+      },
+      {
+        "name": "stg_shipments",
+        "resource_type": "model",
+        "tested": true,
+        "own_tests": { "generic": 3, "singular": 0, "unit": 0 },
+        "severity": { "error": 3, "warn": 0 },
+        "path": "models/staging/stg_shipments.sql",
+        "materialized": "view",
+        "ephemeral": false,
+        "columns": {
+          "documented": 3,
+          "asserted": 2,
+          "unasserted": ["loaded_at"],
+          "undocumented_tested": [],
+          "referenced": 0,
+          "referenced_only": 0,
+          "referenced_columns": []
+        },
+        "tests": [
+          {
+            "kind": "generic",
+            "severity": "error",
+            "last_run": "pass",
+            "test": "not_null",
+            "column": "shipment_id",
+            "claim": "e3c401e72c13f248"
+          },
+          {
+            "kind": "generic",
+            "severity": "error",
+            "last_run": "pass",
+            "test": "unique",
+            "column": "shipment_id",
+            "claim": "0665fac67d6cc5d9"
+          },
+          {
+            "kind": "generic",
+            "severity": "error",
+            "last_run": "fail",
+            "test": "dex_freshness",
+            "column": "shipped_at",
+            "claim": "4e06c7a1957c63cf"
+          }
+        ],
+        "last_run": {
+          "pass": 2,
+          "fail": 1,
+          "warn": 0,
+          "error": 0,
+          "skipped": 0,
+          "not_run": 0
+        },
+        "downstream_tests": { "count": 0, "on": [] },
+        "strength": { "status": "missing" }
+      }
+    ],
+    "sources": [
+      {
+        "name": "shop.order_items",
+        "resource_type": "source",
+        "tested": false,
+        "own_tests": { "generic": 0, "singular": 0, "freshness": 0 },
+        "severity": { "error": 0, "warn": 0 },
+        "path": "models/staging/_sources.yml",
+        "columns": {
+          "documented": 0,
+          "asserted": 0,
+          "unasserted": [],
+          "undocumented_tested": [],
+          "referenced": 0,
+          "referenced_only": 0,
+          "referenced_columns": []
+        },
+        "tests": [],
+        "last_run": {
+          "pass": 0,
+          "fail": 0,
+          "warn": 0,
+          "error": 0,
+          "skipped": 0,
+          "not_run": 0
+        },
+        "downstream_tests": { "count": 2, "on": ["stg_order_items"] }
+      },
+      {
+        "name": "shop.orders",
+        "resource_type": "source",
+        "tested": false,
+        "own_tests": { "generic": 0, "singular": 0, "freshness": 0 },
+        "severity": { "error": 0, "warn": 0 },
+        "path": "models/staging/_sources.yml",
+        "columns": {
+          "documented": 0,
+          "asserted": 0,
+          "unasserted": [],
+          "undocumented_tested": [],
+          "referenced": 0,
+          "referenced_only": 0,
+          "referenced_columns": []
+        },
+        "tests": [],
+        "last_run": {
+          "pass": 0,
+          "fail": 0,
+          "warn": 0,
+          "error": 0,
+          "skipped": 0,
+          "not_run": 0
+        },
+        "downstream_tests": { "count": 2, "on": ["stg_orders"] }
+      },
+      {
+        "name": "shop.shipments",
+        "resource_type": "source",
+        "tested": false,
+        "own_tests": { "generic": 0, "singular": 0, "freshness": 0 },
+        "severity": { "error": 0, "warn": 0 },
+        "path": "models/staging/_sources.yml",
+        "columns": {
+          "documented": 0,
+          "asserted": 0,
+          "unasserted": [],
+          "undocumented_tested": [],
+          "referenced": 0,
+          "referenced_only": 0,
+          "referenced_columns": []
+        },
+        "tests": [],
+        "last_run": {
+          "pass": 0,
+          "fail": 0,
+          "warn": 0,
+          "error": 0,
+          "skipped": 0,
+          "not_run": 0
+        },
+        "downstream_tests": { "count": 3, "on": ["stg_shipments"] }
+      }
+    ],
+    "snapshots": [],
+    "seeds": [],
+    "declarations": {
+      "summary": {
+        "models_declared": {
+          "numerator": 1,
+          "denominator": 4,
+          "of": "selected enabled project models"
+        },
+        "models_undeclared": 3,
+        "facts": {
+          "count": 4,
+          "checked": {
+            "numerator": 3,
+            "denominator": 3,
+            "of": "checkable declared facts on selected enabled project models (prose facts excluded)"
+          },
+          "by_kind": {
+            "grain": {
+              "count": 1,
+              "dbt_test": 0,
+              "dex_verify": 0,
+              "both": 1,
+              "none": 0,
+              "prose": 0
+            },
+            "key": {
+              "count": 1,
+              "dbt_test": 0,
+              "dex_verify": 0,
+              "both": 1,
+              "none": 0,
+              "prose": 0
+            },
+            "population_rule": {
+              "count": 1,
+              "dbt_test": 0,
+              "dex_verify": 0,
+              "both": 0,
+              "none": 0,
+              "prose": 1
+            },
+            "freshness": {
+              "count": 1,
+              "dbt_test": 0,
+              "dex_verify": 0,
+              "both": 1,
+              "none": 0,
+              "prose": 0
+            }
+          },
+          "by_checker": {
+            "dbt_test": 0,
+            "dex_verify": 0,
+            "both": 3,
+            "none": 0,
+            "prose": 1
+          },
+          "by_source": { "dbt": 4 }
+        },
+        "stale_claims": 0
+      },
+      "facts": [
+        {
+          "model": "stg_shipments",
+          "fact": "grain",
+          "column": "shipment_id",
+          "source": "dbt",
+          "checked_by": "both",
+          "tests": ["unique"],
+          "verify": ["grain_broken"],
+          "matched_by": "claim"
+        },
+        {
+          "model": "stg_shipments",
+          "fact": "key",
+          "column": "shipment_id",
+          "source": "dbt",
+          "checked_by": "both",
+          "tests": ["unique"],
+          "verify": ["grain_broken"],
+          "matched_by": "claim"
+        },
+        {
+          "model": "stg_shipments",
+          "fact": "freshness",
+          "column": "shipped_at",
+          "source": "dbt",
+          "checked_by": "both",
+          "tests": ["dex_freshness"],
+          "verify": ["freshness_exceeded"],
+          "matched_by": "kind_and_column"
+        },
+        {
+          "model": "stg_shipments",
+          "fact": "population_rule",
+          "source": "dbt",
+          "checked_by": "prose",
+          "tests": [],
+          "verify": []
+        }
+      ],
+      "stale_claims": []
+    },
+    "singular_tests": {
+      "count": 0,
+      "read": { "resolved": 0, "partial": 0, "unresolved": 0 },
+      "read_from": { "raw_code": 0, "compiled_artifact": 0 },
+      "unresolved": [],
+      "partial": [],
+      "elided": { "unresolved": 0, "partial": 0 }
+    },
+    "excluded": {
+      "resource_count": 0,
+      "by_reason": { "package": 0, "disabled": 0 },
+      "resources": [],
+      "tests": { "disabled": 0, "package": 0, "on_excluded_resource": 0 }
+    },
+    "elided": {
+      "models": 0,
+      "sources": 0,
+      "snapshots": 0,
+      "seeds": 0,
+      "tests": 0,
+      "columns": 0,
+      "downstream_resources": 0,
+      "excluded": 0,
+      "declared_facts": 0
+    },
+    "notes": [
+      "no dbt log was found to confirm the invocation that wrote run_results.json; its statuses are attributed as read",
+      "test statuses are read from one dbt build invocation (419b3a00-2ab1-9650-aba3-357006f2c7e9) in the project's target path, generated at 2026-12-06T20:29:00.000000Z, 2629 second(s) before this read; it describes that run only. A test it did not run is not_run",
+      "strength is the recorded `transform test --mutate` score: it counts only the defects Dex plants, describes the run at recorded_at, and a stale one no longer describes the model's SQL or its tests. Re-run `transform test --mutate <model>` to refresh one",
+      "`dex_verify` means `maintain verify` (and `transform build --verify`) can judge the fact, or `maintain grain` for a native semantic layer's keys and joins; this section reads no warehouse and says nothing about the last result",
+      "a `prose` fact is one nothing can check: a population stated only as a `rule`, or a `null_rule` that allows NULLs. Declare `population.filters` or `population.parent` to make a population checkable"
+    ]
+  },
+  "connection": { "connector": null, "target": {}, "source": null },
+  "cost": {
+    "paradigm": null,
+    "estimate": null,
+    "ceiling": null,
+    "estimate_quality": null,
+    "unit": null,
+    "unpriced": null
+  },
+  "warnings": [],
+  "diffs": [],
+  "errors": [],
+  "reason": null
+}

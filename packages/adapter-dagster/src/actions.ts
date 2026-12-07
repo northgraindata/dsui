@@ -75,3 +75,27 @@ export const startSchedule = toggle("start-schedule", "schedule", true);
 export const stopSchedule = toggle("stop-schedule", "schedule", false);
 export const startSensor = toggle("start-sensor", "sensor", true);
 export const stopSensor = toggle("stop-sensor", "sensor", false);
+
+export const reloadLocation = defineAction({
+  id: "reload-location",
+  input: z.object({ name: z.string().min(1) }),
+  run: async ({ name }, ctx: Ctx) => {
+    if (!ctx.client.reloadLocation)
+      throw new Error("Code location reload is not supported");
+    await ctx.client.reloadLocation(name, ctx.signal);
+    ctx.invalidate();
+    return { name };
+  },
+});
+
+export const cancelBackfill = defineAction({
+  id: "cancel-backfill",
+  input: z.object({ id: z.string().min(1) }),
+  run: async ({ id }, ctx: Ctx) => {
+    if (!ctx.client.cancelBackfill)
+      throw new Error("Backfill cancellation is not supported");
+    await ctx.client.cancelBackfill(id, ctx.signal);
+    ctx.invalidate();
+    return { id };
+  },
+});

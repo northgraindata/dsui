@@ -1,0 +1,39 @@
+---
+import Footer from "@/components/footer.astro";
+import PriceCalculator from "@/components/price-calculator.astro";
+import Pricing from "@/components/pricing.astro";
+import SiteNav from "@/components/site-nav.astro";
+import Base from "@/layouts/Base.astro";
+import { cloudPrice } from "@/lib/pricing";
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "DSUI",
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Web",
+  url: new URL("/pricing/", Astro.site).href,
+  offers: [
+    { "@type": "Offer", name: "Community", price: "0", priceCurrency: "USD" },
+    {
+      "@type": "Offer",
+      name: "Cloud",
+      price: cloudPrice.amount.replace("$", ""),
+      priceCurrency: "USD",
+    },
+  ],
+};
+---
+
+<Base
+  title="DSUI pricing: open source, Cloud and Enterprise"
+  description="DSUI is free and open source to self-host. DSUI Cloud is $199 a month. Compare plugins, deployment, security and support by plan."
+>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  <main class="min-h-screen bg-canvas text-foreground">
+    <SiteNav />
+    <Pricing headingLevel="h1" />
+    <PriceCalculator />
+    <Footer />
+  </main>
+</Base>

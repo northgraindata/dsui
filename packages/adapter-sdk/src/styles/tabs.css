@@ -1,0 +1,36 @@
+.dsui-tabs {
+  display: flex;
+  gap: 4px;
+  overflow: auto hidden;
+  border-bottom: 1px solid var(--color-border);
+}
+.dsui-tabs > button {
+  display: inline-flex;
+  flex: none;
+  gap: 7px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dsui-tabs > button:hover {
+  color: var(--color-primary);
+}
+.dsui-tabs > button[aria-selected="true"] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-primary);
+}
+.dsui-tabs b {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--color-control);
+  color: var(--color-text-subtle);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}

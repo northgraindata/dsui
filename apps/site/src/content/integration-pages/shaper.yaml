@@ -1,0 +1,54 @@
+seoTitle: "Shaper integration: dashboards and tasks | DSUI"
+description: "View, edit and export Shaper dashboards, follow tasks and run SQL from DSUI, next to the rest of your data stack."
+heading: "Your Shaper dashboards, inside DSUI."
+intro: "Shaper is Taleshape's open-source tool for SQL dashboards built on DuckDB. Connect your server with an API key and work with it beside your other data tools."
+shots:
+  - { label: "Dashboard", alt: "A Shaper dashboard shown in DSUI" }
+  - { label: "Dashboards", alt: "Shaper dashboards by folder in DSUI" }
+  - { label: "SQL", alt: "Shaper SQL page with its schema in DSUI" }
+capabilities:
+  - { icon: search, title: "Dashboards", text: "Browse by folder and view them with Shaper's own charts and filters." }
+  - { icon: code, title: "Editor", text: "Edit dashboard SQL beside a live preview that saves nothing." }
+  - { icon: grid, title: "Export and share", text: "Export to PDF, PNG, CSV or XLSX, and copy the link of a shared dashboard." }
+  - { icon: spark, title: "Tasks", text: "See failing and upcoming tasks, and create, edit, rename and delete them." }
+  - { icon: code, title: "SQL", text: "Run a statement beside the schema, download the result and save it as a dashboard." }
+  - { icon: play, title: "AI agents", text: "Agents can read a dashboard's values and run allowlisted read-only queries." }
+connect:
+  intro: "Create an API key in Shaper. DSUI tells you which permission is missing when a feature needs it."
+  methods:
+    - { name: "API key", text: "The server URL and a key. The key stays on the DSUI server." }
+    - { name: "Public URL", text: "Needed when your browser reaches Shaper at another address than DSUI does." }
+  config: |
+    adapters:
+      shaper:
+        source: git
+        repository: "git+https://github.com/northgraindata/dsui"
+        path: packages/adapter-shaper
+
+    services:
+      - id: shaper
+        adapter: shaper
+        name: Shaper
+        connection:
+          method: api
+          baseUrl: http://shaper:5454
+          apiKey: ${SHAPER_API_KEY}
+fit:
+  tool: "Shaper"
+  dsui:
+    - "Viewing and editing dashboards next to your other data tools"
+    - "Following tasks that are failing or coming up"
+    - "Running SQL and saving it as a dashboard"
+  native:
+    - "Making a dashboard public, private or password-protected"
+    - "Running a task on demand and managing folders"
+    - "Managing users, invitations and API keys"
+together:
+  - { slug: duckdb, text: "Explore DuckDB databases beside the dashboards Shaper builds with DuckDB." }
+  - { slug: airflow, text: "Check the pipelines that deliver data to your dashboards." }
+  - { slug: postgresql, text: "Inspect a source database while you work on a dashboard." }
+faq:
+  - { question: "Do dashboards look the same as in Shaper?", answer: "DSUI draws them with Shaper's own embed script, so its charts and filters work as they do in Shaper. Your browser has to be able to reach the Shaper server." }
+  - { question: "Does the browser get my API key?", answer: "No. The key stays on the DSUI server. The dashboard frame receives a short-lived token that reads one dashboard." }
+  - { question: "Can I run a task from DSUI?", answer: "No. Shaper does not let an API key run a task on demand." }
+  - { question: "Is there a history of task runs?", answer: "No. Shaper keeps only the latest run of each task." }

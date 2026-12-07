@@ -1,0 +1,84 @@
+.dsui-expandable-panel {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+}
+.dsui-expandable-panel > p {
+  padding: 16px;
+  color: var(--color-secondary);
+}
+.dsui-expandable-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px 110px;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+.dsui-expandable-toggle {
+  display: grid;
+  grid-template-columns: 14px 148px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+  font-size: 12px;
+}
+.dsui-expandable-toggle span {
+  overflow: hidden;
+  color: var(--color-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dsui-expandable-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.dsui-expandable-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.dsui-expandable-actions button:disabled {
+  opacity: 0.45;
+}
+.dsui-expandable-details {
+  padding: 14px 38px;
+  border-bottom: 1px solid var(--color-border);
+}
+.dsui-expandable-details dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+.dsui-expandable-details dt,
+.dsui-expandable-details small {
+  color: var(--color-muted);
+  font-size: 11px;
+}
+.dsui-expandable-details dd {
+  margin-top: 4px;
+  font-size: 12px;
+}
+@container dsui-page (max-width: 650px) {
+  .dsui-expandable-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .dsui-expandable-toggle {
+    grid-template-columns: 14px minmax(0, 1fr);
+  }
+  .dsui-expandable-toggle span {
+    display: none;
+  }
+}
+
+.dsui-expandable-list > .dsui-paged-toolbar {
+  margin-bottom: 16px;
+}
+.dsui-expandable-row > .dsui-record-pill {
+  justify-self: start;
+}

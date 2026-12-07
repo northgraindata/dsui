@@ -51,6 +51,23 @@ export const runQuery = defineAction({
   },
 });
 
+export const explainQuery = defineAction({
+  id: "explain-query",
+  input: z.object({
+    sql: z.string().trim().max(100_000).default(""),
+    database: z.string().min(1).optional(),
+  }),
+  run: async (
+    { sql, database: warehouse },
+    ctx: SnowflakeContext & ActionRuntimeContext,
+  ) => {
+    if (!sql) throw new Error("Enter a SQL query to explain.");
+    const client = warehouse ? await ctx.getClient(warehouse) : ctx.client;
+    ctx.signal?.throwIfAborted();
+    return client.execute(`EXPLAIN USING TEXT ${sql}`, 100, ctx.signal);
+  },
+});
+
 export const cancelQuery = defineAction({
   id: "cancel-query",
   input: z.object({ queryId: z.string().uuid() }),
@@ -120,6 +137,103 @@ export const setWarehouseAutoSuspend = defineAction({
   input: autoSuspendInput,
   run: ({ warehouse, seconds }, ctx: SnowflakeContext & ActionRuntimeContext) =>
     changeWarehouse(ctx, warehouse, { kind: "auto-suspend", seconds }),
+});
+
+const keyInput = z.object({ key: z.string().min(1) });
+const poolInput = z.object({ name: z.string().min(1) });
+
+async function mutateAccount<T>(
+  ctx: SnowflakeContext & ActionRuntimeContext,
+  what: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  if (ctx.config.readOnly) {
+    throw new Error(`This connection is read-only; ${what} cannot be changed.`);
+  }
+  ctx.signal?.throwIfAborted();
+  const result = await fn();
+  ctx.cache.clear();
+  return result;
+}
+
+export const pausePipe = defineAction({
+  id: "pause-pipe",
+  input: keyInput,
+  run: ({ key }, ctx: SnowflakeContext & ActionRuntimeContext) =>
+    mutateAccount(ctx, "pipes", async () => {
+      await ctx.client.alterPipe(key, "pause");
+      return { key };
+    }),
+});
+
+export const resumePipe = defineAction({
+  id: "resume-pipe",
+  input: keyInput,
+  run: ({ key }, ctx: SnowflakeContext & ActionRuntimeContext) =>
+    mutateAccount(ctx, "pipes", async () => {
+      await ctx.client.alterPipe(key, "resume");
+      return { key };
+    }),
+});
+
+export const executeTask = defineAction({
+  id: "execute-task",
+  input: keyInput,
+  run: ({ key }, ctx: SnowflakeContext & ActionRuntimeContext) =>
+    mutateAccount(ctx, "tasks", async () => {
+      await ctx.client.executeTask(key);
+      return { key };
+    }),
+});
+
+export const suspendTask = defineAction({
+  id: "suspend-task",
+  input: keyInput,
+  run: ({ key }, ctx: SnowflakeContext & ActionRuntimeContext) =>
+    mutateAccount(ctx, "tasks", async () => {
+      await ctx.client.alterTask(key, "suspend");
+      return { key };
+    }),
+});
+
+export const resumeTask = defineAction({
+  id: "resume-task",
+  input: keyInput,
+  run: ({ key }, ctx: SnowflakeContext & ActionRuntimeContext) =>
+    mutateAccount(ctx, "tasks", async () => {
+      await ctx.client.alterTask(key, "resume");
+      return { key };
+    }),
+});
+
+export const refreshDynamicTable = defineAction({
+  id: "refresh-dynamic-table",
+  input: keyInput,
+  run: ({ key }, ctx: SnowflakeContext & ActionRuntimeContext) =>
+    mutateAccount(ctx, "dynamic tables", async () => {
+      await ctx.client.refreshDynamicTable(key);
+      return { key };
+    }),
+});
+
+export const suspendComputePool = defineAction({
+  id: "suspend-compute-pool",
+  input: poolInput,
+  run: ({ name }, ctx: SnowflakeContext & ActionRuntimeContext) =>
+    mutateAccount(ctx, "compute pools", async () => {
+      await ctx.client.alterComputePool(name, "suspend");
+      return { name };
+    }),
+});
+
+export const resumeComputePool = defineAction({
+  id: "resume-compute-pool",
+  input: poolInput,
+  run: ({ name }, ctx: SnowflakeContext & ActionRuntimeContext) =>
+    mutateAccount(ctx, "compute pools", async () => {
+      await ctx.client.alterComputePool(name, "resume");
+      return { name };
+    }),
 });
 
 function sqlOperation(sql: string): string {

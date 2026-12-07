@@ -1,4 +1,7 @@
-import type { PageDocument } from "@northgraindata/dsui-adapter-sdk";
+import type {
+  AdapterNavigation,
+  PageDocument,
+} from "@northgraindata/dsui-adapter-sdk";
 import { DeclarativePageRenderer } from "@northgraindata/dsui-renderer";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -35,6 +38,7 @@ export function ServiceScreen({
   const [service, setService] = useState<Service>();
   const [services, setServices] = useState<Service[]>([]);
   const [paths, setPaths] = useState<string[]>([]);
+  const [navigation, setNavigation] = useState<AdapterNavigation>();
   const [page, setPage] = useState<PageDocument>();
   // Without the service there is no workspace chrome to keep, so that error
   // takes the whole screen; page errors stay inside the workspace content.
@@ -66,7 +70,9 @@ export function ServiceScreen({
       );
     getServicePages(serviceId)
       .then((response) => {
-        if (active) setPaths(response.pages.map((item) => item.path));
+        if (!active) return;
+        setPaths(response.pages.map((item) => item.path));
+        setNavigation(response.navigation);
       })
       .catch(
         (cause) =>
@@ -154,6 +160,7 @@ export function ServiceScreen({
       service={service}
       services={services}
       paths={paths}
+      navigation={navigation}
       path={path}
       embedded={embedded}
       secondary={
@@ -192,7 +199,7 @@ export function ServiceScreen({
                   reference.input,
                 )
               ).data,
-            watchResource: (reference, listener) => {
+            watchResource: (reference, listener, onError) => {
               let active = true;
               let running = false;
               // Only resources that declare `poll` refresh on a timer; the rest
@@ -214,6 +221,8 @@ export function ServiceScreen({
                       )
                     ).data,
                   );
+                } catch (cause) {
+                  onError?.(cause);
                 } finally {
                   running = false;
                 }

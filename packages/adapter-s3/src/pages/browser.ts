@@ -5,6 +5,12 @@ export const browserPage = definePage({
   path: "/buckets/:bucket",
   render: ({ params, query }) => {
     const prefix = query.get("prefix") ?? "";
-    return S3Workspace({ mode: "explorer", bucket: params.bucket, prefix });
+    const openKey = query.get("key") ?? undefined;
+    return S3Workspace({
+      mode: "explorer",
+      bucket: params.bucket,
+      prefix,
+      openKey,
+    });
   },
 });

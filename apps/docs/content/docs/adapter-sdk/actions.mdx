@@ -115,3 +115,19 @@ defineAction({
 ```
 
 Write a description that states the effect of the action.
+
+## Mark an action as safe
+
+The AI assistant asks the person before it runs an action.
+Set `safe: true` only when running the action loses nothing and can be undone, such as a statistics refresh or an export.
+In the assistant's **Allow safe** mode, such actions run without asking.
+Leave it out when in doubt, and for any action that runs text the caller wrote, such as SQL.
+
+```ts
+defineAction({
+  id: "analyze-table",
+  safe: true,
+  input: z.object({ schema: z.string(), name: z.string() }),
+  run: async ({ schema, name }, ctx: MyContext) => { /* … */ },
+});
+```

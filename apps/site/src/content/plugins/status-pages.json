@@ -1,0 +1,18 @@
+{
+  "name": "Status pages",
+  "group": "respond",
+  "plan": "open-source",
+  "order": 7,
+  "tagline": "Tell the people who depend on your data what is going on.",
+  "features": [
+    "Group services into pages",
+    "Post notices and updates",
+    "Uptime history with Service health"
+  ],
+  "icon": "/assets/status-pages-icon.webp",
+  "link": {
+    "kind": "source",
+    "href": "https://github.com/northgraindata/dsui/tree/main/packages/plugin-status-pages#readme"
+  },
+  "featured": true
+}

@@ -1,5 +1,6 @@
 import { defineAdapter } from "@northgraindata/dsui-adapter-sdk";
 import {
+  abortMultipartUpload,
   copyObject,
   createFolder,
   deleteObjects,
@@ -9,6 +10,7 @@ import {
   uploadObject,
 } from "./actions/objects.js";
 import { activityStore } from "./activity.js";
+import { s3Art } from "./art.js";
 import { createS3Client } from "./client.js";
 import {
   createContext,
@@ -18,12 +20,18 @@ import {
 } from "./context.js";
 import { s3Health } from "./health.js";
 import { s3IconUrl } from "./logo.js";
+import { activityPage } from "./pages/activity.js";
 import { browserPage } from "./pages/browser.js";
 import { fileBrowserPage } from "./pages/buckets.js";
+import { bucketSettingsPage } from "./pages/settings.js";
 import { presentation } from "./presentation";
 import {
+  activityListPage,
   bucketInfo,
+  bucketListPage,
+  bucketSettings,
   buckets,
+  bucketUploads,
   objectDetails,
   objects,
   preview,
@@ -43,6 +51,35 @@ export function createS3Adapter(
       iconUrl: s3IconUrl,
       presentation,
       description: "Browse and manage S3-compatible object storage.",
+      navigation: [
+        {
+          group: "All buckets",
+          items: [
+            { path: "/", label: "Buckets", art: s3Art.buckets },
+            {
+              path: "/activity",
+              label: "Activity",
+              art: s3Art.activity,
+            },
+          ],
+        },
+        {
+          group: "Open bucket",
+          switcher: { resource: "s3-buckets", pathPrefix: "/buckets/" },
+          items: [
+            {
+              path: "/buckets/:bucket",
+              label: "Files",
+              art: s3Art.files,
+            },
+            {
+              path: "/buckets/:bucket/settings",
+              label: "Settings",
+              art: s3Art.settings,
+            },
+          ],
+        },
+      ],
     },
     connectionMethods: {
       s3: {
@@ -68,7 +105,18 @@ export function createS3Adapter(
     health: s3Health,
     signals: s3Signals,
     stores: [activityStore],
-    resources: [buckets, objects, objectDetails, bucketInfo, preview, versions],
+    resources: [
+      buckets,
+      bucketListPage,
+      activityListPage,
+      bucketSettings,
+      bucketUploads,
+      objects,
+      objectDetails,
+      bucketInfo,
+      preview,
+      versions,
+    ],
     actions: [
       deleteObjects,
       presignGet,
@@ -77,8 +125,9 @@ export function createS3Adapter(
       copyObject,
       readActivity,
       downloadFolderZip,
+      abortMultipartUpload,
     ],
-    pages: [fileBrowserPage, browserPage],
+    pages: [fileBrowserPage, activityPage, browserPage, bucketSettingsPage],
   });
 }
 

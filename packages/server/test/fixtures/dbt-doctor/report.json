@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "version": "0.3.4",
+  "ok": true,
+  "directory": "/project",
+  "mode": "full",
+  "diff": null,
+  "projects": [
+    {
+      "directory": "/project",
+      "project": {
+        "rootDirectory": "/project",
+        "projectName": "shop",
+        "dbtVersion": null,
+        "adapter": "unknown",
+        "profileName": "shop",
+        "modelPaths": ["models"],
+        "macroPaths": ["macros"],
+        "testPaths": ["tests"],
+        "seedPaths": ["seeds"],
+        "snapshotPaths": ["snapshots"],
+        "analysisPaths": ["analyses"],
+        "sourceFileCount": 2
+      },
+      "diagnostics": [
+        {
+          "filePath": "models/marts/fct_orders.sql",
+          "plugin": "dbt-doctor",
+          "rule": "no-select-star",
+          "severity": "error",
+          "message": "Avoid SELECT * in dbt models",
+          "help": "List columns explicitly for stable contracts and clearer lineage.",
+          "line": 1,
+          "column": 8,
+          "category": "SQL Quality"
+        },
+        {
+          "filePath": "models/staging/stg_Orders.sql",
+          "plugin": "dbt-doctor",
+          "rule": "no-select-star",
+          "severity": "error",
+          "message": "Avoid SELECT * in dbt models",
+          "help": "List columns explicitly for stable contracts and clearer lineage.",
+          "line": 1,
+          "column": 8,
+          "category": "SQL Quality"
+        },
+        {
+          "filePath": "models/staging/stg_Orders.sql",
+          "plugin": "dbt-doctor",
+          "rule": "staging-naming-convention",
+          "severity": "warning",
+          "message": "Staging model \"stg_Orders\" should follow stg_<source>__<entity>",
+          "help": "Example: stg_stripe__payments.sql \u2014 see dbt Labs naming guide.",
+          "line": 1,
+          "column": 1,
+          "category": "Naming"
+        },
+        {
+          "filePath": "models/staging/_sources.yml",
+          "plugin": "dbt-doctor",
+          "rule": "source-has-loader",
+          "severity": "warning",
+          "message": "Source \"shop\" is missing loader",
+          "help": "Add a loader value under the source block (for example: loader: fivetran).",
+          "line": 1,
+          "column": 1,
+          "category": "Governance"
+        },
+        {
+          "filePath": "models/staging/_sources.yml",
+          "plugin": "dbt-doctor",
+          "rule": "source-freshness",
+          "severity": "warning",
+          "message": "Source \"shop\" has no freshness configuration",
+          "help": "Add freshness.warn_after / error_after for SLA monitoring.",
+          "line": 1,
+          "column": 1,
+          "category": "Sources"
+        },
+        {
+          "filePath": "models/staging/_sources.yml",
+          "plugin": "dbt-doctor",
+          "rule": "source-freshness",
+          "severity": "warning",
+          "message": "Source \"orders\" has no freshness configuration",
+          "help": "Add freshness.warn_after / error_after for SLA monitoring.",
+          "line": 1,
+          "column": 1,
+          "category": "Sources"
+        }
+      ],
+      "score": {
+        "score": 36,
+        "label": "Critical"
+      },
+      "skippedChecks": [],
+      "elapsedMilliseconds": 54.27604199999999
+    }
+  ],
+  "diagnostics": [
+    {
+      "filePath": "models/marts/fct_orders.sql",
+      "plugin": "dbt-doctor",
+      "rule": "no-select-star",
+      "severity": "error",
+      "message": "Avoid SELECT * in dbt models",
+      "help": "List columns explicitly for stable contracts and clearer lineage.",
+      "line": 1,
+      "column": 8,
+      "category": "SQL Quality"
+    },
+    {
+      "filePath": "models/staging/stg_Orders.sql",
+      "plugin": "dbt-doctor",
+      "rule": "no-select-star",
+      "severity": "error",
+      "message": "Avoid SELECT * in dbt models",
+      "help": "List columns explicitly for stable contracts and clearer lineage.",
+      "line": 1,
+      "column": 8,
+      "category": "SQL Quality"
+    },
+    {
+      "filePath": "models/staging/stg_Orders.sql",
+      "plugin": "dbt-doctor",
+      "rule": "staging-naming-convention",
+      "severity": "warning",
+      "message": "Staging model \"stg_Orders\" should follow stg_<source>__<entity>",
+      "help": "Example: stg_stripe__payments.sql \u2014 see dbt Labs naming guide.",
+      "line": 1,
+      "column": 1,
+      "category": "Naming"
+    },
+    {
+      "filePath": "models/staging/_sources.yml",
+      "plugin": "dbt-doctor",
+      "rule": "source-has-loader",
+      "severity": "warning",
+      "message": "Source \"shop\" is missing loader",
+      "help": "Add a loader value under the source block (for example: loader: fivetran).",
+      "line": 1,
+      "column": 1,
+      "category": "Governance"
+    },
+    {
+      "filePath": "models/staging/_sources.yml",
+      "plugin": "dbt-doctor",
+      "rule": "source-freshness",
+      "severity": "warning",
+      "message": "Source \"shop\" has no freshness configuration",
+      "help": "Add freshness.warn_after / error_after for SLA monitoring.",
+      "line": 1,
+      "column": 1,
+      "category": "Sources"
+    },
+    {
+      "filePath": "models/staging/_sources.yml",
+      "plugin": "dbt-doctor",
+      "rule": "source-freshness",
+      "severity": "warning",
+      "message": "Source \"orders\" has no freshness configuration",
+      "help": "Add freshness.warn_after / error_after for SLA monitoring.",
+      "line": 1,
+      "column": 1,
+      "category": "Sources"
+    }
+  ],
+  "summary": {
+    "errorCount": 2,
+    "warningCount": 4,
+    "affectedFileCount": 3,
+    "totalDiagnosticCount": 6,
+    "score": 36,
+    "scoreLabel": "Critical"
+  },
+  "elapsedMilliseconds": 58.34720899999999,
+  "error": null
+}

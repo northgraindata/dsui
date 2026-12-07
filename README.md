@@ -2,11 +2,13 @@
 
 [Website](https://dsui.northgraindata.com) · [Live Demo](https://dsui.northgraindata.com/demo) · [Documentation](https://dsui.northgraindata.com/docs) · [Discord](https://discord.gg/6vgtDbVggc)
 
+If you are interested in closer collaboration, please email [joachim@northgraindata.com](mailto:joachim@northgraindata.com).
+
 # The AI-native control plane for your data stack.
 
 Connect your data tools and manage them from one place. Explore your infrastructure, run operations, and work across services with AI that understands your stack.
 
-![CI](https://github.com/northgraindata/dsui/actions/workflows/ci.yml/badge.svg)![Release](https://img.shields.io/github/v/release/northgraindata/dsui?include_prereleases)![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)![Container](https://img.shields.io/badge/ghcr.io-dsui-536edb)
+![CI](https://github.com/northgraindata/dsui/actions/workflows/ci.yml/badge.svg)![Release](https://img.shields.io/github/v/release/northgraindata/dsui?include_prereleases)![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)![Container](https://img.shields.io/badge/ghcr.io-dsui-536edb)[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/northgraindata/dsui/badge)](https://scorecard.dev/viewer/?uri=github.com/northgraindata/dsui)
 
 ![DSUI workspace overview showing connected data and infrastructure services](./assets/readme/product.png)
 
@@ -115,6 +117,21 @@ The TypeScript [Adapter SDK](https://dsui.northgraindata.com/docs/adapter-sdk/ov
 ## Plugins and custom capabilities
 
 Install plugins to extend DSUI beyond connected services. Use the TypeScript [Plugin SDK](https://dsui.northgraindata.com/docs/plugin-sdk/overview) to build custom pages, actions, and workflows tailored to your infrastructure.
+
+## Agent Skills
+
+Install DSUI workflows and SDK guardrails directly into your AI coding agent (Claude Code, Cursor, Codex, and others) via [skills.sh](https://skills.sh):
+
+```bash
+npx skills add northgraindata/dsui
+```
+
+| Skill | Purpose |
+| --- | --- |
+| `dsui-setup` | Installing DSUI, writing `dsui.yaml`, Docker Compose, and connecting services |
+| `dsui-adapter-dev` | Building adapters with `@northgraindata/dsui-adapter-sdk` and DSUI UI primitives |
+| `dsui-plugin-dev` | Building plugins with `@northgraindata/dsui-plugin-sdk` |
+| `dsui-troubleshoot` | Diagnosing `dsui.yaml`, `.master-key`, `adapter-host`, and Docker networking issues |
 
 ## Self-hosted deployment
 

@@ -1,0 +1,45 @@
+seoTitle: "Dex checks for dbt and warehouse projects | DSUI"
+description: "Run Exmergo Dex checks from DSUI. See drift, test coverage, incidents and cost for each project, and give the AI chat the Dex skills. Open source."
+heading: "Run Dex checks from your workspace."
+intro: "Point DSUI at a Dex project. Run checks on a schedule, read what changed and open a table or metric from the last result."
+preview:
+  kind: rows
+  title: "Last check of Analytics"
+  rows:
+    - { label: "Schema drift", detail: "orders.created_at is missing", value: "1 problem", tone: bad }
+    - { label: "Test coverage", detail: "3 of 4 models have tests", value: "75%", tone: warn }
+    - { label: "Open incidents", detail: "Found in dbt results", value: "2", tone: bad }
+    - { label: "Warehouse cost", detail: "From the Dex spend ledger", value: "Free", tone: ok }
+  note: { tag: "Read only", title: "Dex reads the warehouse", text: "DSUI never applies a change for you." }
+flow:
+  inputs: ["A Dex project folder", "Your own Dex install", "Optional schedules for each project"]
+  action: "Runs Dex commands and keeps the JSON of every run"
+  outputs: ["Drift, coverage and incidents per project", "Pages for tables and metrics", "Signals when a check starts or stops failing"]
+capabilities:
+  - { icon: grid, title: "Project overview", text: "Connector, open incidents and drift since the last snapshot, with the latest findings." }
+  - { icon: shield, title: "Test coverage", text: "See which models and sources have tests, which columns are not asserted and which tests failed." }
+  - { icon: file, title: "Table and metric pages", text: "Open a table for its columns and grain, or a metric for what it is built from." }
+  - { icon: grid, title: "Dex skills for the AI chat", text: "Turn on one switch and the AI chat can read these results. It cannot apply plans." }
+notes:
+  - { icon: file, title: "Dex is not included", text: "Install Dex yourself. DSUI runs the executable you point it at." }
+  - { icon: file, title: "No changes", text: "DSUI does not apply plans or pass cost approvals. Those stay with Dex." }
+  - { icon: file, title: "Projects you add", text: "Adding a project from the workspace needs allowedRoots in the configuration." }
+setup:
+  intro: "Install Dex first, then add the plugin and one project."
+  config: |
+    plugins:
+      dex:
+        package: "@northgraindata/dsui-plugin-dex"
+        config:
+          executable: /absolute/path/to/dex
+          projects:
+            - id: analytics
+              name: Analytics
+              path: /absolute/path/to/your/project
+worksWith:
+  - { slug: ai-agent, text: "The AI chat can read Dex results once Dex skills are on." }
+  - { slug: incidents, text: "Dex announces when a check starts and stops failing, so Incidents can react." }
+faq:
+  - { question: "Do I need a Dex account?", answer: "No. DSUI runs the Dex executable on your machine or server." }
+  - { question: "Can DSUI change my dbt project?", answer: "No. It reads results and shows them. Applying a plan is done in Dex." }
+  - { question: "Where do the results come from?", answer: "From the JSON that Dex prints for each command. DSUI keeps it with the run." }

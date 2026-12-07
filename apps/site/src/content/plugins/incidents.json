@@ -1,0 +1,17 @@
+{
+  "name": "Incidents",
+  "group": "respond",
+  "plan": "cloud",
+  "order": 5,
+  "tagline": "Know what is broken and who is handling it.",
+  "features": [
+    "Open from signals or declare by hand",
+    "Severity, commander and timeline",
+    "Notices that follow on Status pages"
+  ],
+  "icon": "/assets/incidents-icon.webp",
+  "link": {
+    "kind": "pricing"
+  },
+  "featured": true
+}

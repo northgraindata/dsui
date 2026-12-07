@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import { z } from "@northgraindata/dsui-adapter-sdk";
+import { type Page, type PageQuery, z } from "@northgraindata/dsui-adapter-sdk";
 import type {
   AirflowClient,
   AirflowComponentHealth,
@@ -7,7 +7,6 @@ import type {
   AirflowEventLog,
   AirflowHttpConfig,
   AirflowPool,
-  AirflowUser,
   AirflowVariable,
   AirflowVersion,
   Asset,
@@ -51,13 +50,19 @@ const dagSchema = z.object({
   last_parsed_time: z.string().nullable().optional(),
   owners: z.array(z.string()).optional(),
   tags: z.array(tagSchema).optional(),
-  next_dagrun_create_after: nullableString,
+  next_dagrun_run_after: nullableString,
+});
+const dagTagCollectionSchema = z.object({
+  tags: z.array(z.string()).max(100),
+  total_entries: z.number().int().nonnegative(),
 });
 const dagCollectionSchema = z.object({
   dags: z.array(dagSchema).max(100),
   total_entries: z.number().int().nonnegative(),
 });
 const dagDetailsSchema = dagSchema.extend({
+  has_import_errors: z.boolean().optional().default(false),
+  relative_fileloc: z.string().nullable().optional(),
   fileloc: z.string().optional().default(""),
 });
 const airflow2DagSchema = z.object({
@@ -77,6 +82,7 @@ const airflow2DagCollectionSchema = z.object({
   total_entries: z.number().int().nonnegative(),
 });
 const airflow2DagDetailsSchema = airflow2DagSchema.extend({
+  has_import_errors: z.boolean().optional().default(false),
   fileloc: z.string().optional().default(""),
   file_token: z.string().min(1).optional(),
 });
@@ -207,6 +213,7 @@ const assetEventSchema = z.object({
   source_task_id: nullableString,
   source_run_id: nullableString,
   source_map_index: z.number().int().nullable().optional(),
+  created_dagruns: z.array(z.unknown()).optional(),
 });
 const assetEventCollectionSchema = z.object({
   asset_events: z.array(assetEventSchema).max(100),
@@ -237,6 +244,7 @@ const datasetEventSchema = z.object({
   source_task_id: nullableString,
   source_run_id: nullableString,
   source_map_index: z.number().int().nullable().optional(),
+  created_dagruns: z.array(z.unknown()).optional(),
 });
 const datasetEventCollectionSchema = z.object({
   dataset_events: z.array(datasetEventSchema).max(100),
@@ -260,6 +268,7 @@ const variableSchema = z.object({
   description: nullableString,
   is_encrypted: z.boolean().optional().default(false),
 });
+const variableValueSchema = z.object({ value: z.string().nullable() });
 const variableCollectionSchema = z.object({
   variables: z.array(variableSchema).max(100),
   total_entries: z.number().int().nonnegative(),
@@ -275,21 +284,6 @@ const poolSchema = z.object({
 });
 const poolCollectionSchema = z.object({
   pools: z.array(poolSchema).max(100),
-  total_entries: z.number().int().nonnegative(),
-});
-const userSchema = z.object({
-  username: z.string().min(1),
-  first_name: z.string().optional().default(""),
-  last_name: z.string().optional().default(""),
-  email: z.string().optional().default(""),
-  active: z.boolean().optional().default(true),
-  roles: z
-    .array(z.object({ name: z.string() }))
-    .optional()
-    .default([]),
-});
-const userCollectionSchema = z.object({
-  users: z.array(userSchema).max(100),
   total_entries: z.number().int().nonnegative(),
 });
 const eventLogSchema = z.object({
@@ -330,7 +324,9 @@ function mapDag(dag: DagPayload): DagSummary {
     lastParsedTime: dag.last_parsed_time ?? "",
     owners: (dag.owners ?? []).join(", "),
     tags: (dag.tags ?? []).map((tag) => tag.name).join(", "),
-    nextRun: dag.next_dagrun_create_after ?? "",
+    nextRun: dag.next_dagrun_run_after ?? "",
+    tagList: (dag.tags ?? []).map((tag) => tag.name),
+    ownerList: dag.owners ?? [],
   };
 }
 
@@ -346,6 +342,8 @@ function mapAirflow2Dag(dag: z.output<typeof airflow2DagSchema>): DagSummary {
     owners: (dag.owners ?? []).join(", "),
     tags: (dag.tags ?? []).map((tag) => tag.name).join(", "),
     nextRun: dag.next_dagrun_create_after ?? "",
+    tagList: (dag.tags ?? []).map((tag) => tag.name),
+    ownerList: dag.owners ?? [],
   };
 }
 
@@ -409,6 +407,10 @@ function mapAirflow2TaskInstance(
   };
 }
 
+/** Each DAG once, in name order. */
+const dagIdsOf = (references: readonly { dag_id: string | null }[]) =>
+  [...new Set(references.flatMap((item) => item.dag_id ?? []))].sort();
+
 function mapAsset(asset: z.output<typeof assetSchema>): Asset {
   return {
     assetId: asset.id,
@@ -417,6 +419,8 @@ function mapAsset(asset: z.output<typeof assetSchema>): Asset {
     group: asset.group,
     createdAt: asset.created_at,
     updatedAt: asset.updated_at,
+    consumerDags: dagIdsOf(asset.consuming_dags),
+    producerDags: dagIdsOf(asset.producing_tasks),
     consumingDags: asset.consuming_dags
       .map((reference) => reference.dag_id)
       .join(", "),
@@ -434,6 +438,8 @@ function mapDataset(dataset: z.output<typeof datasetSchema>): Asset {
     group: "",
     createdAt: dataset.created_at,
     updatedAt: dataset.updated_at,
+    consumerDags: dagIdsOf(dataset.consuming_dags),
+    producerDags: dagIdsOf(dataset.producing_tasks),
     consumingDags: dataset.consuming_dags
       .flatMap((reference) =>
         reference.dag_id === null ? [] : [reference.dag_id],
@@ -485,16 +491,6 @@ function mapPool(pool: z.output<typeof poolSchema>): AirflowPool {
   };
 }
 
-function mapUser(user: z.output<typeof userSchema>): AirflowUser {
-  return {
-    username: user.username,
-    name: `${user.first_name} ${user.last_name}`.trim(),
-    email: user.email,
-    active: user.active,
-    roles: user.roles.map((role) => role.name).join(", "),
-  };
-}
-
 function normalizeBaseUrl(value: string): URL {
   const url = new URL(value);
   if (
@@ -512,6 +508,33 @@ function normalizeBaseUrl(value: string): URL {
     .replace(/\/+$/, "")}/`;
   return url;
 }
+
+function mapAssetEvent(
+  event: {
+    timestamp: string;
+    source_dag_id?: string | null;
+    source_task_id?: string | null;
+    source_run_id?: string | null;
+    source_map_index?: number | null;
+    created_dagruns?: readonly unknown[];
+  },
+  eventId: number,
+  assetId: number,
+): AssetEvent {
+  return {
+    eventId,
+    assetId,
+    timestamp: event.timestamp,
+    sourceDagId: event.source_dag_id ?? "",
+    sourceTaskId: event.source_task_id ?? "",
+    sourceRunId: event.source_run_id ?? "",
+    sourceMapIndex: event.source_map_index ?? null,
+    triggeredRuns: event.created_dagruns?.length ?? 0,
+  };
+}
+
+/** Guards memory when a whole list is needed. */
+const MAX_RECORDS = 5000;
 
 export function createAirflowClient(
   config: AirflowHttpConfig,
@@ -679,6 +702,102 @@ export function createAirflowClient(
     return parsed.data.access_token;
   }
 
+  /** One page, with Airflow's own count of everything that matches. */
+  async function page<TSchema extends z.ZodTypeAny, TItem>(
+    path: string,
+    params: Record<string, string | number | boolean | undefined>,
+    schema: TSchema,
+    read: (result: z.output<TSchema>) => TItem[],
+    signal?: AbortSignal,
+  ): Promise<Page<TItem>> {
+    const search = new URLSearchParams();
+    for (const [name, value] of Object.entries(params))
+      if (value !== undefined && value !== "") search.set(name, String(value));
+    const result = await request(`${path}?${search}`, schema, signal);
+    return {
+      items: read(result),
+      total: (result as { total_entries: number }).total_entries,
+    };
+  }
+
+  async function clearOfRun(
+    dagId: string,
+    dagRunId: string,
+    onlyFailed: boolean,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await request(
+      `dags/${encodeURIComponent(dagId)}/clearTaskInstances`,
+      isAirflow2 ? clearedTaskCollectionSchema : taskInstanceCollectionSchema,
+      signal,
+      {
+        method: "POST",
+        // The API only previews unless `dry_run` is turned off.
+        body: JSON.stringify({
+          dry_run: false,
+          only_failed: onlyFailed,
+          reset_dag_runs: true,
+          dag_run_id: dagRunId,
+        }),
+      },
+    );
+  }
+
+  function assetPage(
+    query: PageQuery,
+    signal?: AbortSignal,
+  ): Promise<Page<Asset>> {
+    const params = { limit: query.limit, offset: query.offset, order_by: "id" };
+    return isAirflow2
+      ? page(
+          "datasets",
+          { ...params, uri_pattern: query.search },
+          datasetCollectionSchema,
+          (result) => result.datasets.map(mapDataset),
+          signal,
+        )
+      : page(
+          "assets",
+          { ...params, name_pattern: query.search },
+          assetCollectionSchema,
+          (result) => result.assets.map(mapAsset),
+          signal,
+        );
+  }
+
+  /** Every record, for what must be complete, such as a task graph. */
+  async function every<TItem>(
+    fetchPage: (limit: number, offset: number) => Promise<Page<TItem>>,
+  ): Promise<TItem[]> {
+    const items: TItem[] = [];
+    while (true) {
+      const next = await fetchPage(100, items.length);
+      items.push(...next.items);
+      if (!next.items.length || items.length >= next.total) return items;
+      if (items.length >= MAX_RECORDS)
+        throw new Error(`Airflow listing exceeded ${MAX_RECORDS} entries`);
+    }
+  }
+
+  /**
+   * Airflow 2 cannot search some lists. A search there reads the whole list
+   * and returns the requested page of the matches.
+   */
+  async function searchLocally<TItem>(
+    query: PageQuery,
+    fetchPage: (limit: number, offset: number) => Promise<Page<TItem>>,
+    text: (item: TItem) => string,
+  ): Promise<Page<TItem>> {
+    const needle = query.search.toLowerCase();
+    const matches = (await every(fetchPage)).filter((item) =>
+      text(item).toLowerCase().includes(needle),
+    );
+    return {
+      items: matches.slice(query.offset, query.offset + query.limit),
+      total: matches.length,
+    };
+  }
+
   return {
     authenticate: async (signal) => {
       if (!basicAuthorization) await getAccessToken(signal);
@@ -733,6 +852,67 @@ export function createAirflowClient(
       }
       return dags;
     },
+    dagFilters: isAirflow2
+      ? ["status", "tag"]
+      : ["status", "latest", "tag", "owner", "sort"],
+    listDagPage: (
+      { limit, offset, search, paused, latest, tag, owner, order },
+      signal,
+    ) => {
+      const params = {
+        limit,
+        offset,
+        order_by: (!isAirflow2 && order) || "dag_id",
+        dag_id_pattern: search,
+        paused,
+        tags: tag,
+        last_dag_run_state: isAirflow2 ? undefined : latest,
+        owners: isAirflow2 ? undefined : owner,
+      };
+      return isAirflow2
+        ? page(
+            "dags",
+            params,
+            airflow2DagCollectionSchema,
+            (result) => result.dags.map(mapAirflow2Dag),
+            signal,
+          )
+        : page(
+            "dags",
+            params,
+            dagCollectionSchema,
+            (result) => result.dags.map(mapDag),
+            signal,
+          );
+    },
+    listDagTags: async (signal) =>
+      every((limit, offset) =>
+        page(
+          "dagTags",
+          { limit, offset, order_by: "name" },
+          dagTagCollectionSchema,
+          (result) => result.tags,
+          signal,
+        ),
+      ),
+    listDagAssets: async (dagId, signal) =>
+      every<Asset>((limit, offset) =>
+        isAirflow2
+          ? page(
+              "datasets",
+              { limit, offset, dag_ids: dagId, order_by: "id" },
+              datasetCollectionSchema,
+              (result) => result.datasets.map(mapDataset),
+              signal,
+            )
+          : page(
+              "assets",
+              { limit, offset, dag_ids: dagId, order_by: "id" },
+              assetCollectionSchema,
+              (result) => result.assets.map(mapAsset),
+              signal,
+            ),
+      ),
     getDag: async (dagId, signal): Promise<DagDetails> => {
       if (isAirflow2) {
         const result = await request(
@@ -740,14 +920,24 @@ export function createAirflowClient(
           airflow2DagDetailsSchema,
           signal,
         );
-        return { ...mapAirflow2Dag(result), fileLocation: result.fileloc };
+        return {
+          ...mapAirflow2Dag(result),
+          fileLocation: result.fileloc,
+          relativeFile: "",
+          hasImportErrors: result.has_import_errors,
+        };
       }
       const result = await request(
         `dags/${encodeURIComponent(dagId)}/details`,
         dagDetailsSchema,
         signal,
       );
-      return { ...mapDag(result), fileLocation: result.fileloc };
+      return {
+        ...mapDag(result),
+        fileLocation: result.fileloc,
+        relativeFile: result.relative_fileloc ?? "",
+        hasImportErrors: result.has_import_errors,
+      };
     },
     getDagSource: async (dagId, signal): Promise<string> => {
       let sourceId = dagId;
@@ -817,6 +1007,102 @@ export function createAirflowClient(
       );
       return result.dag_runs.map(mapDagRun);
     },
+    listDagRunPage: (dagId, { limit, offset, state }, signal) =>
+      page(
+        `dags/${encodeURIComponent(dagId)}/dagRuns`,
+        {
+          limit,
+          offset,
+          state,
+          order_by: isAirflow2 ? "-execution_date" : "-run_after",
+        },
+        dagRunCollectionSchema,
+        (result) => result.dag_runs.map(mapDagRun),
+        signal,
+      ),
+    runFilters: isAirflow2 ? ["state", "range"] : ["state", "type", "range"],
+    // `~` stands for every DAG.
+    listRunPage: ({ limit, offset, state, runType, since }, signal) =>
+      page(
+        "dags/~/dagRuns",
+        {
+          limit,
+          offset,
+          state,
+          ...(isAirflow2
+            ? { execution_date_gte: since, order_by: "-execution_date" }
+            : {
+                run_type: runType,
+                run_after_gte: since,
+                order_by: "-run_after",
+              }),
+        },
+        dagRunCollectionSchema,
+        (result) => result.dag_runs.map(mapDagRun),
+        signal,
+      ),
+    listRunsOfDags: async (dagIds, { limit, offset, state, since }, signal) => {
+      const result = await request(
+        "dags/~/dagRuns/list",
+        dagRunCollectionSchema,
+        signal,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            dag_ids: dagIds,
+            states: state ? [state] : undefined,
+            page_limit: limit,
+            page_offset: offset,
+            ...(isAirflow2
+              ? { execution_date_gte: since, order_by: "-execution_date" }
+              : { run_after_gte: since, order_by: "-run_after" }),
+          }),
+        },
+      );
+      return {
+        items: result.dag_runs.map(mapDagRun),
+        total: (result as { total_entries: number }).total_entries,
+      };
+    },
+    listGridInstances: async (dagId, { ids, since }, signal) => {
+      const wanted = new Set(ids);
+      const found = await every<TaskInstance>(async (limit, offset) => {
+        if (isAirflow2) {
+          // Airflow 2 lists instances of several runs only through this one.
+          const result = await request(
+            "dags/~/dagRuns/~/taskInstances/list",
+            airflow2TaskInstanceCollectionSchema,
+            signal,
+            {
+              method: "POST",
+              body: JSON.stringify({
+                dag_ids: [dagId],
+                dag_run_ids: ids,
+                page_limit: limit,
+                page_offset: offset,
+              }),
+            },
+          );
+          return {
+            items: result.task_instances.map(mapAirflow2TaskInstance),
+            total: result.total_entries,
+          };
+        }
+        return page(
+          `dags/${encodeURIComponent(dagId)}/dagRuns/~/taskInstances`,
+          { limit, offset, run_after_gte: since },
+          taskInstanceCollectionSchema,
+          (result) => result.task_instances.map(mapTaskInstance),
+          signal,
+        );
+      });
+      // A run due since then may be newer than the grid's list of runs.
+      return found.filter((item) => wanted.has(item.dagRunId));
+    },
+    clearRun: (dagId, dagRunId, signal) =>
+      clearOfRun(dagId, dagRunId, false, signal),
+    clearFailedTasks: (dagId, dagRunId, signal) =>
+      clearOfRun(dagId, dagRunId, true, signal),
     getDagRun: async (dagId, dagRunId, signal): Promise<DagRun> =>
       mapDagRun(
         await request(
@@ -942,74 +1228,68 @@ export function createAirflowClient(
         },
       );
     },
-    listAssets: async (signal): Promise<Asset[]> => {
-      if (isAirflow2) {
-        const result = await request(
-          "datasets?limit=100&offset=0&order_by=id",
-          datasetCollectionSchema,
-          signal,
-        );
-        return result.datasets.map(mapDataset);
-      }
-      const result = await request(
-        "assets?limit=100&offset=0&order_by=id",
-        assetCollectionSchema,
-        signal,
-      );
-      return result.assets.map(mapAsset);
-    },
+    listAssetPage: (query, signal) => assetPage(query, signal),
     getAsset: async (assetId, signal): Promise<Asset> => {
       if (isAirflow2) {
-        const result = await request(
-          "datasets?limit=100&offset=0&order_by=id",
-          datasetCollectionSchema,
-          signal,
+        // Airflow 2 reads a dataset by URI only, so find it by ID.
+        const all = await every((limit, offset) =>
+          assetPage({ limit, offset, search: "" }, signal),
         );
-        const dataset = result.datasets.find((item) => item.id === assetId);
-        if (!dataset) throw new Error(`Airflow dataset ${assetId} not found`);
-        return mapDataset(dataset);
+        const found = all.find((item) => item.assetId === assetId);
+        if (!found) throw new Error(`Airflow dataset ${assetId} not found`);
+        return found;
       }
       return mapAsset(await request(`assets/${assetId}`, assetSchema, signal));
     },
-    listAssetEvents: async (assetId, signal): Promise<AssetEvent[]> => {
-      if (isAirflow2) {
-        const result = await request(
-          `datasets/events?limit=100&offset=0&order_by=-timestamp&dataset_id=${assetId}`,
-          datasetEventCollectionSchema,
+    listAssetEventPage: (assetId, { limit, offset }, signal) => {
+      const params = { limit, offset, order_by: "-timestamp" };
+      return isAirflow2
+        ? page(
+            "datasets/events",
+            { ...params, dataset_id: assetId },
+            datasetEventCollectionSchema,
+            (result) =>
+              result.dataset_events.map((event) =>
+                mapAssetEvent(
+                  event,
+                  event.id ?? event.dataset_id,
+                  event.dataset_id,
+                ),
+              ),
+            signal,
+          )
+        : page(
+            "assets/events",
+            { ...params, asset_id: assetId },
+            assetEventCollectionSchema,
+            (result) =>
+              result.asset_events.map((event) =>
+                mapAssetEvent(event, event.id, event.asset_id),
+              ),
+            signal,
+          );
+    },
+    listConnectionPage: (query, signal) => {
+      const fetchPage = (limit: number, offset: number, search = "") =>
+        page(
+          "connections",
+          {
+            limit,
+            offset,
+            order_by: "connection_id",
+            connection_id_pattern: search,
+          },
+          connectionCollectionSchema,
+          (result) => result.connections.map(mapConnection),
           signal,
         );
-        return result.dataset_events.map((event) => ({
-          eventId: event.id ?? event.dataset_id,
-          assetId: event.dataset_id,
-          timestamp: event.timestamp,
-          sourceDagId: event.source_dag_id ?? "",
-          sourceTaskId: event.source_task_id ?? "",
-          sourceRunId: event.source_run_id ?? "",
-          sourceMapIndex: event.source_map_index ?? null,
-        }));
-      }
-      const result = await request(
-        `assets/events?limit=100&offset=0&order_by=-timestamp&asset_id=${assetId}`,
-        assetEventCollectionSchema,
-        signal,
+      if (isAirflow2 && query.search)
+        return searchLocally(query, fetchPage, (item) => item.connectionId);
+      return fetchPage(
+        query.limit,
+        query.offset,
+        isAirflow2 ? "" : query.search,
       );
-      return result.asset_events.map((event) => ({
-        eventId: event.id,
-        assetId: event.asset_id,
-        timestamp: event.timestamp,
-        sourceDagId: event.source_dag_id ?? "",
-        sourceTaskId: event.source_task_id ?? "",
-        sourceRunId: event.source_run_id ?? "",
-        sourceMapIndex: event.source_map_index ?? null,
-      }));
-    },
-    listConnections: async (signal): Promise<AirflowConnection[]> => {
-      const result = await request(
-        "connections?limit=100&offset=0&order_by=connection_id",
-        connectionCollectionSchema,
-        signal,
-      );
-      return result.connections.map(mapConnection);
     },
     createConnection: async (input, signal): Promise<AirflowConnection> =>
       mapConnection(
@@ -1057,13 +1337,22 @@ export function createAirflowClient(
         { method: "DELETE" },
       );
     },
-    listVariables: async (signal): Promise<AirflowVariable[]> => {
-      const result = await request(
-        "variables?limit=100&offset=0&order_by=key",
-        variableCollectionSchema,
-        signal,
+    listVariablePage: (query, signal) => {
+      const fetchPage = (limit: number, offset: number, search = "") =>
+        page(
+          "variables",
+          { limit, offset, order_by: "key", variable_key_pattern: search },
+          variableCollectionSchema,
+          (result) => result.variables.map(mapVariable),
+          signal,
+        );
+      if (isAirflow2 && query.search)
+        return searchLocally(query, fetchPage, (item) => item.key);
+      return fetchPage(
+        query.limit,
+        query.offset,
+        isAirflow2 ? "" : query.search,
       );
-      return result.variables.map(mapVariable);
     },
     createVariable: async (input, signal): Promise<AirflowVariable> =>
       mapVariable(
@@ -1091,6 +1380,14 @@ export function createAirflowClient(
           },
         ),
       ),
+    getVariable: async (key, signal) =>
+      (
+        await request(
+          `variables/${encodeURIComponent(key)}`,
+          variableValueSchema,
+          signal,
+        )
+      ).value ?? "",
     deleteVariable: async (key, signal): Promise<void> => {
       await request(
         `variables/${encodeURIComponent(key)}`,
@@ -1099,13 +1396,22 @@ export function createAirflowClient(
         { method: "DELETE" },
       );
     },
-    listPools: async (signal): Promise<AirflowPool[]> => {
-      const result = await request(
-        "pools?limit=100&offset=0&order_by=name",
-        poolCollectionSchema,
-        signal,
+    listPoolPage: (query, signal) => {
+      const fetchPage = (limit: number, offset: number, search = "") =>
+        page(
+          "pools",
+          { limit, offset, order_by: "name", pool_name_pattern: search },
+          poolCollectionSchema,
+          (result) => result.pools.map(mapPool),
+          signal,
+        );
+      if (isAirflow2 && query.search)
+        return searchLocally(query, fetchPage, (item) => item.name);
+      return fetchPage(
+        query.limit,
+        query.offset,
+        isAirflow2 ? "" : query.search,
       );
-      return result.pools.map(mapPool);
     },
     createPool: async (input, signal): Promise<AirflowPool> =>
       mapPool(
@@ -1140,34 +1446,30 @@ export function createAirflowClient(
         method: "DELETE",
       });
     },
-    listEventLogs: async (signal): Promise<AirflowEventLog[]> => {
-      const result = await request(
-        "eventLogs?limit=100&offset=0",
+    listEventLogPage: ({ limit, offset, event, dagId, owner, after }, signal) =>
+      page(
+        "eventLogs",
+        {
+          limit,
+          offset,
+          // Airflow's default order is oldest first.
+          order_by: "-when",
+          event,
+          ...(dagId ? { dag_id: dagId } : {}),
+          owner,
+          after,
+        },
         eventLogCollectionSchema,
+        (result) =>
+          result.event_logs.map((entry) => ({
+            eventLogId: String(entry.event_log_id ?? entry.id ?? ""),
+            timestamp: entry.timestamp ?? entry.when ?? "",
+            event: entry.event ?? "",
+            dagId: entry.dag_id ?? "",
+            taskId: entry.task_id ?? "",
+            owner: entry.owner ?? "",
+          })),
         signal,
-      );
-      return result.event_logs
-        .map((entry) => ({
-          eventLogId: String(entry.event_log_id ?? entry.id ?? ""),
-          timestamp: entry.timestamp ?? entry.when ?? "",
-          event: entry.event ?? "",
-          dagId: entry.dag_id ?? "",
-          taskId: entry.task_id ?? "",
-          owner: entry.owner ?? "",
-        }))
-        .sort((left, right) => right.timestamp.localeCompare(left.timestamp));
-    },
-    listUsers: async (signal): Promise<AirflowUser[]> => {
-      if (!isAirflow2) return [];
-      const result = await request(
-        "users?limit=100&offset=0",
-        userCollectionSchema,
-        signal,
-      );
-      return result.users
-        .map(mapUser)
-        .sort((left, right) => left.username.localeCompare(right.username));
-    },
-    supportsUserAdministration: () => isAirflow2,
+      ),
   };
 }

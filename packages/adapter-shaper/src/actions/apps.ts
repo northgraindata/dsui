@@ -68,7 +68,7 @@ const appNavigation = (type: "dashboard" | "task", id: string) => [
 
 export const createApp = defineAction({
   id: "create-app",
-  description: `Create a Shaper dashboard or task from SQL. ${SQL_GUIDE} New dashboards are private; use share-dashboard to share one.`,
+  description: `Create a Shaper dashboard or task from SQL. ${SQL_GUIDE} New dashboards are private; sharing is changed in Shaper itself.`,
   input: createAppInput,
   run: async (input, ctx: Ctx) => {
     const [result] = await ctx.client.deploy(
@@ -143,6 +143,26 @@ export const deleteApp = defineAction({
     );
     ctx.invalidate();
     return { id, type };
+  },
+});
+
+export const moveDashboardInput = z.object({
+  id: z.string().min(1),
+  path: folderPath,
+});
+
+export const moveDashboard = defineAction({
+  id: "move-dashboard",
+  description:
+    "Move a Shaper dashboard to a folder such as /sales/. A folder that does not exist yet is created. The folder it leaves stays, even when empty.",
+  input: moveDashboardInput,
+  run: async ({ id, path }, ctx: Ctx) => {
+    await ctx.client.deploy(
+      [{ operation: "update", type: "dashboard", data: { id, path } }],
+      ctx.signal,
+    );
+    ctx.invalidate();
+    return { id, path, navigation: appNavigation("dashboard", id) };
   },
 });
 

@@ -19,6 +19,18 @@ describe("assertReadOnlySql", () => {
     ).not.toThrow();
   });
 
+  test("refuses strings the tokenizer would lex differently from DuckDB", () => {
+    for (const sql of [
+      "select $$'$$ as a, content from read_text($$/tmp/x.txt$$) --'",
+      "select $tag$'$tag$ as a",
+      "select E'\\'' as a, 1 from t",
+    ])
+      expect(() => assertReadOnlySql(sql)).toThrow();
+    expect(() =>
+      assertReadOnlySql("select name from tree_e where a = 'e'"),
+    ).not.toThrow();
+  });
+
   test("refuses writes, side effects and multiple statements", () => {
     for (const sql of [
       "INSERT INTO t VALUES (1)",

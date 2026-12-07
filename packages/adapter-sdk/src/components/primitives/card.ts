@@ -21,6 +21,8 @@ export interface CardProps {
   badgeTone?: CardBadgeTone | FieldReference;
   link?: TableRowLink;
   variant?: CardVariant;
+  /** A context field containing a fraction from zero to one. */
+  share?: FieldReference;
 }
 
 export interface CardNode {

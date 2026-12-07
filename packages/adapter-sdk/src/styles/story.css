@@ -1,0 +1,131 @@
+/* What happened, in order: one line through every event, tinted by its kind. */
+.dsui-story {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dsui-story li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px 30px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 12px;
+}
+.dsui-story li:last-child {
+  padding-bottom: 0;
+}
+.dsui-story li::after {
+  position: absolute;
+  top: 32px;
+  bottom: 2px;
+  left: 89px;
+  width: 1px;
+  background: var(--color-border);
+  content: "";
+}
+.dsui-story li:last-child::after {
+  display: none;
+}
+.dsui-story li[data-nested] {
+  opacity: 0.75;
+}
+.dsui-story-when {
+  display: grid;
+  align-content: start;
+  padding-top: 5px;
+  text-align: right;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.dsui-story-when time {
+  color: var(--color-muted);
+}
+.dsui-story [data-tone="error"],
+.dsui-story-node[data-tone="error"] {
+  --story-tone: var(--color-unavailable);
+}
+.dsui-story [data-tone="warning"],
+.dsui-story-node[data-tone="warning"] {
+  --story-tone: var(--color-warning);
+}
+.dsui-story [data-tone="good"],
+.dsui-story-node[data-tone="good"] {
+  --story-tone: var(--color-healthy);
+}
+.dsui-story [data-tone="ai"],
+.dsui-story-node[data-tone="ai"] {
+  --story-tone: var(--color-accent);
+}
+.dsui-story [data-tone="code"],
+.dsui-story-node[data-tone="code"] {
+  --story-tone: var(--color-code);
+}
+.dsui-story-node {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid
+    color-mix(in srgb, var(--story-tone, var(--color-muted)) 45%, transparent);
+  border-radius: 9px;
+  background: color-mix(
+    in srgb,
+    var(--story-tone, var(--color-muted)) 14%,
+    var(--color-surface)
+  );
+  color: var(--story-tone, var(--color-muted));
+  box-shadow: 0 0 14px
+    color-mix(in srgb, var(--story-tone, var(--color-muted)) 22%, transparent);
+}
+.dsui-story-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: start;
+  justify-content: space-between;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 8px 3px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.dsui-story-row {
+  cursor: pointer;
+}
+button.dsui-story-row:hover {
+  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
+}
+button.dsui-story-row[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+.dsui-story-what {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 3px;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dsui-story-what > span {
+  color: var(--color-secondary);
+}
+.dsui-story-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.dsui-story-what strong {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.dsui-story-what > span {
+  white-space: pre-wrap;
+}

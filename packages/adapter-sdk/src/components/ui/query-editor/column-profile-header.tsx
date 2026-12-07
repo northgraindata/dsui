@@ -24,18 +24,32 @@ export function ColumnProfileHeader({
   profile,
   sortDirection,
   onSort,
+  summary = true,
 }: {
   profile: ColumnProfile;
   sortDirection?: QuerySortDirection;
   onSort(): void;
+  /** Whether to draw how the column's values are spread. */
+  summary?: boolean;
 }) {
-  const distribution = profile.distribution;
+  const distribution = summary ? profile.distribution : undefined;
+  // Shares of values that never repeat say nothing.
+  const unique =
+    distribution?.kind === "values" &&
+    profile.sampleSize > 3 &&
+    distribution.distinct === profile.sampleSize;
   const sampleLabel = `Based on ${profile.sampleSize} result rows`;
   const sort = sortControl(sortDirection);
   return (
     <div
       className="query-column-header"
-      title={`${profile.name} · ${profile.type ?? "Type inferred"} · ${sampleLabel}`}
+      title={[
+        profile.name,
+        profile.type ?? "Type inferred",
+        summary ? sampleLabel : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")}
     >
       <div className="query-column-heading">
         <span className={`query-column-type query-column-type-${profile.kind}`}>
@@ -53,7 +67,7 @@ export function ColumnProfileHeader({
           <WorkbenchIcon name={sort.icon} size={14} />
         </button>
       </div>
-      {distribution.kind === "histogram" && (
+      {distribution?.kind === "histogram" && (
         <div className="query-column-profile">
           <div
             className="query-column-histogram"
@@ -75,7 +89,8 @@ export function ColumnProfileHeader({
           </div>
         </div>
       )}
-      {distribution.kind === "values" && (
+      {unique && <div className="query-column-no-data">All values differ</div>}
+      {distribution?.kind === "values" && !unique && (
         <div
           className="query-column-values"
           title={`${distribution.distinct} distinct values · ${profile.nullCount} null · ${sampleLabel}`}
@@ -94,7 +109,7 @@ export function ColumnProfileHeader({
           )}
         </div>
       )}
-      {distribution.kind === "empty" && (
+      {distribution?.kind === "empty" && (
         <div className="query-column-no-data">No rows to profile</div>
       )}
     </div>

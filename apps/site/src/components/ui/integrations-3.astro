@@ -1,58 +1,49 @@
 ---
-const integrations = [
-  {
-    name: "Apache Airflow",
-    src: "/assets/logos/airflow.svg",
+import { getCollection } from "astro:content";
+import Marquee from "@/components/marquee.astro";
+import { docsBaseUrl } from "@/lib/docs-url";
+import { integrationRequestUrl } from "@/lib/integration-request";
+import type { Category } from "@/lib/integration-schema";
+
+const categoryStyles: Record<Category, { gradient: string; glow: string }> = {
+  orchestration: {
     gradient: "from-adapter-airflow/75 via-brand/25 to-transparent",
     glow: "bg-adapter-airflow/20",
   },
-  {
-    name: "dbt",
-    src: "/assets/logos/dbt.png",
+  transformation: {
     gradient: "from-brand/70 via-adapter-postgres/25 to-transparent",
     glow: "bg-brand/18",
   },
-  {
-    name: "PostgreSQL",
-    src: "/assets/logos/postgresql.svg",
+  databases: {
     gradient: "from-adapter-postgres/70 via-brand/25 to-transparent",
     glow: "bg-adapter-postgres-glow/18",
   },
-  {
-    name: "S3",
-    src: "/assets/logos/s3.svg",
+  storage: {
     gradient: "from-adapter-airflow/70 via-brand/25 to-transparent",
     glow: "bg-adapter-airflow/18",
   },
-  {
-    name: "MinIO",
-    src: "/assets/logos/minio.svg",
-    gradient: "from-adapter-airflow/70 via-adapter-postgres/25 to-transparent",
-    glow: "bg-adapter-airflow/18",
-  },
-  {
-    name: "DuckDB",
-    src: "/assets/logos/duckdb.svg",
-    gradient: "from-adapter-postgres/70 via-brand/25 to-transparent",
-    glow: "bg-adapter-postgres-glow/18",
-  },
-  {
-    name: "ClickHouse",
-    src: "/assets/logos/clickhouse.png",
+  analytics: {
     gradient: "from-brand/70 via-adapter-postgres/25 to-transparent",
     glow: "bg-brand/18",
   },
-] as const;
+};
 
-const rows = [
-  integrations.slice(0, 2),
-  integrations.slice(2, 5),
-  integrations.slice(5, 7),
-];
+const integrations = (await getCollection("integrations")).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const paged = new Set(
+  (await getCollection("integrationPages")).map(({ id }) => id),
+);
 
-const docsBaseUrl = import.meta.env.DEV
-  ? "http://localhost:4322/docs"
-  : "/docs";
+const tiles = integrations.map(({ id, data }) => ({
+  name: data.name,
+  src: data.logo,
+  href: paged.has(id) ? `/integrations/${id}/` : `${docsBaseUrl}${data.docs}`,
+  ...categoryStyles[data.category],
+}));
+
+const featured = tiles.slice(0, 7);
+const rows = [featured.slice(0, 2), featured.slice(2, 5), featured.slice(5, 7)];
 ---
 
 <section id="adapters" class="overflow-x-clip bg-canvas py-24 text-foreground sm:py-32">
@@ -66,54 +57,63 @@ const docsBaseUrl = import.meta.env.DEV
         {rows.map((row, rowIndex) => (
           <div class:list={["mx-auto flex w-fit justify-center gap-3", rowIndex < 2 && "mb-3"]}>
             {row.map((integration) => (
-              <div
+              <a
+                href={integration.href}
+                aria-label={`${integration.name} integration`}
+                title={integration.name}
                 class:list={[
-                  "relative flex size-20 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br p-px shadow-integration sm:size-24",
+                  "group relative flex size-20 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br p-px shadow-integration transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-muted focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:size-24",
                   integration.gradient,
-                  "featured" in integration && integration.featured && "shadow-integration-featured",
                 ]}
               >
-                <div class="absolute inset-px rounded-[15px] bg-canvas/95"></div>
+                <div class="absolute inset-px rounded-[15px] bg-canvas/95 transition-colors group-hover:bg-canvas/85"></div>
                 <div aria-hidden="true" class:list={["absolute -inset-8 rounded-full blur-2xl", integration.glow]}></div>
                 <img
                   src={integration.src}
                   alt={integration.name}
                   class="relative size-9 object-contain drop-shadow-integration sm:size-10"
                 />
-              </div>
+              </a>
             ))}
           </div>
         ))}
       </div>
     </div>
 
-    <div class="order-1 max-w-lg text-center sm:order-2 sm:text-left">
-      <p class="font-mono text-[11px] tracking-[0.16em] text-brand-muted">ADAPTERS</p>
+    <div class="order-1 max-w-lg min-w-0 text-center sm:order-2 sm:text-left">
+      <p class="font-mono text-[11px] tracking-[0.16em] text-brand-muted">INTEGRATIONS</p>
       <h2 class="mt-5 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">Your stack, one consistent interface.</h2>
       <p class="mt-5 text-pretty text-base leading-7 text-copy sm:text-lg">
-        Work with the data services you already run. Each adapter brings service-specific workflows into the same focused DSUI workspace.
+        Work with the data services you already run. Each integration brings service-specific workflows into the same focused DSUI workspace.
       </p>
-      <div class="mt-8 flex items-baseline justify-center gap-3 sm:justify-start" aria-label="9+ adapters">
+      <div class="mt-8 flex items-baseline justify-center gap-3 sm:justify-start" aria-label={`${tiles.length}+ integrations`}>
         <span class="adapter-count font-semibold tracking-tight text-foreground" aria-hidden="true">
           <span class="adapter-count-window"><span class="adapter-count-reel" data-adapter-count>{Array.from({ length: 10 }, (_, digit) => <span>{digit}</span>)}</span></span><span>+</span>
         </span>
-        <span class="text-sm text-copy" aria-hidden="true">adapters for your stack</span>
+        <span class="text-sm text-copy" aria-hidden="true">integrations for your stack</span>
       </div>
-      <a
-        class="hero-action mt-8 inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl border border-brand-muted/15 bg-action-secondary px-6 text-sm font-semibold text-copy shadow-action-secondary hover:border-brand-muted/35 hover:shadow-action-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-muted focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-        href={`${docsBaseUrl}/adapters`}
-      >
-        Explore adapters <span class="hero-action-icon ml-2 text-brand-muted" aria-hidden="true">→</span>
-      </a>
-      <p class="mt-5 text-sm text-copy">
-        Don't see your adapter?
-        <button
-          type="button"
-          class="font-semibold text-brand-muted underline decoration-brand-muted/40 underline-offset-4 hover:text-foreground hover:decoration-foreground focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-muted focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-          data-open-adapter-request
+
+      <Marquee class="mt-5" items={tiles} />
+
+      <p class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm sm:justify-start">
+        <a
+          class="inline-flex items-center gap-1.5 font-medium text-brand-muted transition-colors hover:text-foreground focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-muted focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+          href="/integrations/"
         >
-          Let's talk
-        </button>
+          See all <span aria-hidden="true">→</span>
+        </a>
+        <span class="text-copy-faint" aria-hidden="true">·</span>
+        <span class="inline-flex items-center gap-2 text-copy">
+          <span>Don't see yours?</span>
+          <a
+            href={integrationRequestUrl}
+            target="_blank"
+            rel="noreferrer"
+            class="inline-flex items-center gap-1 font-semibold text-brand-muted underline decoration-brand-muted/40 underline-offset-4 hover:text-foreground hover:decoration-foreground focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-muted focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+          >
+            Let's talk <span aria-hidden="true">↗</span>
+          </a>
+        </span>
       </p>
     </div>
   </div>

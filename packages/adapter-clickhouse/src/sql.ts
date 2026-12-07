@@ -75,6 +75,11 @@ export function validateSql(sql: string): string {
     throw new Error("Use result export instead of INTO OUTFILE.");
   return tokens[0];
 }
+/** A single-quoted ClickHouse string literal. ClickHouse treats backslash as an escape, so it is escaped first. */
+export function quoteString(value: string) {
+  if (value.includes("\0")) throw new Error("Invalid string value.");
+  return `'${value.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'`;
+}
 export function quoteIdentifier(value: string) {
   if (!value || value.includes("\0"))
     throw new Error("Invalid database object name.");

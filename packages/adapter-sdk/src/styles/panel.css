@@ -1,0 +1,29 @@
+.dsui-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent);
+}
+.dsui-panel > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-inline);
+  justify-content: space-between;
+  align-items: center;
+  min-height: 46px;
+  padding: var(--spacing-inline) var(--spacing-card);
+  border-bottom: 1px solid var(--color-border);
+}
+.dsui-panel h2 {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dsui-panel-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-compact);
+  padding: var(--spacing-compact) var(--spacing-card);
+}

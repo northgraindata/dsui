@@ -5,14 +5,16 @@
  * component ids to implementations. The keys must match the `id` of each
  * `defineComponent` that declares a `path`.
  */
-import AppEditor from "./components/app-editor";
+import DashboardEditor from "./components/dashboard-editor";
 import DashboardView from "./components/dashboard-view";
+import TaskView from "./components/task-view";
 
 export function createComponents(React: typeof import("react")) {
+  const component = (view: unknown) => (props: Record<string, unknown>) =>
+    React.createElement(view as never, props as never);
   return {
-    "shaper/dashboard": (props: Record<string, unknown>) =>
-      React.createElement(DashboardView as never, props as never),
-    "shaper/app-editor": (props: Record<string, unknown>) =>
-      React.createElement(AppEditor as never, props as never),
+    "shaper/dashboard": component(DashboardView),
+    "shaper/dashboard-editor": component(DashboardEditor),
+    "shaper/task": component(TaskView),
   };
 }

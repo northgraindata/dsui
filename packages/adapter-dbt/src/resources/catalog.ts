@@ -2,7 +2,7 @@ import {
   defineResource,
   type ResourceRuntimeContext,
 } from "@northgraindata/dsui-adapter-sdk";
-import { artifactSource, readArtifact } from "../artifacts.js";
+import { artifactSource, readArtifact, readRunResults } from "../artifacts.js";
 import type { DbtContext } from "../context.js";
 
 function records(value: unknown): Record<string, unknown>[] {
@@ -62,7 +62,7 @@ export const tests = defineResource({
     const config = artifactSource(ctx);
     const [manifest, results] = await Promise.all([
       readArtifact(config, "manifest.json"),
-      readArtifact(config, "run_results.json"),
+      readRunResults(config),
     ]);
     const resultById = new Map(
       records(results.data?.results).map((item) => [item.unique_id, item]),

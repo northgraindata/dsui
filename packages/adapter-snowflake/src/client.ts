@@ -1,6 +1,14 @@
 import snowflake from "snowflake-sdk";
+import {
+  type AccountQueries,
+  createAccountQueries,
+} from "./account-queries.js";
 import type { SnowflakeConfig } from "./context.js";
 import { explainSnowflakeError } from "./errors.js";
+import {
+  createPipelineQueries,
+  type PipelineQueries,
+} from "./pipeline-queries.js";
 import { createUsageQueries, type UsageQueries } from "./usage.js";
 
 // The adapter host reserves stdout for JSON-RPC; the driver logs there by default.
@@ -113,7 +121,10 @@ export interface RelationDetails {
   comment: string | null;
 }
 
-export interface SnowflakeClient extends UsageQueries {
+export interface SnowflakeClient
+  extends UsageQueries,
+    PipelineQueries,
+    AccountQueries {
   serverInfo(): Promise<Record<string, unknown>>;
   relationDetails(
     database: string,
@@ -271,6 +282,8 @@ export function snowflakeConnectionOptions(config: SnowflakeConfig) {
     application: config.application,
     sessionParameters: {
       STATEMENT_TIMEOUT_IN_SECONDS: config.statementTimeoutSeconds,
+      // One statement per call, so the read-only check sees all of it.
+      MULTI_STATEMENT_COUNT: 1,
     },
     ...("username" in config ? { username: config.username } : {}),
     ...(config.method === "jwt"
@@ -539,6 +552,8 @@ export async function createSnowflakeClient(
       return String(row?.ddl ?? "");
     },
     ...createUsageQueries(rows),
+    ...createPipelineQueries(rows, execute),
+    ...createAccountQueries(rows, execute),
     async preview(database, schema, relation, maxRows) {
       const name = [database, schema, relation].map(quoteIdentifier).join(".");
       return (await execute(`SELECT * FROM ${name} LIMIT ${maxRows}`, maxRows))

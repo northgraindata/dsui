@@ -6,37 +6,22 @@ import {
   Collection,
   Columns,
   definePage,
+  ExpandableList,
   Flex,
   Grid,
   Icon,
   Link,
   PageHeader,
+  pageArtwork,
   Resource,
   Stack,
-  Table,
   Tabs,
   Value,
 } from "@northgraindata/dsui-adapter-sdk";
 import {
-  extensionCatalog,
+  extensionPageItems,
   extensionProfileResource,
 } from "../resources/extensions.js";
-
-const extensionName = Flex({
-  direction: "row",
-  align: "center",
-  gap: "sm",
-  content: [
-    Icon({ name: { field: "icon" }, size: 18 }),
-    Value({ field: "name" }),
-  ],
-});
-const extensionBadge = Badge({ label: { field: "provenance" } });
-const extensionStatus = Badge({
-  label: { field: "status" },
-  tone: { field: "statusTone" },
-  dot: true,
-});
 
 const actionButton = Button({
   label: { field: "label" },
@@ -171,46 +156,77 @@ const detailTabs = Tabs({
 export const extensionsPage = definePage({
   path: "/extensions",
   render: () => [
-    Table({
-      source: extensionCatalog(),
-      columns: [
-        { id: "name", label: "Name", renderCell: extensionName },
-        { id: "description", label: "Description" },
-        { id: "category", label: "Category" },
-        { id: "provenance", label: "Source", renderCell: extensionBadge },
-        { id: "status", label: "Status", renderCell: extensionStatus },
-        { id: "version", label: "Version" },
+    PageHeader({ title: "Extensions", art: pageArtwork("artifacts") }),
+    ExpandableList({
+      source: extensionPageItems({}),
+      titleField: "name",
+      descriptionField: "description",
+      statusField: "statusLabel",
+      toneField: "statusTone",
+      facts: [
+        { label: "Version", field: "version" },
+        { label: "Source", field: "provenance" },
       ],
-      rowLink: {
-        path: "/extensions/:extension",
-        params: { extension: "name" },
+      paged: {
+        search: "Search extensions",
+        filters: [
+          {
+            param: "state",
+            label: "Any state",
+            fallbackIcon: "layers",
+            options: [
+              { label: "Loaded", value: "Loaded" },
+              { label: "Installed", value: "Installed" },
+              { label: "Not installed", value: "Available" },
+            ],
+          },
+        ],
+        pageSize: 25,
       },
-      rowActions: [
+      actions: [
         {
           label: "Install",
+          variant: "primary",
+          icon: "download",
           action: "install-extension",
           input: { name: "name" },
           when: { field: "canInstall", equals: true },
         },
         {
           label: "Load",
+          variant: "primary",
+          icon: "play",
           action: "load-extension",
           input: { name: "name" },
           when: { field: "canLoad", equals: true },
         },
         {
           label: "Unload",
+          icon: "close",
           action: "unload-extension",
           input: { name: "name" },
           when: { field: "canUnload", equals: true },
           disabledWhen: { field: "canRestart", equals: false },
+          confirmation: {
+            title: "Unload {name} and restart the session?",
+            description:
+              "The session restarts. Temporary tables, settings, open transactions and running queries are lost.",
+            confirmLabel: "Restart and unload",
+          },
         },
         {
           label: "Reload",
+          icon: "history",
           action: "reload-extension",
           input: { name: "name" },
           when: { field: "canReload", equals: true },
           disabledWhen: { field: "canRestart", equals: false },
+          confirmation: {
+            title: "Reload {name} and restart the session?",
+            description:
+              "The session restarts. Temporary tables, settings, open transactions and running queries are lost.",
+            confirmLabel: "Restart and reload",
+          },
         },
       ],
     }),
@@ -224,8 +240,8 @@ export const extensionPage = definePage({
       source: extensionProfileResource({ name: params.extension }),
       content: [
         PageHeader({
-          variant: "detail",
           title: { field: "title" },
+          art: pageArtwork("artifacts"),
           description: { field: "description" },
           icon: { field: "icon" },
           badge: {

@@ -1,0 +1,10 @@
+---
+import { type FeatureIcon, featureIconPaths } from "@/lib/feature-icons";
+
+interface Props {
+  name: FeatureIcon;
+}
+const { name } = Astro.props;
+---
+<span class="feature-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d={featureIconPaths[name]} /></svg></span>
+<style>.feature-icon { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; flex-shrink:0; border-radius:12px; color:var(--ds-color-brand-muted); background:color-mix(in srgb,var(--ds-color-brand) 12%,transparent); border:1px solid color-mix(in srgb,var(--ds-color-brand-muted) 20%,transparent); }</style>

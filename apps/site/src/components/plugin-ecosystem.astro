@@ -1,7 +1,11 @@
 ---
+import SectionBackdrop from "@/components/section-backdrop.astro";
+import { pluginMarqueeItems } from "@/lib/plugin-marquee";
 import AgentPreview from "./agent-preview.astro";
 import CapabilityPreview from "./capability-preview.astro";
+import Marquee from "./marquee.astro";
 import NotificationPreview from "./notification-preview.astro";
+import PluginScreenPreview from "./plugin-screen-preview.astro";
 
 const plugins = [
   {
@@ -16,7 +20,7 @@ const plugins = [
     screenshot:
       "Screenshot: the AI assistant investigating a connected service.",
     source: "plugin-ai-agent",
-    pro: false,
+    cloud: false,
     accent: "var(--ds-violet-200)",
     icon: "/assets/dsui-agent-icon.webp",
   },
@@ -31,7 +35,7 @@ const plugins = [
     features: ["Slack & Discord", "Service-based rules", "Delivery history"],
     screenshot: "Screenshot: notification rules and delivery history in DSUI.",
     source: null,
-    pro: true,
+    cloud: true,
     accent: "var(--ds-color-brand-muted)",
     icon: "/assets/notifications-icon.webp",
   },
@@ -50,7 +54,7 @@ const plugins = [
     ],
     screenshot: "",
     source: null,
-    pro: true,
+    cloud: true,
     accent: "var(--ds-violet-200)",
     icon: "/assets/ai-diagnostics-icon.webp",
   },
@@ -69,7 +73,7 @@ const plugins = [
     ],
     screenshot: "Screenshot: teams, roles, and service access in DSUI Auth.",
     source: null,
-    pro: true,
+    cloud: true,
     accent: "var(--ds-teal-200)",
     icon: "/assets/team-access-icon.webp",
   },
@@ -88,55 +92,108 @@ const plugins = [
     ],
     screenshot: "",
     source: null,
-    pro: true,
+    cloud: true,
     accent: "var(--ds-color-brand-muted)",
     icon: "/assets/mcp-icon.webp",
   },
+  {
+    id: "incidents",
+    number: "06",
+    name: "Incidents",
+    category: "RESPOND",
+    title: "Know what is broken and who is handling it.",
+    description:
+      "Incidents open from signals or when someone declares one. Set severity, take command and follow a timeline, while AI diagnostics adds its findings and Status pages follow along.",
+    features: [
+      "Severity and commander",
+      "AI diagnostics findings",
+      "Status page notices",
+    ],
+    screenshot: "",
+    source: null,
+    cloud: true,
+    accent: "var(--ds-color-brand-muted)",
+    icon: "/assets/incidents-icon.webp",
+  },
+  {
+    id: "data-monitors",
+    number: "07",
+    name: "Data monitors",
+    category: "MONITOR",
+    title: "Catch stale data before anyone asks.",
+    description:
+      "Freshness, volume and schema monitors learn what normal looks like for each dataset and flag what is not. Datasets are discovered from your connected services.",
+    features: [
+      "Learned baselines",
+      "Schema change detection",
+      "Automatic discovery",
+    ],
+    screenshot: "",
+    source: null,
+    cloud: true,
+    accent: "var(--ds-teal-200)",
+    icon: "/assets/data-monitors-icon.webp",
+  },
 ] as const;
+interface Props {
+  /** Show only these stories, with a link to the rest. */
+  only?: string[];
+}
+const { only } = Astro.props;
+const allPlugins = await pluginMarqueeItems();
+const stories = only
+  ? plugins.filter((plugin) => only.includes(plugin.id))
+  : plugins;
+const pluginSlug = (id: string) => (id === "dsui-agent" ? "ai-agent" : id);
 const docsBaseUrl = import.meta.env.DEV
   ? "http://localhost:4322/docs"
   : "/docs";
 ---
 
-<section id="plugins" class="plugins-section relative overflow-clip py-24 text-foreground sm:py-32" aria-labelledby="plugins-title">
+<section id="plugins" class="plugins-section relative overflow-clip py-24 text-foreground sm:py-32 isolate" aria-labelledby="plugins-title">
+    <SectionBackdrop variant="lines" />
   <div class="mx-auto max-w-6xl px-6">
     <div class="max-w-2xl">
       <h2 id="plugins-title" class="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">More possibilities.<br />Same workspace.</h2>
-      <p class="mt-6 text-pretty text-base leading-7 text-copy sm:text-lg">Investigate problems, route notifications, and bring your team into the workspace. Add the capabilities your stack needs.</p>
+      <p class="mt-6 text-pretty text-base leading-7 text-copy sm:text-lg">Respond to incidents, catch bad data early, and bring AI into the workspace. Add the capabilities your stack needs.</p>
     </div>
 
     <div class="plugin-stories">
-      {plugins.map((plugin, index) => (
+      {stories.map((plugin, index) => (
         <article id={plugin.id} class:list={["plugin-story", { "plugin-story-reverse": index % 2 !== 0 }]} style={`--plugin-accent: ${plugin.accent}`} aria-labelledby={`${plugin.id}-title`}>
           <div class="plugin-visual">
             <div class="plugin-visual-glow" aria-hidden="true"></div>
             <div class="plugin-preview">
               {plugin.id === "dsui-agent" && <AgentPreview />}
               {plugin.id === "notifications" && <NotificationPreview />}
+              {(plugin.id === "incidents" || plugin.id === "data-monitors") && <PluginScreenPreview variant={plugin.id} />}
               {(plugin.id === "ai-diagnostics" || plugin.id === "team-access" || plugin.id === "mcp") && <CapabilityPreview variant={plugin.id} />}
             </div>
           </div>
           <div class="plugin-copy">
-            <div class="plugin-identity"><span class="plugin-app-icon" aria-hidden="true"><img src={plugin.icon} width="42" height="42" alt="" loading="lazy" /></span><div><p>{plugin.name}{plugin.pro && <span class="pro-badge">Pro</span>}</p></div></div>
+            <div class="plugin-identity"><span class="plugin-app-icon" aria-hidden="true"><img src={plugin.icon} width="42" height="42" alt="" loading="lazy" /></span><div><p>{plugin.name}{plugin.cloud && <span class="cloud-badge">Cloud</span>}</p></div></div>
             <h3 id={`${plugin.id}-title`} class="mt-6 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">{plugin.title}</h3>
             <p class="mt-5 text-pretty text-base leading-7 text-copy">{plugin.description}</p>
-            {plugin.source && <a class="plugin-link" href={`https://github.com/northgraindata/dsui/tree/main/packages/${plugin.source}#readme`}>Explore {plugin.name}<span aria-hidden="true">↗</span></a>}
+            <a class="plugin-link mt-4" href={`/product/${pluginSlug(plugin.id)}/`}>Explore {plugin.name}<span aria-hidden="true">→</span></a>
           </div>
         </article>
       ))}
     </div>
 
-    <div class="plugins-footer"><div><p>Have something specific in mind?</p><span>Build a plugin around the way your team works.</span></div><a class="plugin-link" href={`${docsBaseUrl}/plugin-sdk/overview`}>Explore the Plugin SDK <span aria-hidden="true">→</span></a></div>
-    <p class="plugin-plan-note">Plugin availability varies by plan.</p>
+    {only && <div class="plugins-all">
+      <div class="plugins-footer"><p>{allPlugins.length} plugins for your workspace.</p><a class="plugin-link" href="/product/">See all plugins <span aria-hidden="true">→</span></a></div>
+      <Marquee class="mt-5" items={allPlugins} labels />
+    </div>}
+
+    {!only && <div class="plugins-footer"><div><p>Have something specific in mind?</p><span>Build a plugin around the way your team works.</span></div><a class="plugin-link" href={`${docsBaseUrl}/plugin-sdk/overview`}>Explore the Plugin SDK <span aria-hidden="true">→</span></a></div>}
   </div>
 </section>
 
 <style>
   .plugins-section { background: var(--ds-color-canvas); }
-  .plugins-section::before { position: absolute; inset: 0; pointer-events: none; content: ""; background: radial-gradient(70% 38% at 85% 8%, color-mix(in srgb, var(--ds-violet-500) 13%, transparent), transparent 70%), radial-gradient(60% 34% at 8% 52%, color-mix(in srgb, var(--ds-blue-500) 13%, transparent), transparent 70%), radial-gradient(60% 30% at 90% 92%, color-mix(in srgb, var(--ds-teal-200) 7%, transparent), transparent 70%); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 240px, #000 calc(100% - 240px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 240px, #000 calc(100% - 240px), transparent); }
   .plugins-section > div { position: relative; }
   .plugin-stories { margin-top: 72px; }
-  .plugin-story { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); align-items: center; gap: 64px; padding: 64px 0; border-top: 1px solid color-mix(in srgb, var(--ds-color-copy) 10%, transparent); scroll-margin-top: 100px; }
+  .plugin-story { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); align-items: center; gap: 64px; padding: 64px 0; scroll-margin-top: 100px; }
   .plugin-story:first-child { padding-top: 48px; }
   .plugin-story-reverse { grid-template-columns: minmax(0, .85fr) minmax(0, 1.25fr); }
   .plugin-story-reverse .plugin-visual { order: 2; }
@@ -148,14 +205,13 @@ const docsBaseUrl = import.meta.env.DEV
   .plugin-identity { display: flex; align-items: center; gap: 12px; }
   .plugin-app-icon { display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px; border: 0; background: none; color: var(--plugin-accent); font: 21px ui-monospace, monospace; }
   .plugin-app-icon img { display: block; width: 100%; height: 100%; object-fit: contain; }
-  .pro-badge { display: inline-block; margin-left: 8px; padding: 2px 6px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 25%, transparent); border-radius: 4px; color: var(--ds-color-brand-muted); font: 9px/1.4 ui-monospace, monospace; vertical-align: middle; }
+  .cloud-badge { display: inline-block; margin-left: 8px; padding: 2px 6px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 25%, transparent); border-radius: 4px; color: var(--ds-color-brand-muted); font: 9px/1.4 ui-monospace, monospace; vertical-align: middle; }
   .plugin-identity p { font-size: 18px; font-weight: 500; color: var(--ds-color-copy); }
   .plugin-link { display: inline-flex; align-items: center; gap: 14px; min-height: 44px; color: var(--ds-color-brand-muted); font-size: 13px; font-weight: 500; }
   .plugin-link:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 5px; border-radius: 3px; }
-  .plugins-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; border-top: 1px solid color-mix(in srgb, var(--ds-color-copy) 10%, transparent); padding-top: 28px; }
+  .plugins-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 28px; }
   .plugins-footer p { font-size: 15px; font-weight: 500; color: var(--ds-color-copy); }
   .plugins-footer div > span { display: block; margin-top: 6px; font-size: 13px; color: var(--ds-color-copy-subtle); }
-  .plugin-plan-note { margin-top: 24px; color: var(--ds-color-copy-subtle); font-size: 13px; }
   @media (hover: hover) and (pointer: fine) { .plugin-link:hover { color: var(--ds-color-foreground); } }
   @media (max-width: 1000px) { .plugin-story, .plugin-story-reverse { gap: 36px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   @media (max-width: 760px) {

@@ -1,0 +1,183 @@
+.ps-connection-dialog, .ps-connection-dialog { --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+      "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+      "Segoe UI Symbol", "Noto Color Emoji"; --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --color-black: #000; --spacing: 0.25rem; --container-sm: 24rem; --container-md: 28rem; --container-xl: 36rem; --container-2xl: 42rem; --container-5xl: 64rem; --text-xs: 0.75rem; --text-xs--line-height: calc(1 / 0.75); --text-sm: 0.875rem; --text-sm--line-height: calc(1.25 / 0.875); --font-weight-medium: 500; --font-weight-semibold: 600; --font-weight-bold: 700; --tracking-tight: -0.025em; --tracking-wide: 0.025em; --tracking-widest: 0.1em; --leading-tight: 1.25; --leading-relaxed: 1.625; --radius-md: 0.375rem; --radius-lg: 0.5rem; --radius-xl: 0.75rem; --ease-out: cubic-bezier(0, 0, 0.2, 1); --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1); --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; --default-transition-duration: 150ms; --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); --default-font-family: var(--font-sans); --default-mono-font-family: var(--font-mono); --color-canvas: #040813; --color-background: #060b16; --color-surface: #080e1b; --color-surface-raised: #0c1323; --color-surface-hover: #0c1836; --color-border: #172134; --color-border-strong: #273651; --color-primary: #f0f3fc; --color-secondary: #b0c1df; --color-muted: #8399bd; --color-accent: #2870ff; --color-accent-hover: #4687ff; --color-accent-foreground: #ffffff; --color-accent-dim: #2451a1; --color-healthy: #50c878; --color-warning: #edbd54; --color-unavailable: #ff547f; --color-danger-foreground: #fecdd3; --color-unknown: #8491aa; --color-overlay: #02050d; --color-control: #0d1b2f; --color-control-hover: #142942; --color-control-active: #17365c; --color-inset: #0a1729; --color-control-border: #29496e; --color-control-border-strong: #315f9b; --color-focus: #3b82e8; --color-text-bright: #dceaff; --color-text-soft: #bed2f5; --color-text-subtle: #93a9ca; --color-text-faint: #6c83a7; --color-text-link: #74abff; --color-text-info: #8fd7ff; --color-info: #35a8e6; --color-queued: #9fb0cc; --color-skipped: #f08ad8; --color-state-awaiting-input: #fff06a; --color-state-queued: #9fb0cc; --color-state-restarting: #8b8cff; --color-state-scheduled: #c8a97e; --color-code: #a98bff; --color-state-skipped: #f08ad8; --color-state-up-for-reschedule: #3dd6d0; --color-state-upstream-failed: #ff8a3d; --color-success: #0fe39a; --color-success-surface: #05342f; --color-warning-surface: #33280f; --color-danger-soft: #f08d8d; --color-syntax-keyword: #3294ff; --color-syntax-type: #31bcff; --color-syntax-string: #a3b989; --color-syntax-number: #dbca69; --color-syntax-constant: #c99cff; --color-syntax-decorator: #eae583; --color-syntax-success: #70d6b2; --color-action: #245df6; --color-action-strong: #164aff; --color-selected: #15295a; --color-shadow-soft: #00000088; --color-shadow-strong: #000000bb; --spacing-inline: 8px; --spacing-component: 16px; --spacing-section: 24px; --spacing-compact: 12px; --spacing-card: 16px; --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.ps-connection-dialog *, .ps-connection-dialog ::after, .ps-connection-dialog ::before, .ps-connection-dialog ::backdrop, .ps-connection-dialog ::file-selector-button { box-sizing: border-box; margin: 0px; padding: 0px; border: 0px solid; }
+.ps-connection-dialog, .ps-connection-dialog { line-height: 1.5; text-size-adjust: 100%; tab-size: 4; font-family: var(--default-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"); font-feature-settings: var(--default-font-feature-settings, normal); font-variation-settings: var(--default-font-variation-settings, normal); -webkit-tap-highlight-color: transparent; }
+.ps-connection-dialog h2 { font-size: inherit; font-weight: inherit; }
+.ps-connection-dialog strong { font-weight: bolder; }
+.ps-connection-dialog small { font-size: 80%; }
+.ps-connection-dialog summary { display: list-item; }
+.ps-connection-dialog ol { list-style: none; }
+.ps-connection-dialog img, .ps-connection-dialog svg { display: block; vertical-align: middle; }
+.ps-connection-dialog img { max-width: 100%; height: auto; }
+.ps-connection-dialog button, .ps-connection-dialog input, .ps-connection-dialog ::file-selector-button { font: inherit; letter-spacing: inherit; color: inherit; border-radius: 0px; background-color: transparent; opacity: 1; }
+.ps-connection-dialog ::file-selector-button { margin-inline-end: 4px; }
+.ps-connection-dialog ::placeholder { opacity: 1; }
+.ps-connection-dialog ::placeholder { color: currentcolor; @supports (color: color-mix(in lab, red, red)) {
+  color: color-mix(currentcolor, transparent);
+} }
+.ps-connection-dialog button, .ps-connection-dialog ::file-selector-button { appearance: button; }
+.ps-connection-dialog .relative { position: relative; }
+.ps-connection-dialog .flex { display: flex; }
+.ps-connection-dialog .inline-flex { display: inline-flex; }
+.ps-connection-dialog .min-h-9 { min-height: calc(var(--spacing) * 9); }
+.ps-connection-dialog .min-h-\[34px\] { min-height: 34px; }
+.ps-connection-dialog .w-full { width: 100%; }
+.ps-connection-dialog .shrink-0 { flex-shrink: 0; }
+.ps-connection-dialog .items-center { align-items: center; }
+.ps-connection-dialog .justify-center { justify-content: center; }
+.ps-connection-dialog .gap-2 { gap: calc(var(--spacing) * 2); }
+.ps-connection-dialog .rounded-\[8px\] { border-radius: 8px; }
+.ps-connection-dialog .rounded-lg { border-radius: var(--radius-lg); }
+.ps-connection-dialog .border { border-style: var(--tw-border-style); border-width: 1px; }
+.ps-connection-dialog .border-border-strong { border-color: var(--color-border-strong); }
+.ps-connection-dialog .border-transparent { border-color: transparent; }
+.ps-connection-dialog .bg-accent { background-color: var(--color-accent); }
+.ps-connection-dialog .bg-surface { background-color: var(--color-surface); }
+.ps-connection-dialog .bg-transparent { background-color: transparent; }
+.ps-connection-dialog .object-contain { object-fit: contain; }
+.ps-connection-dialog .px-2\.5 { padding-inline: calc(var(--spacing) * 2.5); }
+.ps-connection-dialog .px-3 { padding-inline: calc(var(--spacing) * 3); }
+.ps-connection-dialog .text-\[12px\] { font-size: 12px; }
+.ps-connection-dialog .leading-none { --tw-leading: 1; line-height: 1; }
+.ps-connection-dialog .font-medium { --tw-font-weight: var(--font-weight-medium); font-weight: var(--font-weight-medium); }
+.ps-connection-dialog .font-semibold { --tw-font-weight: var(--font-weight-semibold); font-weight: var(--font-weight-semibold); }
+.ps-connection-dialog .text-accent-foreground { color: var(--color-accent-foreground); }
+.ps-connection-dialog .text-primary { color: var(--color-primary); }
+.ps-connection-dialog .no-underline { text-decoration-line: none; }
+.ps-connection-dialog .transition-colors { transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to; transition-timing-function: var(--tw-ease, var(--default-transition-timing-function)); transition-duration: var(--tw-duration, var(--default-transition-duration)); }
+.ps-connection-dialog .duration-150 { --tw-duration: 150ms; transition-duration: 150ms; }
+.ps-connection-dialog .outline-none { --tw-outline-style: none; outline-style: none; }
+.ps-connection-dialog .placeholder\:text-muted::placeholder { color: var(--color-muted); }
+.ps-connection-dialog .hover\:border-accent-dim:hover { border-color: var(--color-accent-dim); }
+.ps-connection-dialog .hover\:border-focus:hover { border-color: var(--color-focus); }
+.ps-connection-dialog .hover\:bg-accent-hover:hover { background-color: var(--color-accent-hover); }
+.ps-connection-dialog .hover\:bg-surface-hover:hover { background-color: var(--color-surface-hover); }
+.ps-connection-dialog .focus\:border-accent:focus { border-color: var(--color-accent); }
+.ps-connection-dialog .focus\:ring-1:focus { --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor); box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.ps-connection-dialog .focus\:ring-accent\/25:focus { --tw-ring-color: color-mix(in srgb, #2870ff 25%, transparent); @supports (color: color-mix(in lab, red, red)) {
+  --tw-ring-color: color-mix(in oklab, var(--color-accent) 25%, transparent);
+} }
+.ps-connection-dialog .active\:brightness-90:active { --tw-brightness: brightness(90%); filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,); }
+.ps-connection-dialog .disabled\:cursor-not-allowed:disabled { cursor: not-allowed; }
+.ps-connection-dialog .disabled\:opacity-45:disabled { opacity: 0.45; }
+.ps-connection-dialog * { box-sizing: border-box; }
+.ps-connection-dialog { background: var(--color-canvas); color-scheme: dark; scrollbar-gutter: stable; }
+.ps-connection-dialog { margin: 0px; min-width: 320px; background: var(--color-canvas); color: var(--color-primary); font-family: var(--font-ui); font-size: 13px; }
+.ps-connection-dialog button, .ps-connection-dialog input { font: inherit; }
+.ps-connection-dialog button { cursor: pointer; }
+.ps-connection-dialog ::selection { background: var(--color-accent); color: var(--color-canvas); }
+.ps-connection-dialog * { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
+@property --tw-translate-x { syntax: "*"; inherits: false; initial-value: 0; }
+@property --tw-translate-y { syntax: "*"; inherits: false; initial-value: 0; }
+@property --tw-translate-z { syntax: "*"; inherits: false; initial-value: 0; }
+@property --tw-rotate-x { syntax: "*"; inherits: false; }
+@property --tw-rotate-y { syntax: "*"; inherits: false; }
+@property --tw-rotate-z { syntax: "*"; inherits: false; }
+@property --tw-skew-x { syntax: "*"; inherits: false; }
+@property --tw-skew-y { syntax: "*"; inherits: false; }
+@property --tw-border-style { syntax: "*"; inherits: false; initial-value: solid; }
+@property --tw-leading { syntax: "*"; inherits: false; }
+@property --tw-font-weight { syntax: "*"; inherits: false; }
+@property --tw-tracking { syntax: "*"; inherits: false; }
+@property --tw-ordinal { syntax: "*"; inherits: false; }
+@property --tw-slashed-zero { syntax: "*"; inherits: false; }
+@property --tw-numeric-figure { syntax: "*"; inherits: false; }
+@property --tw-numeric-spacing { syntax: "*"; inherits: false; }
+@property --tw-numeric-fraction { syntax: "*"; inherits: false; }
+@property --tw-shadow { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
+@property --tw-shadow-color { syntax: "*"; inherits: false; }
+@property --tw-shadow-alpha { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+@property --tw-inset-shadow { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
+@property --tw-inset-shadow-color { syntax: "*"; inherits: false; }
+@property --tw-inset-shadow-alpha { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+@property --tw-ring-color { syntax: "*"; inherits: false; }
+@property --tw-ring-shadow { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
+@property --tw-inset-ring-color { syntax: "*"; inherits: false; }
+@property --tw-inset-ring-shadow { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
+@property --tw-ring-inset { syntax: "*"; inherits: false; }
+@property --tw-ring-offset-width { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --tw-ring-offset-color { syntax: "*"; inherits: false; initial-value: #fff; }
+@property --tw-ring-offset-shadow { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
+@property --tw-outline-style { syntax: "*"; inherits: false; initial-value: solid; }
+@property --tw-blur { syntax: "*"; inherits: false; }
+@property --tw-brightness { syntax: "*"; inherits: false; }
+@property --tw-contrast { syntax: "*"; inherits: false; }
+@property --tw-grayscale { syntax: "*"; inherits: false; }
+@property --tw-hue-rotate { syntax: "*"; inherits: false; }
+@property --tw-invert { syntax: "*"; inherits: false; }
+@property --tw-opacity { syntax: "*"; inherits: false; }
+@property --tw-saturate { syntax: "*"; inherits: false; }
+@property --tw-sepia { syntax: "*"; inherits: false; }
+@property --tw-drop-shadow { syntax: "*"; inherits: false; }
+@property --tw-drop-shadow-color { syntax: "*"; inherits: false; }
+@property --tw-drop-shadow-alpha { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+@property --tw-drop-shadow-size { syntax: "*"; inherits: false; }
+@property --tw-backdrop-blur { syntax: "*"; inherits: false; }
+@property --tw-backdrop-brightness { syntax: "*"; inherits: false; }
+@property --tw-backdrop-contrast { syntax: "*"; inherits: false; }
+@property --tw-backdrop-grayscale { syntax: "*"; inherits: false; }
+@property --tw-backdrop-hue-rotate { syntax: "*"; inherits: false; }
+@property --tw-backdrop-invert { syntax: "*"; inherits: false; }
+@property --tw-backdrop-opacity { syntax: "*"; inherits: false; }
+@property --tw-backdrop-saturate { syntax: "*"; inherits: false; }
+@property --tw-backdrop-sepia { syntax: "*"; inherits: false; }
+@property --tw-duration { syntax: "*"; inherits: false; }
+@property --tw-ease { syntax: "*"; inherits: false; }
+@property --tw-content { syntax: "*"; inherits: false; initial-value: ""; }
+.ps-connection-dialog *, .ps-connection-dialog ::before, .ps-connection-dialog ::after, .ps-connection-dialog ::backdrop { --tw-translate-x: 0; --tw-translate-y: 0; --tw-translate-z: 0; --tw-rotate-x: initial; --tw-rotate-y: initial; --tw-rotate-z: initial; --tw-skew-x: initial; --tw-skew-y: initial; --tw-border-style: solid; --tw-leading: initial; --tw-font-weight: initial; --tw-tracking: initial; --tw-ordinal: initial; --tw-slashed-zero: initial; --tw-numeric-figure: initial; --tw-numeric-spacing: initial; --tw-numeric-fraction: initial; --tw-shadow: 0 0 #0000; --tw-shadow-color: initial; --tw-shadow-alpha: 100%; --tw-inset-shadow: 0 0 #0000; --tw-inset-shadow-color: initial; --tw-inset-shadow-alpha: 100%; --tw-ring-color: initial; --tw-ring-shadow: 0 0 #0000; --tw-inset-ring-color: initial; --tw-inset-ring-shadow: 0 0 #0000; --tw-ring-inset: initial; --tw-ring-offset-width: 0px; --tw-ring-offset-color: #fff; --tw-ring-offset-shadow: 0 0 #0000; --tw-outline-style: solid; --tw-blur: initial; --tw-brightness: initial; --tw-contrast: initial; --tw-grayscale: initial; --tw-hue-rotate: initial; --tw-invert: initial; --tw-opacity: initial; --tw-saturate: initial; --tw-sepia: initial; --tw-drop-shadow: initial; --tw-drop-shadow-color: initial; --tw-drop-shadow-alpha: 100%; --tw-drop-shadow-size: initial; --tw-backdrop-blur: initial; --tw-backdrop-brightness: initial; --tw-backdrop-contrast: initial; --tw-backdrop-grayscale: initial; --tw-backdrop-hue-rotate: initial; --tw-backdrop-invert: initial; --tw-backdrop-opacity: initial; --tw-backdrop-saturate: initial; --tw-backdrop-sepia: initial; --tw-duration: initial; --tw-ease: initial; --tw-content: ""; }
+.ps-connection-dialog .service-mark { border-radius: 8px; background: linear-gradient(
+    145deg,
+    var(--color-surface-raised),
+    var(--color-canvas)
+  ); }
+.ps-connection-dialog .connection-dialog { position: fixed; inset: 0px; margin: auto; width: min(720px, -48px + 100vw); height: min(776px, 100dvh - 48px); max-width: none; max-height: none; padding: 0px; overflow: hidden; border: 1px solid var(--color-border-strong); border-radius: 13px; color: var(--color-primary); background: linear-gradient(115deg, rgb(8, 15, 29), rgb(7, 14, 26) 50%, rgb(9, 15, 28)); box-shadow: rgba(0, 0, 0, 0.2) 0px 24px 90px; }
+.ps-connection-dialog .connection-dialog[open] { display: grid; grid-template-rows: 94px minmax(0px, 1fr) 80px; }
+.ps-connection-dialog .connection-dialog::backdrop { background: rgba(2, 7, 18, 0.333); }
+.ps-connection-dialog .connection-header { display: flex; align-items: center; gap: 20px; padding: 20px; border-bottom: 1px solid var(--color-border); }
+.ps-connection-dialog .connection-brand { display: grid; place-items: center; width: 58px; height: 58px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-raised); flex-shrink: 0; }
+.ps-connection-dialog .connection-header h2 { font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: -0.8px; margin: 0px 0px 4px; }
+.ps-connection-dialog .connection-header p { color: var(--color-secondary); font-size: 12px; margin: 0px; }
+.ps-connection-dialog .connection-close { display: grid; place-items: center; margin-left: auto; align-self: flex-start; width: 24px; height: 24px; font-size: 25px; font-weight: 200; color: var(--color-secondary); }
+.ps-connection-dialog .connection-close:disabled { cursor: default; opacity: 0.4; }
+.ps-connection-dialog .connection-body { min-height: 0px; display: grid; grid-template-columns: 200px minmax(0px, 1fr); }
+.ps-connection-dialog .connection-steps { border-right: 1px solid var(--color-border); padding: 26px 20px; }
+.ps-connection-dialog .connection-steps ol { list-style: none; padding: 0px; margin: 0px; }
+.ps-connection-dialog .connection-steps li { position: relative; display: flex; gap: 12px; min-height: 57px; align-items: flex-start; }
+.ps-connection-dialog .connection-steps li:not(:last-child)::before { content: ""; position: absolute; left: 14px; top: 28px; width: 1px; height: 29px; background: var(--color-border-strong); }
+.ps-connection-dialog .connection-step-number { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid var(--color-muted); border-radius: 50%; color: var(--color-secondary); flex-shrink: 0; font-size: 12px; }
+.ps-connection-dialog .connection-steps li[aria-current="step"] .connection-step-number { background: linear-gradient(135deg, rgb(0, 133, 255), rgb(0, 76, 255)); color: white; border-color: rgb(24, 123, 255); box-shadow: rgba(0, 102, 255, 0.125) 0px 0px 18px; }
+.ps-connection-dialog .connection-steps strong { display: block; margin: 0px 0px 3px; font-size: 12px; font-weight: 500; }
+.ps-connection-dialog .connection-steps [aria-current="step"] strong { color: rgb(215, 231, 255); }
+.ps-connection-dialog .connection-steps small { display: block; white-space: nowrap; font-size: 9.5px; color: var(--color-secondary); }
+.ps-connection-dialog .connection-main { padding: 22px 21px 18px; overflow-y: auto; min-width: 0px; }
+.ps-connection-dialog .connection-methods { padding: 0px; margin: 0px 0px 22px; border: 0px; min-width: 0px; }
+.ps-connection-dialog .connection-methods legend { padding: 0px; font-size: 12px; font-weight: 500; }
+.ps-connection-dialog .connection-methods > p { margin: 4px 0px 18px; color: var(--color-secondary); font-size: 11.5px; }
+.ps-connection-dialog .connection-method-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 11px; }
+.ps-connection-dialog .connection-method { position: relative; display: flex; align-items: flex-start; gap: 11px; padding: 15px 25px 12px 14px; min-height: 82px; cursor: pointer; background: var(--color-background); border: 1px solid var(--color-border); border-radius: 8px; }
+.ps-connection-dialog .connection-method[data-selected="true"] { border-color: rgb(20, 124, 255); background: linear-gradient(120deg, rgb(8, 19, 39), rgb(7, 21, 46)); box-shadow: rgba(0, 102, 255, 0.082) 0px 0px 14px inset, rgba(0, 102, 255, 0.07) 0px 0px 14px; }
+.ps-connection-dialog .connection-method > svg { flex-shrink: 0; margin-top: 1px; }
+.ps-connection-dialog .connection-method input { appearance: none; position: absolute; top: 14px; right: 12px; width: 13px; height: 13px; border: 1px solid rgb(52, 80, 119); border-radius: 50%; outline: none; }
+.ps-connection-dialog .connection-method input:checked { border: 5px solid rgb(8, 107, 255); background: white; }
+.ps-connection-dialog .connection-method strong { display: block; font-size: 10.5px; font-weight: 500; margin: 0px 0px 6px; }
+.ps-connection-dialog .connection-method small { display: block; font-size: 10px; line-height: 1.65; color: var(--color-secondary); }
+.ps-connection-dialog .connection-field { display: grid; gap: 7px; margin-bottom: 20px; min-width: 0px; }
+.ps-connection-dialog .connection-field label { font-size: 12px; font-weight: 500; }
+.ps-connection-dialog .connection-field-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ps-connection-dialog .connection-optional { color: var(--color-muted); font-weight: 400; font-size: 10px; }
+.ps-connection-dialog .connection-field input { width: 100%; height: 36px; border: 1px solid var(--color-border-strong); border-radius: 6px; background: linear-gradient(110deg, rgb(11, 20, 38), rgb(10, 18, 33)); padding: 0px 12px; color: var(--color-primary); font-size: 12px; }
+.ps-connection-dialog .connection-field input:focus { border-color: var(--color-accent); }
+.ps-connection-dialog .connection-field small { color: var(--color-secondary); font-size: 10.5px; line-height: 1.6; }
+.ps-connection-dialog .connection-advanced { margin-top: 26px; }
+.ps-connection-dialog .connection-advanced summary { font-size: 12px; font-weight: 500; cursor: pointer; margin-bottom: 10px; }
+.ps-connection-dialog .connection-advanced > div { padding: 15px; margin-left: 9px; border: 1px solid var(--color-border); border-radius: 9px; background: linear-gradient(120deg, var(--color-surface-raised), #0a1324); }
+.ps-connection-dialog .connection-advanced .connection-field:last-child { margin-bottom: 0px; }
+.ps-connection-dialog .connection-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 29px; border-top: 1px solid var(--color-border); }
+.ps-connection-dialog .connection-footer > div { display: flex; gap: 10px; }
+.ps-connection-dialog .connection-footer button { min-height: 38px; padding: 0px 18px; font-size: 12px; border-radius: 7px; }
+.ps-connection-dialog .connection-primary { background: linear-gradient(110deg, rgb(0, 109, 255), rgb(0, 80, 255)); border: 1px solid rgb(20, 108, 255); color: white; }
+.ps-connection-dialog .connection-primary:hover { background: rgb(25, 123, 255); }
+.ps-connection-dialog .connection-brand .service-mark { background: transparent; }
+.ps-connection-dialog .connection-brand img { object-fit: contain; }
+.ps-connection-dialog .connection-footer > button { border: 1px solid var(--color-border-strong); background: linear-gradient(120deg, var(--color-surface-raised), #0a1427); }

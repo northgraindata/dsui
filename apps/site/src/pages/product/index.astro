@@ -1,0 +1,217 @@
+---
+import { Code } from "astro:components";
+import { getCollection } from "astro:content";
+import Footer from "@/components/footer.astro";
+import PluginConstellation from "@/components/product/plugin-constellation.astro";
+import SiteNav from "@/components/site-nav.astro";
+import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
+import Base from "@/layouts/Base.astro";
+import { docsBaseUrl } from "@/lib/docs-url";
+import { type PluginGroup, pluginGroups } from "@/lib/plugin-schema";
+
+const plugins = (await getCollection("plugins")).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const groups = (Object.keys(pluginGroups) as PluginGroup[]).map((id) => ({
+  id,
+  name: pluginGroups[id],
+  items: plugins.filter(({ data }) => data.group === id),
+}));
+
+const title =
+  "DSUI Plugins: monitoring, incidents, AI and MCP for your data stack";
+const description =
+  "DSUI plugins add service health, data monitors, incidents, status pages, AI diagnostics and MCP access to your data stack.";
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "DSUI plugins",
+  itemListElement: plugins.map(({ id, data }, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name: data.name,
+    url: new URL(`/product/${id}/`, Astro.site).href,
+  })),
+};
+
+// A decorative history strip: mostly healthy, with one short outage.
+const history = Array.from({ length: 36 }, (_, hour) =>
+  hour === 23 || hour === 24 ? "down" : "up",
+);
+
+const example = `import { definePlugin } from "@northgraindata/dsui-plugin-sdk";
+import { servicesPage } from "./page.js";
+
+export default definePlugin({
+  metadata: {
+    id: "hello-plugin",
+    name: "Hello plugin",
+    version: "0.1.0",
+    apiVersion: 1,
+  },
+  setup(registry) {
+    registry.page(servicesPage, {
+      id: "services",
+      title: "Services",
+    });
+  },
+});`;
+---
+
+<Base title={title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  <main class="min-h-screen bg-canvas text-foreground">
+    <SiteNav />
+
+    <section id="overview" class="hero">
+      <div
+        class="pointer-events-none absolute inset-0 overflow-hidden"
+        style="-webkit-mask-image: var(--ds-mask-hero); mask-image: var(--ds-mask-hero);"
+      >
+        <ShaderBackground class="pointer-events-none absolute inset-0 size-full" />
+      </div>
+      <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="mx-auto max-w-3xl text-center">
+          <h1 class="text-balance text-4xl font-semibold tracking-tighter sm:text-6xl">
+            One workspace.<br /> Add what your team needs.
+          </h1>
+          <p class="mx-auto mt-5 max-w-xl text-pretty text-sm leading-6 text-copy sm:text-base sm:leading-7">
+            DSUI plugins add monitoring, incident response, AI and access control to your data stack.
+          </p>
+          <div class="mx-auto mt-8 flex max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
+            <a class="hero-action action action-primary" href="https://dsui.northgraindata.com/demo">
+              Explore live demo <span class="hero-action-icon ml-2 text-brand-softest" aria-hidden="true">→</span>
+            </a>
+            <a class="hero-action hero-action--external action action-secondary" href={`${docsBaseUrl}/getting-started/quickstart`}>
+              Get started <span class="hero-action-icon ml-2 text-brand-muted" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+        <div class="sm:mt-14">
+          <PluginConstellation groups={groups} />
+        </div>
+      </div>
+    </section>
+
+    <section id="all-plugins" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-20 sm:px-6 sm:py-28">
+      <h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">Everything you can add</h2>
+
+      {groups.map((group) => (
+        <div class="group-block">
+          <h3 class="group-name">{group.name}</h3>
+          <ul class:list={["bento", `bento-${group.id}`]}>
+            {group.items.map(({ id, data }) => (
+                <li id={id} class:list={["card", `card-${id}`, data.plan === "cloud" && "card-cloud", data.partner && "card-partner"]}>
+                  <a href={`/product/${id}/`}>
+                    <div class="card-head">
+                      <img src={data.icon} alt="" width="48" height="48" loading="lazy" />
+                      <h4>{data.name}</h4>
+                      {data.plan === "cloud" && <span class="badge">Cloud</span>}
+                      {data.partner && <span class="badge badge-partner">Partner</span>}
+                    </div>
+                    <p class="tagline">{data.tagline}</p>
+                    <ul class="features">
+                      {data.features.map((feature) => <li>{feature}</li>)}
+                    </ul>
+                    {id === "health" && (
+                      <div class="history" aria-hidden="true">
+                        {["Warehouse", "Airflow", "Object storage"].map((service, row) => (
+                          <div>
+                            <span>{service}</span>
+                            <p>{history.map((state) => <i class={row === 1 ? state : "up"} />)}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <span class="more">Explore {data.name} <span aria-hidden="true">→</span></span>
+                  </a>
+                </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+
+    <section id="build" class="mx-auto max-w-6xl px-4 pb-24 sm:px-6 sm:pb-32">
+      <div class="build">
+        <div>
+          <h2 class="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">Build the plugin your team needs.</h2>
+          <p class="mt-4 max-w-md text-pretty text-sm leading-6 text-copy sm:text-base sm:leading-7">
+            Add pages, background jobs and signal handlers with the Plugin SDK.
+          </p>
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+            <a class="hero-action action action-primary" href={`${docsBaseUrl}/plugin-sdk/tutorial`}>
+              Build your first plugin <span class="hero-action-icon ml-2 text-brand-softest" aria-hidden="true">→</span>
+            </a>
+            <a class="hero-action hero-action--external action action-secondary" href={`${docsBaseUrl}/plugin-sdk/overview`}>
+              Plugin SDK <span class="hero-action-icon ml-2 text-brand-muted" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+        <div class="code" aria-label="A minimal plugin"><Code code={example.trimEnd()} lang="ts" theme="github-dark" /></div>
+      </div>
+    </section>
+
+    <Footer />
+  </main>
+</Base>
+
+<style>
+  /* This hero is shorter than the screen, so the shader fades out at its end. */
+  .hero { position: relative; overflow: hidden; padding-top: 140px; padding-bottom: 88px; }
+
+  .group-block { margin-top: 44px; }
+  .group-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--ds-color-brand-muted); }
+  .bento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .card { min-width: 0; scroll-margin-top: 100px; }
+  .card > a { display: flex; height: 100%; flex-direction: column; padding: 22px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 13%, transparent); background: color-mix(in srgb, var(--ds-color-surface) 48%, var(--ds-color-canvas)); transition: border-color 180ms ease, box-shadow 180ms ease; }
+  .card > a:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+  .card:target > a { border-color: var(--ds-color-brand); box-shadow: var(--ds-shadow-integration-featured); }
+  .card-partner > a { border-color: var(--ds-violet-400); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ds-violet-400) 55%, transparent), 0 10px 32px color-mix(in srgb, var(--ds-violet-500) 20%, transparent); }
+  .badge-partner { border-color: color-mix(in srgb, var(--ds-violet-400) 45%, transparent); background: color-mix(in srgb, var(--ds-violet-500) 22%, transparent); color: var(--ds-violet-200); }
+  .card-cloud > a { border-color: color-mix(in srgb, var(--ds-color-brand) 48%, transparent); }
+  .card-head { display: flex; align-items: center; gap: 12px; }
+  .card-head img { width: 48px; height: 48px; object-fit: contain; }
+  .card-head h4 { font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+  .badge { margin-left: auto; padding: 2px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 55%, transparent); background: color-mix(in srgb, var(--ds-color-brand) 18%, transparent); font-size: 11px; font-weight: 600; color: var(--ds-color-brand-soft); }
+  .tagline { margin-top: 14px; font-size: 13px; line-height: 1.6; color: var(--ds-color-copy); }
+  .features { display: grid; gap: 7px; margin-top: 14px; font-size: 12.5px; line-height: 1.5; color: var(--ds-color-copy-subtle); }
+  .features li { position: relative; padding-left: 16px; }
+  .features li::before { content: ""; position: absolute; top: .55em; left: 1px; width: 5px; height: 5px; border-radius: 2px; background: var(--ds-color-brand); }
+  .more { margin-top: auto; padding-top: 20px; font-size: 12.5px; font-weight: 600; color: var(--ds-color-brand-muted); }
+
+  .history { display: grid; gap: 14px; margin-block: auto; padding-top: 28px; font-size: 11.5px; color: var(--ds-color-copy-subtle); }
+  .history p { display: flex; height: 26px; gap: 2px; margin-top: 6px; }
+  .history i { flex: 1; border-radius: 2px; background: color-mix(in srgb, var(--ds-teal-200) 55%, transparent); }
+  .history i.down { background: var(--ds-rose-400); }
+
+  /* Service health leads the first group; the rest fill the space beside it. */
+  .bento-monitor .card-health { grid-row: span 2; }
+  .bento-monitor .card-timeline { grid-column: span 2; }
+
+  .build { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; padding: 40px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); background: radial-gradient(70% 120% at 0% 120%, rgb(var(--ds-shader-rgb) / 26%), transparent 70%); }
+  .build > * { min-width: 0; }
+  .code { min-width: 0; overflow-x: auto; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); background: #050b17; }
+  .code :global(pre) { margin: 0; padding: 22px; background: transparent !important; font-size: 12px; line-height: 1.75; }
+
+  @media (max-width: 960px) {
+    .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bento-monitor .card-health { grid-row: auto; grid-column: span 2; }
+    .bento-monitor .card-timeline { grid-column: auto; }
+    /* The third card of a three-card group would otherwise sit alone. */
+    .bento-respond .card:last-child, .bento-ai .card:last-child, .bento-platform .card:last-child { grid-column: span 2; }
+    .build { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .hero { padding-top: 116px; }
+    .bento { grid-template-columns: minmax(0, 1fr); }
+    .bento .card { grid-column: auto !important; }
+    .build { padding: 24px 18px; }
+    .code :global(pre) { padding: 16px; font-size: 11px; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card > a:hover { border-color: color-mix(in srgb, var(--ds-color-brand) 85%, transparent); box-shadow: var(--ds-shadow-integration-featured); }
+  }
+  @media (prefers-reduced-motion: reduce) { .card > a { transition: none; } }
+</style>

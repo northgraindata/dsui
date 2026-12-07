@@ -1,0 +1,30 @@
+---
+/**
+ * What sits behind a section. Give the section `relative isolate overflow-clip`.
+ * Leave a plain section between two of these.
+ */
+interface Props {
+  variant: "dots" | "lines";
+}
+const { variant } = Astro.props;
+---
+
+<div class:list={["backdrop", `backdrop-${variant}`]} aria-hidden="true"></div>
+
+<style>
+  .backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  /* Patterns stay faint, and every edge fades into the plain canvas. */
+  .backdrop-dots {
+    background-image: radial-gradient(color-mix(in srgb, var(--ds-color-copy-subtle) 15%, transparent) 1px, transparent 1.4px);
+    background-size: 26px 26px;
+    mask-image: radial-gradient(55% 48% at 50% 45%, black, transparent);
+  }
+  .backdrop-lines {
+    height: 720px;
+    background-image: repeating-linear-gradient(115deg, color-mix(in srgb, var(--ds-color-brand-muted) 11%, transparent) 0 1px, transparent 1px 22px);
+    mask-image:
+      radial-gradient(75% 80% at 92% 40%, black, transparent 80%),
+      linear-gradient(transparent, black 48%, black 55%, transparent);
+    mask-composite: intersect;
+  }
+</style>

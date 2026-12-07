@@ -1,0 +1,58 @@
+seoTitle: "Web UI for dbt Core and dbt Cloud | DSUI"
+description: "Browse dbt models, lineage, tests and runs from dbt Cloud, a local dbt Core project, or artifacts pushed from CI. Open source and self-hosted."
+# Non-breaking spaces keep the product names on one line.
+heading: "A web UI for dbt\u00a0Core and dbt\u00a0Cloud."
+intro: "See your models, tests and runs in the browser. Connect a dbt Cloud account or a local project, or let your CI send DSUI the artifacts."
+shots:
+  - { label: "Lineage", alt: "dbt lineage graph in DSUI" }
+  - { label: "Catalog", alt: "dbt sources and models in the DSUI catalog" }
+  - { label: "Tests", alt: "dbt tests and their recent results in DSUI" }
+capabilities:
+  - { icon: graph, title: "Models and lineage", text: "Open a model to see its columns and its lineage." }
+  - { icon: play, title: "Jobs and runs", text: "List jobs and runs, then open a run to see its details, logs, artifacts and graph." }
+  - { icon: grid, title: "Sources and tests", text: "Browse sources and test results." }
+  - { icon: grid, title: "Artifacts", text: "Open the raw manifest and the other artifacts dbt writes." }
+  - { icon: play, title: "Operate", text: "Trigger a dbt Cloud job, cancel a dbt Cloud run, and run dbt commands on a local project." }
+  - { icon: shield, title: "Signals", text: "A finished run reports success, warning or failure, so plugins can react." }
+connect:
+  intro: "Three connection methods cover a hosted account, a project on the DSUI machine, and a project DSUI cannot reach."
+  methods:
+    - { name: "dbt Cloud", text: "Reads and operates your account with an API token." }
+    - { name: "Local project", text: "Runs dbt Core or Fusion on the machine that runs DSUI." }
+    - { name: "Artifacts from CI", text: "Your pipeline uploads artifacts. DSUI only reads them and runs nothing." }
+  config: |
+    adapters:
+      dbt:
+        source: git
+        repository: "git+https://github.com/northgraindata/dsui"
+        path: packages/adapter-dbt
+
+    services:
+      - id: dbt
+        adapter: dbt
+        name: dbt Cloud
+        connection:
+          method: cloud
+          baseUrl: https://cloud.getdbt.com
+          accountId: ${DBT_ACCOUNT_ID}
+          apiToken: ${DBT_API_TOKEN}
+fit:
+  tool: "your editor and dbt Cloud"
+  dsui:
+    - "Reading models, lineage and test results in a browser"
+    - "Following runs next to your orchestrator and warehouse"
+    - "Sharing what CI built without giving DSUI the warehouse"
+  native:
+    - "Writing and editing models"
+    - "Setting up how and when production runs are scheduled"
+    - "Managing your dbt Cloud account"
+together:
+  - { slug: airflow, text: "Go from a failed DAG to the dbt run behind it. With Timeline in Cloud, runs of both appear in one view." }
+  - { slug: snowflake, text: "Query the tables your models build and follow what the warehouse costs." }
+  - { slug: dagster, text: "Dagster lineage tags the assets that come from dbt, and the dbt project is one tab away." }
+faq:
+  - { question: "Is there a web UI for dbt Core?", answer: "DSUI is one. It can run dbt Core or Fusion on the machine that runs DSUI, or read the artifacts your CI uploads after each build." }
+  - { question: "Does DSUI need access to my warehouse?", answer: "Not with artifacts from CI. That connection shows what your pipeline sent and never runs dbt." }
+  - { question: "How long is run history kept for pushed artifacts?", answer: "DSUI keeps pushed runs for 14 days, up to 500 runs." }
+  - { question: "Can I use the official Docker image with my project?", answer: "The image includes dbt Core 1.10.15 but no warehouse adapter such as dbt-postgres. A project that needs one cannot run in the image as it is." }
+  - { question: "Does it work with dbt Cloud?", answer: "Yes. DSUI uses your account ID and an API token to read the account, trigger jobs and cancel runs." }

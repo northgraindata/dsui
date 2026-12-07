@@ -1,0 +1,57 @@
+seoTitle: "Self-hosted web UI for ClickHouse | DSUI"
+description: "Browse ClickHouse tables, run SQL, cancel running queries and inspect system tables in an open-source, self-hosted web UI."
+heading: "A self-hosted web UI for ClickHouse."
+intro: "Explore tables, run SQL and keep an eye on the server, in the same workspace as the pipelines that fill it."
+shots:
+  - { label: "Table", alt: "Columns of a ClickHouse table and their size on disk in DSUI" }
+  - { label: "Queries", alt: "Recent ClickHouse queries in DSUI" }
+  - { label: "SQL", alt: "ClickHouse query result with column profiles in DSUI" }
+capabilities:
+  - { icon: grid, title: "Data", text: "Browse databases and tables, create a database, and see columns, DDL and a preview of rows." }
+  - { icon: code, title: "Query editor", text: "Run SQL against one database or across the server." }
+  - { icon: play, title: "Activity", text: "See running queries and cancel one after you confirm." }
+  - { icon: play, title: "Table commands", text: "Truncate, drop, optimize or reload a dictionary, confirmed by typing the full table name." }
+  - { icon: code, title: "System tables", text: "Processes, the query log, parts, merges, mutations, replicas and more." }
+connect:
+  intro: "DSUI uses the ClickHouse HTTP interface, not the native TCP port."
+  methods:
+    - { name: "Host and port", text: "HTTPS defaults to 8443 and HTTP to 8123." }
+    - { name: "Connection URL", text: "One HTTP or HTTPS address, with an optional reverse-proxy path." }
+    - { name: "Sign-in", text: "Username and password, a bearer token, or a client certificate." }
+  config: |
+    adapters:
+      clickhouse:
+        source: git
+        repository: "git+https://github.com/northgraindata/dsui"
+        path: packages/adapter-clickhouse
+
+    services:
+      - id: warehouse
+        adapter: clickhouse
+        name: ClickHouse
+        connection:
+          method: structured
+          host: clickhouse.example.com
+          protocol: https
+          database: default
+          username: default
+          password: ${CLICKHOUSE_PASSWORD}
+fit:
+  tool: "clickhouse-client or the Play page"
+  dsui:
+    - "Browsing and querying next to your other data tools"
+    - "Cancelling running queries and reading system tables"
+    - "Giving a team one browser workspace"
+  native:
+    - "Anything that needs the native protocol"
+    - "Cluster setup and server configuration"
+    - "Scripting and bulk loading from a terminal"
+together:
+  - { slug: airflow, text: "Watch the tables a DAG loads while you follow its runs." }
+  - { slug: postgresql, text: "Keep the source database and the analytics store in one workspace." }
+  - { slug: s3, text: "Check the files your ingestion reads." }
+faq:
+  - { question: "Can DSUI be made read-only?", answer: "With readOnly set, DSUI refuses to create databases or run table commands. To make ClickHouse itself refuse writes, use a user without write permissions." }
+  - { question: "Which port should I use?", answer: "The HTTP interface: 8443 for HTTPS or 8123 for HTTP by default. The native TCP port does not work." }
+  - { question: "Which ways of signing in are supported?", answer: "Username and password, a bearer token, or a client certificate. Use one of them per connection." }
+  - { question: "Can it reach a server in a private network?", answer: "Yes. The ClickHouse adapter connects through a DSUI Agent." }

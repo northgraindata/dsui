@@ -1,0 +1,230 @@
+---
+import ShaderBackground from "./ui/line-shader-homlu-ui.astro";
+
+interface Props {
+  variant: "incidents" | "data-monitors";
+}
+const { variant } = Astro.props;
+
+const incidents = [
+  {
+    sev: "SEV1",
+    number: 42,
+    title: "Daily revenue pipeline failed",
+    logo: "airflow",
+    services: "Airflow",
+    who: "Alex Lee",
+    finding: "customer_id is missing from the source schema",
+    status: "Investigating",
+    tone: "bad",
+    time: "started 12 min ago",
+  },
+  {
+    sev: "SEV2",
+    number: 41,
+    title: "Orders table has not loaded since 06:00",
+    logo: "postgresql",
+    services: "PostgreSQL",
+    who: "Sam Morgan",
+    finding: "",
+    status: "Identified",
+    tone: "warn",
+    time: "started 2 h ago",
+  },
+  {
+    sev: "SEV3",
+    number: 40,
+    title: "Marts build is slower than usual",
+    logo: "dbt",
+    services: "dbt",
+    who: "",
+    finding: "",
+    status: "Monitoring",
+    tone: "info",
+    time: "started 1 d ago",
+  },
+];
+const attention = [
+  {
+    icon: "volume",
+    text: "orders has 0 new rows in the last hour, expected about 1,200",
+    logo: "postgresql",
+    service: "PostgreSQL",
+    dataset: "public.orders",
+    kind: "Volume",
+    time: "8 min ago",
+    state: "Breached",
+  },
+  {
+    icon: "schema",
+    text: "Column customer_id was dropped",
+    logo: "snowflake",
+    service: "Snowflake",
+    dataset: "analytics.customers",
+    kind: "Schema",
+    time: "1 h ago",
+    state: "Breached",
+  },
+];
+const coverage = [
+  {
+    logo: "postgresql",
+    name: "PostgreSQL",
+    watched: "18 / 24",
+    monitors: 31,
+    breached: 1,
+    learning: 2,
+  },
+  {
+    logo: "snowflake",
+    name: "Snowflake",
+    watched: "42 / 60",
+    monitors: 67,
+    breached: 1,
+    learning: 0,
+  },
+  {
+    logo: "clickhouse",
+    name: "ClickHouse",
+    watched: "9 / 9",
+    monitors: 12,
+    breached: 0,
+    learning: 4,
+  },
+];
+const logo = (name: string) =>
+  name === "clickhouse" || name === "dbt"
+    ? `/assets/logos/${name}.png`
+    : `/assets/logos/${name}.svg`;
+const label = variant === "incidents" ? "Incidents" : "Data monitors";
+---
+
+<div class="stage">
+  <div class="bg" aria-hidden="true"><ShaderBackground /></div>
+  <div class="zoom-box" role="img" aria-label={`Illustrative ${label} screen in DSUI`}>
+    <div class="page" aria-hidden="true">
+      {variant === "incidents" && (
+        <>
+          <div class="toolbar">
+            <div class="segments"><span class="on">Active <b>3</b></span><span>Resolved <b>14</b></span><span>All</span></div>
+            <span class="search">Search incidents</span>
+            <span class="select">All services ⌄</span>
+            <span class="spacer"></span>
+            <span class="primary">Declare incident</span>
+          </div>
+          <ol class="list">
+            {incidents.map((item) => (
+              <li class="row">
+                <span class={`sev sev-${item.sev.toLowerCase()}`}>{item.sev}</span>
+                <span class="main">
+                  <span class="title"><i>#{item.number}</i><strong>{item.title}</strong></span>
+                  <span class="meta">
+                    <img src={logo(item.logo)} width="14" height="14" alt="" loading="lazy" />{item.services}
+                    {item.who && <span>· {item.who}</span>}
+                    {item.finding && <span class="ai"><b>AI</b>{item.finding}</span>}
+                  </span>
+                </span>
+                <span class="side"><span class={`chip tone-${item.tone}`}>{item.status}</span><small>{item.time}</small></span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {variant === "data-monitors" && (
+        <>
+          <div class="toolbar">
+            <span class="muted">111 datasets · 110 monitors · measured every 15 min</span>
+            <span class="spacer"></span>
+            <span class="primary">＋ New monitor</span>
+          </div>
+          <section class="card">
+            <header><h4>Needs attention</h4><span class="muted">2 open</span></header>
+            <ul class="list">
+              {attention.map((item) => (
+                <li class="row">
+                  <span class="kind">
+                    {item.icon === "volume"
+                      ? <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2" /></svg>
+                      : <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h16v4H4z M4 12h7v7H4z M15 12h5 M15 16h5" /></svg>}
+                  </span>
+                  <span class="main">
+                    <strong>{item.text}</strong>
+                    <span class="meta"><img src={logo(item.logo)} width="14" height="14" alt="" loading="lazy" />{item.service}<span>{item.dataset}</span><span>{item.kind}</span><span>{item.time}</span></span>
+                  </span>
+                  <span class="chip tone-bad">{item.state}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section class="card">
+            <header><h4>Coverage</h4><span class="muted">Measured every 15 min</span></header>
+            <table>
+              <thead><tr><th>Service</th><th>Watched</th><th class="num">Monitors</th><th class="num">Breached</th><th class="num">Learning</th></tr></thead>
+              <tbody>
+                {coverage.map((row) => (
+                  <tr><td><span class="svc"><img src={logo(row.logo)} width="16" height="16" alt="" loading="lazy" />{row.name}</span></td><td>{row.watched}</td><td class="num">{row.monitors}</td><td class={`num ${row.breached ? "bad" : ""}`}>{row.breached}</td><td class="num">{row.learning}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </>
+      )}
+    </div>
+  </div>
+</div>
+
+<style>
+  .stage { container-type: inline-size; position: relative; isolation: isolate; display: grid; place-items: center; padding: 44px 16px; overflow: hidden; background: var(--ds-color-canvas); }
+  .bg { position: absolute; z-index: -1; inset: -60px; pointer-events: none; opacity: .55; mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent); }
+  /* Drawn at the size of the app and scaled down to fit. */
+  .zoom-box { zoom: .8; }
+  .page { display: grid; gap: 14px; width: 700px; padding: 18px; border: 1px solid #1f2c45; border-radius: 14px; background: linear-gradient(160deg, #080f1d, #070d19); box-shadow: 0 24px 90px #0006; color: #e6eefb; text-align: left; font-size: 12px; }
+  .toolbar { display: flex; align-items: center; gap: 10px; }
+  .spacer { flex: 1; }
+  .muted { color: #8996aa; font-size: 11.5px; }
+  .segments { display: inline-flex; padding: 3px; border: 1px solid #172236; border-radius: 8px; background: #060c18; }
+  .segments span { padding: 5px 11px; border-radius: 6px; color: #8996aa; font-weight: 500; }
+  .segments .on { background: #11203a; color: #e6eefb; }
+  .segments b { margin-left: 5px; font-weight: 500; color: #8996aa; }
+  .search, .select { padding: 7px 11px; border: 1px solid #172236; border-radius: 7px; background: #060c18; color: #8996aa; }
+  .search { min-width: 150px; }
+  .primary { display: inline-flex; align-items: center; padding: 7px 13px; border: 1px solid #146cff; border-radius: 7px; background: linear-gradient(110deg, #006dff, #0050ff); color: #fff; font-weight: 600; }
+  .card { border: 1px solid #172236; border-radius: 12px; background: #060c18; overflow: hidden; }
+  .card > header { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-bottom: 1px solid #172236; }
+  h4 { margin: 0; font-size: 13px; font-weight: 600; }
+  .list { margin: 0; padding: 0; list-style: none; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 13px 16px; }
+  .row + .row { border-top: 1px solid #172236; }
+  ol.list { border: 1px solid #172236; border-radius: 12px; background: #060c18; overflow: hidden; }
+  .main { display: grid; flex: 1; gap: 6px; min-width: 0; }
+  .title { display: flex; align-items: baseline; gap: 8px; }
+  .title i { color: #8996aa; font-style: normal; }
+  strong { font-size: 12.5px; font-weight: 600; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #8996aa; font-size: 11px; }
+  .meta img { object-fit: contain; }
+  .ai { display: inline-flex; align-items: center; gap: 6px; color: #b9c8e0; }
+  .ai b { padding: 1px 5px; border: 1px solid #35508a; border-radius: 4px; background: #11203a; color: #9cc0ff; font-size: 9.5px; }
+  .sev { flex: none; padding: 3px 7px; border-radius: 6px; border: 1px solid; font-size: 10.5px; font-weight: 700; }
+  .sev-sev1 { color: #fb7185; border-color: #fb718555; background: #fb718518; }
+  .sev-sev2 { color: #fb923c; border-color: #fb923c55; background: #fb923c18; }
+  .sev-sev3 { color: #facc15; border-color: #facc1555; background: #facc1514; }
+  .side { display: grid; justify-items: end; gap: 6px; flex: none; }
+  small { color: #8996aa; font-size: 10.5px; }
+  .chip { flex: none; padding: 3px 9px; border-radius: 6px; border: 1px solid color-mix(in srgb, currentColor 32%, transparent); background: color-mix(in srgb, currentColor 10%, transparent); font-size: 11px; font-weight: 600; }
+  .tone-bad { color: #fb7185; }
+  .tone-warn { color: #fb923c; }
+  .tone-info { color: #7db3ff; }
+  .kind { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 1px solid #172236; border-radius: 9px; background: #0b1424; color: #9cc0ff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 9px 16px; color: #8996aa; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+  td { padding: 10px 16px; border-top: 1px solid #172236; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bad { color: #fb7185; font-weight: 600; }
+  .svc { display: inline-flex; align-items: center; gap: 9px; font-weight: 600; }
+  @container (max-width: 700px) { .zoom-box { zoom: .74; } }
+  @container (max-width: 600px) { .zoom-box { zoom: .66; } }
+  @container (max-width: 520px) { .zoom-box { zoom: .56; } }
+  @container (max-width: 440px) { .zoom-box { zoom: .46; } }
+  @container (max-width: 360px) { .zoom-box { zoom: .38; } }
+  @container (max-width: 300px) { .zoom-box { zoom: .32; } }
+</style>

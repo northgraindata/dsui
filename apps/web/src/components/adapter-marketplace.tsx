@@ -2,10 +2,12 @@ import { Button } from "@northgraindata/dsui-ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Adapter } from "../api";
+import adaptersArt from "../assets/navigation/adapters.webp";
 import { filterAdapterCatalog } from "../features/adapters/catalog-filter";
 import { useAdapterCatalog } from "../features/adapters/use-adapter-catalog";
 import { ConnectionDialog } from "./connection-dialog";
 import { Icon } from "./icon";
+import { ArtHeading } from "./page";
 import { ServiceMark } from "./service-mark";
 import "../features/adapters/adapter-catalog.css";
 
@@ -20,20 +22,17 @@ function AdapterCard({
   return (
     <article className="adapter-catalog-card">
       <div className="adapter-catalog-card-top">
-        <ServiceMark
-          adapter={adapter.id}
-          logo={adapter.logo}
-          size={28}
-          variant="bare"
-        />
-        <Link
-          to="/adapters/$adapterId"
-          params={{ adapterId: adapter.id }}
-          className="adapter-card-title"
-        >
-          <h2>{adapter.name}</h2>
-        </Link>
-        <span className="adapter-category">{adapter.category}</span>
+        <ServiceMark adapter={adapter.id} logo={adapter.logo} size={42} />
+        <div>
+          <Link
+            to="/adapters/$adapterId"
+            params={{ adapterId: adapter.id }}
+            className="adapter-card-title"
+          >
+            <h2>{adapter.name}</h2>
+          </Link>
+          <span className="adapter-category">{adapter.category}</span>
+        </div>
       </div>
       <p>{adapter.description}</p>
       {unavailable && (
@@ -67,9 +66,7 @@ export function AdapterMarketplace() {
   const visible = filterAdapterCatalog(adapters, query, category);
   return (
     <div className="adapter-marketplace adapter-catalog">
-      <header className="adapter-catalog-heading">
-        <h1>Connect an adapter</h1>
-      </header>
+      <ArtHeading art={adaptersArt} title="Connect an adapter" />
       <div className="adapter-catalog-toolbar">
         <label className="adapter-catalog-search">
           <Icon name="search" size={17} />
@@ -81,12 +78,6 @@ export function AdapterMarketplace() {
             aria-label="Search adapters"
           />
         </label>
-        {!loading && !error && (
-          <span className="adapter-catalog-count">
-            {adapters.length} available{" "}
-            {adapters.length === 1 ? "adapter" : "adapters"}
-          </span>
-        )}
       </div>
       {!loading && !error && categories.length > 1 && (
         <fieldset

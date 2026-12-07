@@ -1,0 +1,143 @@
+/* A live series drawn as one line. */
+.lc {
+  margin: 0;
+}
+.lc-body {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 62px;
+  grid-template-rows: 180px;
+  gap: 10px;
+}
+.lc-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: end;
+}
+.lc-area {
+  position: relative;
+  border-bottom: 1px solid var(--color-border-strong);
+  cursor: crosshair;
+}
+.lc-area svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.lc-line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.lc-limit {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px dashed var(--color-border-strong);
+  pointer-events: none;
+}
+.lc-limit em {
+  position: absolute;
+  bottom: 3px;
+  left: 6px;
+  color: var(--color-muted);
+  font-size: 10.5px;
+  font-style: normal;
+}
+.lc-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 25%, transparent);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.lc-cursor {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px solid var(--color-border-strong);
+  pointer-events: none;
+}
+.lc-tip {
+  position: absolute;
+  top: 0;
+  display: grid;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.lc-now {
+  align-self: center;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.lc-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  margin-inline: 66px 72px;
+  color: var(--color-text-faint);
+  font-size: 10.5px;
+}
+.lc-empty {
+  display: grid;
+  place-items: center;
+  height: 180px;
+  margin: 0;
+  color: var(--color-muted);
+}
+/* Past its limit, the line and the number say so. */
+.lc[data-over="true"] .lc-line {
+  stroke: var(--color-warning);
+}
+.lc[data-over="true"] :is(.lc-dot, .lc-now) {
+  color: var(--color-warning);
+}
+.lc[data-over="true"] .lc-dot {
+  background: var(--color-warning);
+  box-shadow: 0 0 0 4px
+    color-mix(in srgb, var(--color-warning) 25%, transparent);
+}
+.lc[data-over="true"] stop {
+  stop-color: var(--color-warning);
+}
+/* A narrow chart keeps its width for the line; the tooltip has the number. */
+@media (max-width: 520px) {
+  .lc-body {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+  .lc-scale {
+    min-width: 0;
+  }
+  .lc-now {
+    display: none;
+  }
+  .lc-axis {
+    margin-inline: 40px 0;
+  }
+}
+.lc-scale small {
+  color: var(--color-muted);
+  font-size: 10.5px;
+}
+/* A history strip that shares its line among all its marks. */
+.dsui-run-history[data-fill] {
+  display: flex;
+  width: 100%;
+}
+.dsui-run-history[data-fill] > i {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}

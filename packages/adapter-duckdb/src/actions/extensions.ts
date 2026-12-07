@@ -8,6 +8,7 @@ import { overview } from "../resources/catalog.js";
 import {
   extensionCatalog,
   extensionDetails,
+  extensionPageItems,
   extensions as extensionsResource,
 } from "../resources/extension-state.js";
 
@@ -25,6 +26,7 @@ export const installExtension = defineAction({
     await ctx.client.installExtension(name, repository);
     ctx.invalidate(extensionsResource);
     ctx.invalidate(extensionCatalog);
+    ctx.invalidate(extensionPageItems);
     ctx.invalidate(extensionDetails);
     ctx.invalidate(overview);
     return { name, installed: true };
@@ -40,6 +42,7 @@ export const loadExtension = defineAction({
     await ctx.client.loadExtension(name);
     ctx.invalidate(extensionsResource);
     ctx.invalidate(extensionCatalog);
+    ctx.invalidate(extensionPageItems);
     ctx.invalidate(extensionDetails);
     return { name, loaded: true };
   },
@@ -57,6 +60,7 @@ export const restartExtension = defineAction({
     await ctx.client.restartExtension(name, mode);
     ctx.invalidate(extensionsResource);
     ctx.invalidate(extensionCatalog);
+    ctx.invalidate(extensionPageItems);
     ctx.invalidate(extensionDetails);
     ctx.invalidate(overview);
     return { name, loaded: mode === "reload", restarted: true };
@@ -72,6 +76,7 @@ const restartExtensionFromTable = async (
   await ctx.client.restartExtension(name, mode);
   ctx.invalidate(extensionsResource);
   ctx.invalidate(extensionCatalog);
+  ctx.invalidate(extensionPageItems);
   ctx.invalidate(extensionDetails);
   ctx.invalidate(overview);
   return { name, loaded: mode === "reload", restarted: true };

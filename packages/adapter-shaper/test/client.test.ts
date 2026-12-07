@@ -117,7 +117,7 @@ describe("client", () => {
     const client = start(() =>
       json({ url: "/api/download/abc/dashboard.pdf" }),
     );
-    expect(await client.requestDownloadUrl("d1", "dashboard.pdf")).toBe(
+    expect(await client.requestDownloadUrl("d1", "dashboard.pdf", {})).toBe(
       `http://127.0.0.1:${server?.port}/api/download/abc/dashboard.pdf`,
     );
   });

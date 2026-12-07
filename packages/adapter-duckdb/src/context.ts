@@ -158,6 +158,8 @@ export interface StorageSummary {
   freeBytes: number;
   free: string;
   diskBytes: number;
+  walBytes: number;
+  wal: string;
 }
 
 export interface TableInfo {
@@ -167,10 +169,25 @@ export interface TableInfo {
   type: string;
 }
 
+export interface CatalogItem {
+  database: string;
+  schema: string;
+  name: string;
+  kind: "table" | "view" | "macro" | "sequence";
+  /** DuckDB's estimated table cardinality; absent when it has no estimate. */
+  rows?: number;
+  columns?: number;
+  indexes?: number;
+  parameters?: string;
+  definition?: string;
+  sequence?: { last: number | null; start: number; increment: number };
+}
+
 export interface ColumnInfo {
   name: string;
   type: string;
   nullable: boolean;
+  primary?: boolean;
 }
 
 export interface DatabaseInfo {
@@ -244,6 +261,7 @@ export interface SettingInfo {
   value: string;
   description: string;
   inputType: string;
+  scope?: string;
 }
 
 export interface SecretInfo {
@@ -285,6 +303,7 @@ export interface DuckDbClient {
   databaseSize(database?: string): Promise<QueryResult>;
   listSchemas(database: string): Promise<SchemaInfo[]>;
   listTables(database: string, schema: string): Promise<TableInfo[]>;
+  listCatalogItems(): Promise<CatalogItem[]>;
   listViews(database: string, schema: string): Promise<ViewInfo[]>;
   getColumns(
     database: string,
@@ -321,6 +340,7 @@ export interface DuckDbClient {
   // Secrets
   listSecrets(): Promise<SecretInfo[]>;
   createSecret(input: {
+    name?: string;
     type: string;
     keyId?: string;
     secret: string;

@@ -1,0 +1,55 @@
+.ax-app .xl .ax-tr {
+  grid-template-columns: minmax(0, 1fr) 118px 96px;
+}
+.xl .ax-row-actions {
+  justify-content: flex-end;
+}
+.ax-app .xl-open {
+  display: grid;
+  grid-template-columns: 13px 150px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  text-align: left;
+}
+.xl-open > svg {
+  color: var(--color-text-faint);
+}
+.xl-open :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xl-open span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+/* An open row shows all of what it is for. */
+.xl-open[aria-expanded="true"] span {
+  overflow: visible;
+  white-space: normal;
+}
+.xl-details {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 4px 16px 14px 39px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 12.5px;
+}
+.xl-details dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+}
+.xl-details dl > div {
+  display: flex;
+  gap: 8px;
+}
+.xl-details :is(dt, small) {
+  color: var(--color-muted);
+}
+.xl-details dd {
+  margin: 0;
+}
