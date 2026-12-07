@@ -1,31 +1,14 @@
 ---
-import { getCollection } from "astro:content";
 import { cloudPrice } from "@/lib/pricing";
 import { hostPrice, seatPrice, statusPagePrice } from "@/lib/vendor-bill";
 
 const flat = Number(cloudPrice.amount.replace("$", ""));
-const plugins = (await getCollection("plugins"))
-  .sort((a, b) => a.data.order - b.data.order)
-  .map(({ data }) => ({ name: data.name, icon: data.icon }));
-/** Jobs people pay another vendor for, with who sells them. The prices that drive the total are fixed; these only fill the receipt. */
-const extras = [
-  {
-    job: "Data observability",
-    vendors: ["sifflet.png", "montecarlo.png"],
-    note: "on quote",
-  },
-  {
-    job: "Data lineage",
-    vendors: ["montecarlo.png", "sifflet.png"],
-    note: "extra plan",
-  },
-  { job: "On-call alerting", vendors: ["pagerduty.svg"], note: "extra plan" },
-  { job: "Postmortems", vendors: ["incidentio.png"], note: "extra plan" },
-  { job: "Uptime checks", vendors: ["datadog.svg"], note: "extra plan" },
-];
-const pool = JSON.stringify({ plugins, extras });
-const bars =
-  "1,3,1,2,1,1,3,1,2,2,1,3,1,1,2,1,3,1,2,1,1,2,3,1,1,2,1,3,2,1,1,3,1,2,1,2,1,3,1,1,2,1,3,1,2,1";
+const vendors = [
+  ["datadog.svg", "Datadog"],
+  ["incidentio.png", "incident.io"],
+  ["pagerduty.svg", "PagerDuty"],
+  ["statuspage.svg", "Statuspage"],
+] as const;
 ---
 
 <section
@@ -35,81 +18,52 @@ const bars =
   data-seat={seatPrice}
   data-host={hostPrice}
   data-page={statusPagePrice}
-  data-pool={pool}
 >
   <div class="calc-inner">
     <p class="kicker">DO THE MATH</p>
-    <h2 id="calc-title">Here is the bill. Here is the other bill.</h2>
-    <p class="lede">Set your team size. Both receipts print for it.</p>
+    <h2 id="calc-title">One line goes up with your team. One doesn't.</h2>
+    <p class="lede">Drag the marker, or use the sliders.</p>
 
-    <div class="controls">
-      <label>
-        <span>People on the team <output data-out="seats">25</output></span>
-        <input type="range" min="1" max="100" value="25" data-in="seats" />
-      </label>
-      <label>
-        <span>Hosts you monitor <output data-out="hosts">30</output></span>
-        <input type="range" min="0" max="200" value="30" data-in="hosts" />
-      </label>
-    </div>
+    <div class="card">
+      <div class="reads">
+        <p class="read them">
+          <span class="who">Tool by tool</span>
+          <b data-out="tools">$1,299</b><small>/mo</small>
+        </p>
+        <p class="read gap">
+          <span class="who" data-out="gapLabel">You save</span>
+          <b data-out="gap">$13,200</b><small>/year</small>
+        </p>
+        <p class="read us">
+          <span class="who">DSUI Cloud</span>
+          <b>{cloudPrice.amount}</b><small>/mo</small>
+        </p>
+      </div>
 
-    <div class="printer" aria-hidden="true"><i></i></div>
+      <div class="plot" data-plot>
+        <svg data-svg role="img" aria-label="Monthly cost against team size: separate tools rise with every person, DSUI Cloud stays flat"></svg>
+      </div>
 
-    <div class="receipts" data-state="printed">
-      <article class="receipt tools" aria-label="Receipt for separate tools">
-        <div class="paper">
-          <header>
-            <b>THE TOOL STACK</b>
-            <span>Itemized, billed monthly</span>
-          </header>
-          <ul>
-            <li>
-              <span class="name"><span class="job">Incident management<span class="marks"><img src="/assets/vendors/datadog.svg" alt="Datadog" /><img src="/assets/vendors/incidentio.png" alt="incident.io" /><img src="/assets/vendors/pagerduty.svg" alt="PagerDuty" /></span></span><small data-out="seatsLine">25 seats × ${seatPrice}</small></span>
-              <span class="dots"></span>
-              <span class="amt" data-out="seatsAmt">$750.00</span>
-            </li>
-            <li>
-              <span class="name"><span class="job">Host monitoring<span class="marks"><img src="/assets/vendors/datadog.svg" alt="Datadog" /></span></span><small data-out="hostsLine">30 hosts × ${hostPrice}</small></span>
-              <span class="dots"></span>
-              <span class="amt" data-out="hostsAmt">$450.00</span>
-            </li>
-            <li>
-              <span class="name"><span class="job">Status page<span class="marks"><img src="/assets/vendors/statuspage.svg" alt="Statuspage" /></span></span><small>1 page</small></span>
-              <span class="dots"></span>
-              <span class="amt">${statusPagePrice}.00</span>
-            </li>
-          </ul>
-          <ul class="extra" data-list="tools"></ul>
-          <dl>
-            <div><dt>Per month</dt><dd data-out="monthly">$1,299.00</dd></div>
-            <div class="big"><dt>Per year</dt><dd data-out="yearly">$15,588.00</dd></div>
-          </dl>
-          <p class="thanks">Per seat. Per host. Every month.</p>
-          <div class="barcode" style={`--bars:${bars}`}></div>
-          <p class="stamp over" data-out="stamp"><span data-out="stampText"></span><small>too much</small></p>
-        </div>
-      </article>
+      <div class="legend">
+        <span class="key them"><i></i>Separate tools
+          <span class="logos">{vendors.map(([file, name]) => <img src={`/assets/vendors/${file}`} alt={name} title={name} width="16" height="16" />)}</span>
+        </span>
+        <span class="key us"><i></i>DSUI Cloud</span>
+      </div>
 
-      <article class="receipt us" aria-label="Receipt for DSUI Cloud">
-        <div class="paper">
-          <header>
-            <b>DSUI CLOUD</b>
-            <span>One flat price</span>
-          </header>
-          <ul data-list="us"></ul>
-          <dl>
-            <div><dt>Per month</dt><dd>{cloudPrice.amount}.00</dd></div>
-            <div class="big"><dt>Per year</dt><dd>${(flat * 12).toLocaleString("en-US")}.00</dd></div>
-          </dl>
-          <p class="thanks">Hire ten more. Same receipt.</p>
-          <div class="barcode" style={`--bars:${bars}`}></div>
-          <p class="stamp flat"><span>FLAT</span><small>price</small></p>
-        </div>
-      </article>
+      <div class="controls">
+        <label>
+          <span>People on the team <output data-out="seats">25</output></span>
+          <input type="range" min="1" max="100" value="25" data-in="seats" />
+        </label>
+        <label>
+          <span>Hosts you monitor <output data-out="hosts">30</output></span>
+          <input type="range" min="0" max="200" value="30" data-in="hosts" />
+        </label>
+      </div>
     </div>
 
     <p class="verdict" data-out="verdict" aria-live="polite"></p>
-    <button type="button" class="again" data-again>Print again</button>
     <p class="basis">
       List prices from Datadog and Statuspage: incident management ${seatPrice} a seat, host monitoring ${hostPrice} a host, status page ${statusPagePrice}.
       Data observability tools quote privately, so they are left out.
@@ -122,115 +76,120 @@ const bars =
   if (root) {
     const num = (key: string) => Number(root.dataset[key]);
     const [flat, seat, host, page] = ["flat", "seat", "host", "page"].map(num) as [number, number, number, number];
-    const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    const whole = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+    const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
     const input = (name: string) => root.querySelector<HTMLInputElement>(`[data-in=${name}]`)!;
     const out = (name: string) => root.querySelector<HTMLElement>(`[data-out=${name}]`)!;
-    const receipts = root.querySelector<HTMLElement>(".receipts")!;
-    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    const svg = root.querySelector<SVGSVGElement>("[data-svg]")!;
+    const plot = root.querySelector<HTMLElement>("[data-plot]")!;
+    const MAX_PEOPLE = 100;
+    const pad = { left: 58, right: 20, top: 18, bottom: 34 };
+    const steps = [100, 200, 250, 500, 1000, 2000, 2500, 5000];
+    const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let drawn = false;
+
+    const toolsCost = (people: number, hosts: number) => people * seat + hosts * host + page;
+
+    const render = () => {
+      const people = Number(input("seats").value);
+      const hosts = Number(input("hosts").value);
+      const width = Math.max(300, plot.clientWidth);
+      const height = Math.round(Math.max(260, Math.min(380, width * 0.4)));
+      const inner = { w: width - pad.left - pad.right, h: height - pad.top - pad.bottom };
+      const peak = toolsCost(MAX_PEOPLE, hosts);
+      const step = steps.find((candidate) => peak / candidate <= 5) ?? 5000;
+      const yMax = Math.ceil((peak * 1.04) / step) * step;
+      const x = (p: number) => pad.left + ((p - 1) / (MAX_PEOPLE - 1)) * inner.w;
+      const y = (v: number) => pad.top + inner.h - (v / yMax) * inner.h;
+
+      const ticks: string[] = [];
+      for (let v = 0; v <= yMax; v += step)
+        ticks.push(`<line class="grid" x1="${pad.left}" x2="${width - pad.right}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${pad.left - 10}" y="${y(v) + 4}" text-anchor="end">${v === 0 ? "$0" : money(v)}</text>`);
+      for (const p of [1, 25, 50, 75, 100])
+        ticks.push(`<text class="tick" x="${x(p)}" y="${height - 10}" text-anchor="${p === 1 ? "start" : p === 100 ? "end" : "middle"}">${p === 1 ? "1 person" : p}</text>`);
+
+      const line = `M${x(1)},${y(toolsCost(1, hosts))} L${x(MAX_PEOPLE)},${y(peak)}`;
+      const area = `${line} L${x(MAX_PEOPLE)},${y(flat)} L${x(1)},${y(flat)} Z`;
+      const nowTools = toolsCost(people, hosts);
+      const cheaper = nowTools > flat;
+      const mx = x(people);
+
+      const breakEven = (flat - hosts * host - page) / seat;
+      const flag =
+        breakEven >= 1 && breakEven <= MAX_PEOPLE
+          ? `<g class="flag"><line x1="${x(Math.ceil(breakEven))}" x2="${x(Math.ceil(breakEven))}" y1="${y(flat)}" y2="${pad.top + inner.h}" /><text x="${x(Math.ceil(breakEven)) + 8}" y="${pad.top + inner.h - 8}">break-even at ${Math.ceil(breakEven)}</text></g>`
+          : "";
+      const labelSide = mx > width - 190 ? "end" : "start";
+      const labelX = labelSide === "end" ? mx - 12 : mx + 12;
+
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("height", String(height));
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="calc-gap" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff6b5e" stop-opacity=".32"/><stop offset="1" stop-color="#ff6b5e" stop-opacity=".02"/></linearGradient>
+        </defs>
+        ${ticks.join("")}
+        <path class="gapfill" d="${area}" fill="url(#calc-gap)"/>
+        <path class="line them" d="${line}" pathLength="1"/>
+        <line class="line us" x1="${x(1)}" x2="${x(MAX_PEOPLE)}" y1="${y(flat)}" y2="${y(flat)}" pathLength="1"/>
+        ${flag}
+        <g class="marker" data-marker>
+          <line class="mline" x1="${mx}" x2="${mx}" y1="${pad.top}" y2="${pad.top + inner.h}"/>
+          ${cheaper ? `<line class="gapbar" x1="${mx}" x2="${mx}" y1="${y(nowTools)}" y2="${y(flat)}"/>` : ""}
+          <circle class="dot them" cx="${mx}" cy="${y(nowTools)}" r="6"/>
+          <circle class="dot us" cx="${mx}" cy="${y(flat)}" r="6"/>
+          <text class="pin them" x="${labelX}" y="${y(nowTools) - 12}" text-anchor="${labelSide}">${money(nowTools)}</text>
+          <text class="pin us" x="${labelX}" y="${y(flat) + 24}" text-anchor="${labelSide}">${money(flat)}</text>
+          <rect class="grab" x="${mx - 22}" y="${pad.top}" width="44" height="${inner.h}"/>
+        </g>`;
+      if (!drawn && !quiet) {
+        svg.classList.add("drawing");
+        drawn = true;
+      }
+    };
 
     const update = () => {
-      const seats = Number(input("seats").value);
+      const people = Number(input("seats").value);
       const hosts = Number(input("hosts").value);
-      const monthly = seats * seat + hosts * host + page;
-      out("seats").textContent = String(seats);
+      const monthly = toolsCost(people, hosts);
+      const diff = (monthly - flat) * 12;
+      out("seats").textContent = String(people);
       out("hosts").textContent = String(hosts);
-      out("seatsLine").textContent = `${plural(seats, "seat")} × $${seat}`;
-      out("hostsLine").textContent = `${plural(hosts, "host")} × $${host}`;
-      out("seatsAmt").textContent = money(seats * seat);
-      out("hostsAmt").textContent = money(hosts * host);
-      out("monthly").textContent = money(monthly);
-      out("yearly").textContent = money(monthly * 12);
-      const saving = (monthly - flat) * 12;
-      const cheaper = monthly > flat;
-      out("stamp").hidden = !cheaper;
-      out("stampText").textContent = cheaper ? `${whole(saving)} a year` : "";
-      out("verdict").textContent = cheaper
-        ? `That is ${whole(saving)} a year less on the right, and it stays the same when you hire.`
-        : "At this size separate tools cost less. Self-hosted DSUI is free, and Cloud is worth it once you want us to run it.";
-    };
-
-    type Pool = {
-      plugins: { name: string; icon: string }[];
-      extras: { job: string; vendors: string[]; note: string }[];
-    };
-    const pool = JSON.parse(root.dataset.pool ?? "{}") as Pool;
-    const shuffled = <T,>(items: T[]) => items.map((item) => [Math.random(), item] as const).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
-
-    const row = (name: string, note: string, marks: Node[]) => {
-      const li = document.createElement("li");
-      const label = document.createElement("span");
-      label.className = "name";
-      const job = document.createElement("span");
-      job.className = "job";
-      job.append(name);
-      const wrap = document.createElement("span");
-      wrap.className = "marks";
-      wrap.append(...marks);
-      job.append(wrap);
-      label.append(job);
-      const dots = document.createElement("span");
-      dots.className = "dots";
-      const amount = document.createElement("span");
-      amount.className = "amt";
-      amount.textContent = note;
-      li.append(label, dots, amount);
-      return li;
-    };
-    const logo = (src: string, alt: string) => {
-      const img = document.createElement("img");
-      img.src = src;
-      img.alt = alt;
-      return img;
-    };
-    const vendorName = (file: string) => file.replace(/\.\w+$/, "");
-
-    /** A different set of jobs and logos on every print, since DSUI covers far more than any one receipt can list. */
-    const stock = () => {
-      const tools = root.querySelector<HTMLElement>("[data-list=tools]");
-      const us = root.querySelector<HTMLElement>("[data-list=us]");
-      if (!tools || !us) return;
-      tools.replaceChildren(
-        ...shuffled(pool.extras ?? []).slice(0, 3).map((extra) =>
-          row(extra.job, extra.note, shuffled(extra.vendors).slice(0, 1 + Math.floor(Math.random() * extra.vendors.length)).map((file) => logo(`/assets/vendors/${file}`, vendorName(file)))),
-        ),
-      );
-      const picks = shuffled(pool.plugins ?? []).slice(0, 6);
-      const rest = (pool.plugins?.length ?? 0) - picks.length;
-      us.replaceChildren(
-        ...picks.map((plugin) => row(plugin.name, "included", [logo(plugin.icon, "")])),
-        row(rest > 0 ? `${rest} more plugins` : "Managed hosting", "included", []),
-        row("People and hosts", "no limit", []),
-      );
-    };
-
-    const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const print = () => {
-      stock();
-      if (quiet) return;
-      receipts.dataset.state = "idle";
-      void receipts.offsetWidth;
-      receipts.dataset.state = "printing";
+      out("tools").textContent = money(monthly);
+      out("gapLabel").textContent = diff >= 0 ? "You save" : "Tools are cheaper by";
+      out("gap").textContent = money(Math.abs(diff));
+      root.classList.toggle("loss", diff < 0);
+      out("verdict").textContent =
+        diff >= 0
+          ? "Hire another ten people and the blue line does not move."
+          : "At this size separate tools cost less. Self-hosted DSUI is free, and Cloud is worth it once you want us to run it.";
+      render();
     };
 
     root.addEventListener("input", update);
-    input("seats").addEventListener("change", print);
-    input("hosts").addEventListener("change", print);
-    root.querySelector("[data-again]")?.addEventListener("click", print);
-    update();
-    stock();
+    new ResizeObserver(render).observe(plot);
 
-    if (!quiet) {
-      receipts.dataset.state = "idle";
-      new IntersectionObserver(
-        ([entry], observer) => {
-          if (!entry?.isIntersecting) return;
-          print();
-          observer.disconnect();
-        },
-        { threshold: 0.35 },
-      ).observe(receipts);
-    }
+    const drag = (event: PointerEvent) => {
+      const rect = svg.getBoundingClientRect();
+      const inner = rect.width - pad.left - pad.right;
+      const people = Math.round(1 + ((event.clientX - rect.left - pad.left) / inner) * (MAX_PEOPLE - 1));
+      const field = input("seats");
+      field.value = String(Math.min(MAX_PEOPLE, Math.max(1, people)));
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    svg.addEventListener("pointerdown", (event) => {
+      svg.setPointerCapture(event.pointerId);
+      drag(event);
+      const move = (e: PointerEvent) => drag(e);
+      const stop = () => {
+        svg.removeEventListener("pointermove", move);
+        svg.removeEventListener("pointerup", stop);
+        svg.removeEventListener("pointercancel", stop);
+      };
+      svg.addEventListener("pointermove", move);
+      svg.addEventListener("pointerup", stop);
+      svg.addEventListener("pointercancel", stop);
+    });
+    update();
   }
 </script>
 
@@ -240,72 +199,64 @@ const bars =
   h2 { margin: 0 auto; max-width: 760px; font-size: clamp(32px, 5vw, 56px); font-weight: 600; letter-spacing: -.05em; line-height: 1.08; text-wrap: balance; }
   .lede { margin: 16px 0 0; color: var(--ds-color-copy-subtle); text-wrap: balance; }
 
-  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin: 44px auto 0; max-width: 700px; text-align: left; }
+  .card { margin-top: 44px; padding: clamp(18px, 3vw, 32px); border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 22%, transparent); border-radius: 24px; text-align: left; background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--ds-color-brand) 18%, transparent), transparent 55%), color-mix(in srgb, var(--ds-color-brand-deep) 10%, var(--ds-color-canvas)); }
+
+  .reads { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+  .read { margin: 0; display: grid; gap: 4px; }
+  .read small { margin-top: -2px; color: var(--ds-color-copy-subtle); }
+  .who { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ds-color-copy-subtle); }
+  .read b { font-size: clamp(28px, 4.4vw, 52px); font-weight: 600; letter-spacing: -.05em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .them b { color: #ff8a80; }
+  .us b { color: var(--ds-color-brand-muted); text-shadow: 0 0 28px color-mix(in srgb, var(--ds-color-brand) 60%, transparent); }
+  .gap { text-align: center; }
+  .gap b { color: var(--ds-color-foreground); }
+  .us.read { text-align: right; }
+
+  .plot { width: 100%; }
+  svg { display: block; width: 100%; touch-action: none; cursor: ew-resize; user-select: none; }
+  svg :global(.grid) { stroke: color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); stroke-width: 1; }
+  svg :global(.tick) { fill: var(--ds-color-copy-muted); font: 11px ui-monospace, "SF Mono", Menlo, monospace; }
+  svg :global(.line) { fill: none; stroke-width: 3; stroke-linecap: round; }
+  svg :global(.line.them) { stroke: #ff8a80; filter: drop-shadow(0 0 8px rgba(255, 107, 94, .45)); }
+  svg :global(.line.us) { stroke: var(--ds-color-brand-muted); filter: drop-shadow(0 0 10px var(--ds-color-brand)); }
+  svg.drawing :global(.line) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.4s cubic-bezier(.4, 0, .2, 1) .1s forwards; }
+  svg.drawing :global(.line.us) { animation-delay: .5s; }
+  svg.drawing :global(.gapfill) { animation: fade 1s ease 1.2s both; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes fade { from { opacity: 0; } }
+  svg :global(.mline) { stroke: color-mix(in srgb, var(--ds-color-foreground) 28%, transparent); stroke-dasharray: 3 5; }
+  svg :global(.gapbar) { stroke: color-mix(in srgb, var(--ds-color-foreground) 60%, transparent); stroke-width: 2; }
+  svg :global(.dot.them) { fill: #ff8a80; stroke: var(--ds-color-canvas); stroke-width: 3; }
+  svg :global(.dot.us) { fill: var(--ds-color-brand-muted); stroke: var(--ds-color-canvas); stroke-width: 3; }
+  svg :global(.pin) { font: 600 13px ui-monospace, "SF Mono", Menlo, monospace; paint-order: stroke; stroke: var(--ds-color-canvas); stroke-width: 4px; stroke-linejoin: round; }
+  svg :global(.pin.them) { fill: #ff8a80; }
+  svg :global(.pin.us) { fill: var(--ds-color-brand-muted); }
+  svg :global(.grab) { fill: transparent; }
+  svg :global(.flag line) { stroke: color-mix(in srgb, var(--ds-color-foreground) 35%, transparent); stroke-dasharray: 2 4; }
+  svg :global(.flag text) { fill: var(--ds-color-copy-subtle); font: 11px ui-monospace, "SF Mono", Menlo, monospace; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 10px 0 22px; font-size: 12px; color: var(--ds-color-copy-subtle); }
+  .key { display: inline-flex; align-items: center; gap: 8px; }
+  .key > i { width: 18px; height: 3px; border-radius: 3px; background: var(--c); }
+  .key.them { --c: #ff8a80; }
+  .key.us { --c: var(--ds-color-brand-muted); }
+  .logos { display: inline-flex; gap: 4px; margin-left: 4px; }
+  .logos img { width: 16px; height: 16px; border-radius: 4px; background: #fff; padding: 1px; object-fit: contain; }
+
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); }
   label { display: grid; gap: 12px; font-size: 14px; color: var(--ds-color-copy); }
   label span { display: flex; justify-content: space-between; }
   output { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ds-color-foreground); }
   input[type="range"] { width: 100%; accent-color: var(--ds-color-brand-muted); }
 
-  .printer { position: relative; z-index: 2; height: 22px; margin: 52px auto 0; max-width: 880px; border-radius: 12px; background: linear-gradient(#26304a, #131a2c); box-shadow: 0 10px 30px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .12); }
-  .printer i { position: absolute; left: 4%; right: 4%; bottom: 5px; height: 4px; border-radius: 4px; background: #02040b; }
+  .loss .gap b { color: #ff8a80; }
+  .verdict { margin: 32px auto 0; max-width: 640px; font-size: 18px; line-height: 1.55; color: var(--ds-color-foreground); text-wrap: balance; }
+  .basis { margin: 18px auto 0; max-width: 620px; font-size: 12px; line-height: 1.6; color: var(--ds-color-copy-muted); text-wrap: pretty; }
 
-  .receipts { position: relative; display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(20px, 4vw, 56px); align-items: start; max-width: 880px; margin: -4px auto 0; padding: 0 clamp(14px, 4vw, 40px); }
-  .receipt { --paper: color-mix(in srgb, var(--ds-color-brand-deep) 22%, var(--ds-color-canvas)); --ink: #e8edfb; position: relative; text-align: left; color: var(--ink); font: 13px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; filter: drop-shadow(0 18px 40px color-mix(in srgb, var(--ds-color-brand) 28%, transparent)); }
-  .tools { transform: rotate(-1.1deg); transform-origin: top center; }
-  .us { transform: rotate(1.3deg); transform-origin: top center; --paper: color-mix(in srgb, var(--ds-color-brand-deep) 42%, var(--ds-color-canvas)); }
-  .paper { position: relative; padding: 26px 24px 30px; background: linear-gradient(var(--paper), color-mix(in srgb, var(--paper) 88%, #000)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-color-brand-muted) 22%, transparent); }
-  .paper::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 9px; background: linear-gradient(-45deg, transparent 6px, color-mix(in srgb, var(--paper) 80%, #000) 0) 0 0 / 12px 12px, linear-gradient(45deg, transparent 6px, color-mix(in srgb, var(--paper) 80%, #000) 0) 0 0 / 12px 12px; }
-  .receipts[data-state="printing"] .paper { animation: feed var(--feed, 2.4s) steps(40, end) both; }
-  .receipts[data-state="idle"] .paper { clip-path: inset(0 0 100% 0); }
-  @keyframes feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -20px 0); } }
-
-  header { display: grid; gap: 4px; padding-bottom: 14px; border-bottom: 1px dashed color-mix(in srgb, var(--ds-color-brand-muted) 45%, transparent); text-align: center; }
-  header b { font-size: 16px; letter-spacing: .18em; }
-  .us header b { color: var(--ds-color-brand-muted); text-shadow: 0 0 18px var(--ds-color-brand); }
-  header span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
-  ul { margin: 14px 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-  ul.extra { margin-top: 10px; }
-  .calc :global(li) { display: flex; align-items: baseline; gap: 8px; }
-  .calc :global(.name) { display: grid; }
-  .calc :global(.name small) { font-size: 11px; opacity: .55; }
-  .calc :global(.job) { display: inline-flex; align-items: center; gap: 8px; }
-  .calc :global(.marks) { display: inline-flex; align-items: center; gap: 4px; }
-  .calc :global(.marks img) { width: 15px; height: 15px; border-radius: 4px; object-fit: contain; background: #fff; padding: 1px; }
-  .us :global(.marks img) { background: none; padding: 0; border-radius: 4px; }
-  .calc :global(.dots) { flex: 1; align-self: end; margin-bottom: 4px; border-bottom: 1px dotted color-mix(in srgb, var(--ink) 35%, transparent); min-width: 12px; }
-  .calc :global(.amt) { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .us :global(.amt) { color: var(--ds-color-brand-muted); }
-  dl { margin: 0; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--ds-color-brand-muted) 45%, transparent); display: grid; gap: 4px; }
-  dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  dt { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
-  dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
-  dl .big dd { font-size: 20px; }
-  .tools dl .big dd { color: #ff8a80; text-decoration: underline wavy color-mix(in srgb, #ff6b5e 70%, transparent) 1.5px; text-underline-offset: 4px; }
-  .us dl .big dd { color: var(--ds-color-brand-muted); text-shadow: 0 0 18px color-mix(in srgb, var(--ds-color-brand) 70%, transparent); }
-  .thanks { margin: 16px 0 12px; position: relative; text-align: center; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
-  .barcode { height: 34px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 6px, transparent 6px 8px, var(--ink) 8px 11px, transparent 11px 13px); opacity: .55; }
-
-  .stamp { position: absolute; margin: 0; display: grid; place-items: center; text-align: center; border: 3px solid; border-radius: 10px; padding: 6px 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; backdrop-filter: blur(2px); }
-  .stamp small { font-size: 10px; letter-spacing: .2em; }
-  .stamp.over { right: 14px; bottom: 8px; color: #ff6b5e; font-size: 17px; transform: rotate(-9deg); background: color-mix(in srgb, #ff6b5e 14%, var(--paper)); }
-  .stamp.flat { right: 22px; bottom: 8px; color: var(--ds-color-brand-muted); font-size: 22px; transform: rotate(8deg); background: color-mix(in srgb, var(--ds-color-brand) 22%, var(--paper)); box-shadow: 0 0 24px color-mix(in srgb, var(--ds-color-brand) 50%, transparent); }
-  .stamp[hidden] { display: none; }
-  .receipts[data-state="printing"] .stamp { animation: slam .35s cubic-bezier(.2, 1.4, .4, 1) 2.4s both; }
-  .receipts[data-state="idle"] .stamp { opacity: 0; }
-  @keyframes slam { from { opacity: 0; scale: 1.8; } to { opacity: 1; scale: 1; } }
-
-  .verdict { margin: 44px auto 0; max-width: 640px; font-size: 18px; line-height: 1.55; color: var(--ds-color-foreground); text-wrap: balance; }
-  .again { margin-top: 14px; padding: 6px 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 30%, transparent); border-radius: 999px; background: transparent; color: var(--ds-color-copy-subtle); font: 12px inherit; cursor: pointer; }
-  .again:hover, .again:focus-visible { color: var(--ds-color-foreground); border-color: var(--ds-color-brand-muted); }
-  .basis { margin: 22px auto 0; max-width: 620px; font-size: 12px; line-height: 1.6; color: var(--ds-color-copy-muted); text-wrap: pretty; }
-
-  @media (max-width: 760px) {
-    .controls { grid-template-columns: 1fr; gap: 24px; }
-    .receipts { grid-template-columns: 1fr; gap: 36px; }
-    .tools, .us { transform: none; }
+  @media (max-width: 700px) {
+    .reads { grid-template-columns: 1fr 1fr; }
+    .gap { grid-column: 1 / -1; order: 3; text-align: left; }
+    .controls { grid-template-columns: 1fr; gap: 20px; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .receipts .paper { animation: none; clip-path: none; }
-    .receipts .stamp { animation: none; }
-  }
+  @media (prefers-reduced-motion: reduce) { svg.drawing :global(.line), svg.drawing :global(.gapfill) { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; } }
 </style>
