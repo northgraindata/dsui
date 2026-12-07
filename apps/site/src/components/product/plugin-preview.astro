@@ -107,26 +107,26 @@ const title = windowTitle();
 
 <style>
   .preview { min-width: 0; }
-  .window { overflow: hidden; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-soft) 22%, transparent); background: #060d1b; box-shadow: var(--ds-shadow-dashboard); text-align: left; }
+  .window { overflow: hidden; border-radius: 14px; border: 1px solid #1b2840; background: linear-gradient(160deg, #080f1d, #070d19); box-shadow: var(--ds-shadow-dashboard); text-align: left; }
   figcaption { margin-top: 12px; text-align: center; font-size: 11px; color: var(--ds-color-copy-subtle); }
-  .head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #ffffff12; font-size: 13.5px; font-weight: 600; }
-  .head img { width: 22px; height: 22px; object-fit: contain; }
-  .head em { margin-left: auto; padding: 2px 8px; border-radius: 999px; border: 1px solid #ffffff2b; font-size: 11px; font-style: normal; color: var(--ds-color-copy); }
+  .head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #172236; font-size: 13px; font-weight: 600; letter-spacing: -.01em; }
+  .head img { box-sizing: content-box; width: 20px; height: 20px; padding: 4px; object-fit: contain; border: 1px solid #172236; border-radius: 8px; background: #0b1424; }
+  .head em { margin-left: auto; padding: 2px 8px; border-radius: 6px; border: 1px solid #25344f; font-size: 11px; font-style: normal; color: var(--ds-color-copy); }
   small { display: block; font-size: 11.5px; line-height: 1.5; color: var(--ds-color-copy-subtle); }
   strong { font-weight: 600; }
 
   .rows { padding: 4px 18px; }
   .rows li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 0; }
-  .rows li + li { border-top: 1px solid #ffffff0f; }
+  .rows li + li { border-top: 1px solid #172236; }
   .what { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
-  .chip { flex: none; padding: 3px 9px; border-radius: 6px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); font-size: 11.5px; font-weight: 600; }
+  .chip { flex: none; padding: 3px 9px; border-radius: 6px; border: 1px solid color-mix(in srgb, currentColor 32%, transparent); background: color-mix(in srgb, currentColor 10%, transparent); font-size: 11.5px; font-weight: 600; }
   .tone-ok { --tone: var(--ds-teal-200); }
   .tone-warn { --tone: var(--ds-orange-400); }
   .tone-bad { --tone: var(--ds-rose-400); }
   .tone-info { --tone: var(--ds-color-brand-muted); }
   .tone-muted { --tone: var(--ds-color-copy-subtle); }
   .chip { color: var(--tone); }
-  .note { margin: 8px 18px 18px; padding: 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--ds-color-brand) 45%, transparent); background: color-mix(in srgb, var(--ds-color-brand) 9%, transparent); }
+  .note { margin: 8px 18px 18px; padding: 14px; border-radius: 10px; border: 1px solid #172236; background: #060c18; }
   .note strong { display: block; margin-top: 3px; font-size: 13.5px; }
   .note p { margin-top: 4px; font-size: 12px; line-height: 1.6; color: var(--ds-color-copy); }
 
@@ -138,7 +138,7 @@ const title = windowTitle();
   .strips i.down { background: var(--ds-rose-400); }
 
   .meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 18px; }
-  .meters li { padding: 16px; border-radius: 10px; border: 1px solid #ffffff14; }
+  .meters li { padding: 16px; border-radius: 10px; border: 1px solid #172236; background: #060c18; }
   .meters strong { display: block; margin-top: 8px; font-size: 19px; letter-spacing: -.02em; }
   .meters div { height: 6px; margin-top: 14px; overflow: hidden; border-radius: 3px; background: #ffffff12; }
   .meters i { display: block; height: 100%; border-radius: 3px; background: var(--ds-color-brand); }
@@ -158,7 +158,7 @@ const title = windowTitle();
   .attachment dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
   dt { font-size: 11.5px; font-weight: 600; color: var(--ds-color-copy-subtle); }
   dd { margin-top: 3px; overflow-wrap: anywhere; font-size: 12.5px; }
-  .button { display: inline-block; margin-top: 18px; padding: 7px 14px; border-radius: 6px; border: 1px solid #ffffff4d; font-size: 12px; font-weight: 600; }
+  .button { display: inline-block; margin-top: 18px; padding: 7px 14px; border-radius: 7px; border: 1px solid #25344f; font-size: 12px; font-weight: 600; }
 
   .report { padding: 20px 18px 18px; }
   .report-title { display: block; font-size: 15px; }
