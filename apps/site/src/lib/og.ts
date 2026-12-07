@@ -1,5 +1,5 @@
 import { getCollection } from "astro:content";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
@@ -10,14 +10,19 @@ import { cloudPrice } from "./pricing";
 
 /** What one share card shows. Everything comes from the pages themselves, so a new page gets a card on the next build. */
 export type Card = {
+  /** Small label above the title, such as the docs section. */
+  kicker?: string;
   title: string;
   subtitle: string;
   visual:
     | { kind: "icon"; src: string }
     | { kind: "icons"; srcs: string[] }
+    | { kind: "none" }
     | { kind: "screen" }
     | { kind: "prices" }
     | { kind: "version"; text: string };
+  /** The picture behind the card. */
+  background?: "aurora" | "hands";
 };
 
 export const WIDTH = 1200;
@@ -51,6 +56,15 @@ export async function cards(): Promise<Map<string, Card>> {
   }
 
   const map = new Map<string, Card>([
+    [
+      "/docs/",
+      {
+        title: "DSUI documentation",
+        subtitle: "Guides, SDKs and reference",
+        kicker: "DOCS",
+        visual: { kind: "none" },
+      },
+    ],
     [
       "/",
       {
@@ -108,6 +122,7 @@ export async function cards(): Promise<Map<string, Card>> {
       },
     ],
   ]);
+  for (const [pathname, card] of docsCards()) map.set(pathname, card);
   for (const { id, data } of plugins)
     map.set(`/product/${id}/`, {
       title: data.name,
@@ -120,7 +135,47 @@ export async function cards(): Promise<Map<string, Card>> {
       subtitle: data.tagline,
       visual: { kind: "icon", src: data.logo },
     });
+  for (const key of ["/", "/cloud/"]) {
+    const card = map.get(key);
+    if (card) card.background = "hands";
+  }
   return map;
+}
+
+/** One card for every page of the documentation, read from its frontmatter. */
+function docsCards(): Map<string, Card> {
+  const root = join(site, "../docs/content/docs");
+  const found = new Map<string, Card>();
+  let files: string[] = [];
+  try {
+    files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter(
+      (file) => file.endsWith(".mdx"),
+    );
+  } catch {
+    return found;
+  }
+  const field = (head: string, name: string) => {
+    const match = new RegExp(`^${name}:\\s*(.+)$`, "m").exec(head);
+    return match?.[1]?.trim().replace(/^["']|["']$/g, "") ?? "";
+  };
+  for (const file of files) {
+    const head =
+      /^---\n([\s\S]*?)\n---/.exec(
+        readFileSync(join(root, file), "utf8"),
+      )?.[1] ?? "";
+    const title = field(head, "title");
+    if (!title) continue;
+    const slug = file.replace(/\.mdx$/, "").replace(/(^|\/)index$/, "");
+    if (!slug) continue;
+    const section = slug.split("/")[0] ?? "docs";
+    found.set(`/docs/${slug}/`, {
+      kicker: `DOCS / ${section.replace(/-/g, " ").toUpperCase()}`,
+      title,
+      subtitle: field(head, "description"),
+      visual: { kind: "none" },
+    });
+  }
+  return found;
 }
 
 const fonts = async () =>
@@ -180,8 +235,25 @@ const h = (
   props: { ...extra, style: { display: "flex", ...style }, children },
 });
 
+async function backdrop(name: "aurora" | "hands"): Promise<string> {
+  const file =
+    name === "hands"
+      ? "/assets/footer-ascii-blue.webp"
+      : "/assets/platform-aurora-grain.jpg";
+  const shade = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#020617" stop-opacity="0.94"/><stop offset="0.55" stop-color="#020617" stop-opacity="0.7"/><stop offset="1" stop-color="#020617" stop-opacity="0.35"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`,
+  );
+  const jpg = await sharp(publicFile(file))
+    .resize(WIDTH, HEIGHT, { fit: "cover" })
+    .composite([{ input: shade }])
+    .jpeg({ quality: 82 })
+    .toBuffer();
+  return `data:image/jpeg;base64,${jpg.toString("base64")}`;
+}
+
 async function visual(card: Card): Promise<Node> {
   const v = card.visual;
+  if (v.kind === "none") return h("div", {}, []);
   if (v.kind === "icon") {
     const src = await image(v.src, 200);
     return h(
@@ -284,6 +356,10 @@ async function visual(card: Card): Promise<Node> {
 }
 
 /** One share card as a PNG, in the size social networks show. */
+/** Shortens to a whole word so the card never ends mid-word. */
+const clip = (text: string) =>
+  text.length > 70 ? `${text.slice(0, 70).replace(/\s+\S*$/, "")}...` : text;
+
 export async function renderCard(card: Card): Promise<Buffer> {
   const logo = await image("/branding/logo-icon.svg", 64);
   const tree = h(
@@ -294,7 +370,9 @@ export async function renderCard(card: Card): Promise<Buffer> {
       flexDirection: "column",
       justifyContent: "space-between",
       padding: "64px 72px",
-      background: "#020617",
+      backgroundColor: "#020617",
+      backgroundImage: `url(${await backdrop(card.background ?? "aurora")})`,
+      backgroundSize: `${WIDTH}px ${HEIGHT}px`,
       fontFamily: "Inter",
       color: "#ffffff",
     },
@@ -302,6 +380,20 @@ export async function renderCard(card: Card): Promise<Buffer> {
       h("div", { alignItems: "center", gap: 16 }, [
         h("img", { width: 44, height: 44 }, undefined, { src: logo }),
         h("div", { fontSize: 32, fontWeight: 700, letterSpacing: -1 }, "DSUI"),
+        ...(card.kicker
+          ? [
+              h(
+                "div",
+                {
+                  fontSize: 22,
+                  color: "#93c5fd",
+                  marginLeft: 24,
+                  letterSpacing: 2,
+                },
+                card.kicker,
+              ),
+            ]
+          : []),
       ]),
       h(
         "div",
@@ -338,9 +430,7 @@ export async function renderCard(card: Card): Promise<Buffer> {
                   marginTop: 22,
                   lineHeight: 1.3,
                 },
-                card.subtitle.length > 70
-                  ? `${card.subtitle.slice(0, 67)}...`
-                  : card.subtitle,
+                clip(card.subtitle),
               ),
             ],
           ),
