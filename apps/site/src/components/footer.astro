@@ -1,13 +1,13 @@
 ---
 import { ConsentDialogLink } from "c15t/astro/components";
 import TalkAvatar from "@/components/talk-avatar.astro";
+import { talkUrl } from "@/lib/talk-url";
 
 const docsBaseUrl = import.meta.env.DEV
   ? "http://localhost:4322/docs"
   : "/docs";
 const discordUrl = "https://discord.gg/6vgtDbVggc";
-const calendarUrl =
-  "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ3iuWDoljrMQ03OLD1igxjaM_ksj4CRUxuDstDgoNgsuNve12C_0Mkb0XnyS09HZYFiF4jL2dEN";
+
 const navigation = [
   {
     title: "Product",
@@ -59,7 +59,7 @@ const navigation = [
           <p class="conversation-description">I’m Joachim, building DSUI. Bring your setup, questions, or ideas. Let’s see where DSUI fits.</p>
         </div>
         <div class="conversation-action">
-          <a class="call-link" href={calendarUrl} target="_blank" rel="noopener noreferrer">
+          <a class="call-link" href={talkUrl} target="_blank" rel="noopener noreferrer">
             <TalkAvatar size={40} />
             <span>Talk to us</span>
             <span class="call-arrow" aria-hidden="true">↗</span>

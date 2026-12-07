@@ -1,6 +1,8 @@
 ---
 import ProductMenu from "@/components/product-menu.astro";
+import TalkAvatar from "@/components/talk-avatar.astro";
 import { docsBaseUrl } from "@/lib/docs-url";
+import { talkUrl } from "@/lib/talk-url";
 
 const gettingStartedUrl = `${docsBaseUrl}/getting-started/quickstart`;
 const githubUrl = "https://github.com/northgraindata/dsui";
@@ -47,7 +49,7 @@ const mobileGroups = [
       />
       DSUI
     </a>
-    <div class="hidden items-center md:flex lg:gap-1 xl:absolute xl:left-1/2 xl:-translate-x-1/2">
+    <div class="hidden items-center md:flex lg:gap-1">
       <ProductMenu />
       <a
         class="rounded-lg px-3 py-2 text-sm text-copy transition-colors hover:bg-foreground/8 hover:text-foreground aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground"
@@ -91,6 +93,13 @@ const mobileGroups = [
           <path d="m12 2.7 2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.14l-5.66 2.97 1.08-6.3-4.57-4.46 6.32-.92L12 2.7Z"></path>
         </svg>
       </a>
+      <a
+        class="hidden min-h-10 items-center gap-2.5 px-2 text-sm text-copy transition-colors hover:text-foreground lg:inline-flex"
+        href={talkUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        ><TalkAvatar size={22} />Talk to sales</a
+      >
       <a
         class="hero-action hidden min-h-10 items-center rounded-lg bg-action-primary px-3.5 text-sm font-semibold text-foreground shadow-action-primary hover:shadow-action-primary-hover md:inline-flex"
         href={gettingStartedUrl}
@@ -140,7 +149,7 @@ const mobileGroups = [
       </svg>
     </button>
   </div>
-  <nav class="mt-6 grid shrink-0 gap-6" aria-label="Mobile navigation">
+  <nav class="mt-4 grid shrink-0 gap-5" aria-label="Mobile navigation">
     {mobileGroups.map((group, groupIndex) => (
       <div class="mm-item" style={`--i:${groupIndex}`}>
         <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-copy-subtle">{group.title}</p>
@@ -158,7 +167,7 @@ const mobileGroups = [
       </div>
     ))}
   </nav>
-  <a class="mm-item mm-feature my-5" style="--i:2" href="/product/" data-nav-link>
+  <a class="mm-item mm-feature my-4" style="--i:2" href="/product/" data-nav-link>
     <span class="mm-feature-copy">
       <span class="mm-feature-eyebrow">EXPLORE DSUI</span>
       <strong>Your stack.<br />One workspace.</strong>
@@ -189,6 +198,14 @@ const mobileGroups = [
         <path d="m12 2.7 2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.14l-5.66 2.97 1.08-6.3-4.57-4.46 6.32-.92L12 2.7Z"></path>
       </svg>
     </a>
+    <a
+      class="mt-1 inline-flex min-h-10 items-center justify-center gap-2.5 text-sm text-copy transition-colors hover:text-foreground"
+      href={talkUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-nav-link
+      ><TalkAvatar size={24} />Talk to sales</a
+    >
   </div>
 </div>
 
@@ -227,7 +244,7 @@ const mobileGroups = [
     isolation: isolate;
     display: block;
     flex: 1 1 0;
-    min-height: 120px;
+    min-height: 150px;
     overflow: hidden;
     padding: 21px;
     border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent);
@@ -263,7 +280,7 @@ const mobileGroups = [
   .mm-feature-art img { display: block; width: 100%; height: auto; filter: brightness(0.68) saturate(0.6); }
   .mm-feature-art::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent, rgb(2 6 23 / 75%)); }
   .mm-cta { margin-top: auto; }
-  @media (max-height: 760px) {
+  @media (max-height: 780px) {
     .mm-feature { display: none; }
     .mm-links a { min-height: 40px; }
   }
