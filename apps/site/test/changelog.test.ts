@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { inline, parseChangelog } from "../src/lib/changelog";
+import {
+  inline,
+  parseChangelog,
+  parseReleaseNotes,
+} from "../src/lib/changelog";
 
 test("a changelog becomes releases with sections and changes", () => {
   const releases = parseChangelog(`# Changelog
@@ -49,4 +53,22 @@ test("the repository changelog parses and has releases", () => {
     "utf8",
   );
   expect(parseChangelog(source).length).toBeGreaterThan(0);
+});
+
+test("generated release notes are grouped by commit type without authors", () => {
+  const sections = parseReleaseNotes(`# DSUI v1
+
+## Changes
+
+- feat(web): clean up the home dashboard (DSUI-186) — [kluczi](https://github.com/kluczi) ([aac76fd](https://github.com/x/commit/aac76fd))
+- fix: keep scores off home (#12) — [a](https://github.com/a) ([f9db9a4](https://github.com/x/commit/f9db9a4))
+- docs(dagster): document lineage — [a](https://github.com/a) ([1](https://github.com/x/commit/1))
+
+## Run with Docker
+- not a change
+`);
+  expect(sections.map((s) => s.title)).toEqual(["Added", "Changed", "Fixed"]);
+  expect(sections[0]?.changes[0]?.text).toBe("Clean up the home dashboard");
+  expect(sections[2]?.changes[0]?.text).toBe("Keep scores off home");
+  expect(sections[1]?.changes[0]?.text).toBe("Document lineage");
 });

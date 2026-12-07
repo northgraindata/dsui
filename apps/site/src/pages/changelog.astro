@@ -1,25 +1,14 @@
 ---
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import Footer from "@/components/footer.astro";
 import SiteNav from "@/components/site-nav.astro";
 import Base from "@/layouts/Base.astro";
-import { inline, parseChangelog } from "@/lib/changelog";
+import { fetchReleases, inline } from "@/lib/changelog";
 
 const title = "DSUI changelog: what changed in every release | DSUI";
 const description =
-  "Every DSUI release in one place: what was added, changed and fixed. Read from the open-source repository.";
+  "Every DSUI release in one place: what was added, changed and fixed. What was added, changed and fixed.";
 
-/** The build runs in apps/site. A build that has only this folder still works, with the link below. */
-const readSource = () => {
-  try {
-    return readFileSync(join(process.cwd(), "../../CHANGELOG.md"), "utf8");
-  } catch {
-    return "";
-  }
-};
-const source = readSource();
-const releases = parseChangelog(source);
+const releases = await fetchReleases();
 const formatDate = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
     year: "numeric",
@@ -37,7 +26,7 @@ const formatDate = (date: string) =>
         <p class="mb-5 font-mono text-[11px] tracking-[0.16em] text-brand-muted">CHANGELOG</p>
         <h1 class="text-balance text-4xl font-semibold tracking-tight sm:text-6xl">What changed in DSUI.</h1>
         <p class="mt-6 text-pretty text-base leading-7 text-copy sm:text-lg">
-          Every release, newest first. This page is read from the open-source repository, so it is always the same list you can read on GitHub.
+          Every release, newest first.
         </p>
 
         {releases.length === 0 && (
@@ -66,7 +55,7 @@ const formatDate = (date: string) =>
         </ol>
 
         <p class="more">
-          Release notes with the authors of every change are on <a href="https://github.com/northgraindata/dsui/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
+          Authors and commits for every change are on <a href="https://github.com/northgraindata/dsui/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
         </p>
       </div>
     </section>

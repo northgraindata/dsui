@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import satori from "satori";
 import sharp from "sharp";
-import { parseChangelog } from "./changelog";
+import { fetchReleases } from "./changelog";
 import { cloudPrice } from "./pricing";
 
 /** What one share card shows. Everything comes from the pages themselves, so a new page gets a card on the next build. */
@@ -46,14 +46,7 @@ export async function cards(): Promise<Map<string, Card>> {
     .sort((a, b) => a.data.order - b.data.order)
     .map(({ data }) => data.logo);
 
-  let version = "Unreleased";
-  try {
-    const source = readFileSync(join(site, "../../CHANGELOG.md"), "utf8");
-    version =
-      parseChangelog(source).find((item) => item.date)?.version ?? version;
-  } catch {
-    // Without the file the card says Unreleased.
-  }
+  const version = (await fetchReleases())[0]?.version;
 
   const map = new Map<string, Card>([
     [
@@ -86,7 +79,10 @@ export async function cards(): Promise<Map<string, Card>> {
       {
         title: "Changelog",
         subtitle: "What changed in every release",
-        visual: { kind: "version", text: version },
+        visual: {
+          kind: "version",
+          text: version ? `v${version}` : "Changelog",
+        },
       },
     ],
     [
