@@ -5,6 +5,7 @@ contentType: reference
 ---
 
 The Shaper adapter talks to a Shaper server with an API key. It has a single connection method, `api`.
+It is maintained by Taleshape in [its own repository](https://github.com/taleshape-com/dsui-shaper-adapter), not in the DSUI repository.
 
 ## Add a Shaper service
 
@@ -14,8 +15,7 @@ Declare the adapter and the service in `dsui.yaml`:
 adapters:
   shaper:
     source: git
-    repository: "git+https://github.com/northgraindata/dsui"
-    path: packages/adapter-shaper
+    repository: "git+https://github.com/taleshape-com/dsui-shaper-adapter"
 
 services:
   - id: shaper

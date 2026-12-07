@@ -22,8 +22,7 @@ connect:
     adapters:
       shaper:
         source: git
-        repository: "git+https://github.com/northgraindata/dsui"
-        path: packages/adapter-shaper
+        repository: "git+https://github.com/taleshape-com/dsui-shaper-adapter"
 
     services:
       - id: shaper
