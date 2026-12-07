@@ -12,5 +12,6 @@
   "icon": "/assets/notifications-icon.webp",
   "link": {
     "kind": "pricing"
-  }
+  },
+  "featured": true
 }

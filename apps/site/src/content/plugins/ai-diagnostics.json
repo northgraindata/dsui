@@ -12,5 +12,6 @@
   "icon": "/assets/ai-diagnostics-icon.webp",
   "link": {
     "kind": "pricing"
-  }
+  },
+  "featured": true
 }

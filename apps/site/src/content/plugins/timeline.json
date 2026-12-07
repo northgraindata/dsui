@@ -12,5 +12,6 @@
   "icon": "/assets/timeline-icon.webp",
   "link": {
     "kind": "pricing"
-  }
+  },
+  "featured": true
 }

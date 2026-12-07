@@ -17,6 +17,10 @@ export const pluginSchema = z.object({
   /** Position on the product page. */
   order: z.number().int().positive(),
   tagline: z.string().min(1),
+  /** Shown in the plugin map at the top of the product page. Kept to a chosen few so it never runs out of room. */
+  featured: z.boolean().default(false),
+  /** Set when another company makes the plugin and we list it with them. */
+  partner: z.object({ name: z.string().min(1), url: z.url() }).optional(),
   features: z.array(z.string().min(1)).length(3),
   icon: z.string().startsWith("/assets/"),
   /**

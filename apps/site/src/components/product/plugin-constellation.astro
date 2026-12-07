@@ -20,7 +20,7 @@ const { groups } = Astro.props;
     <div class:list={["cluster", `cluster-${group.id}`]} data-beam-from>
       <p>{group.name}</p>
       <ul>
-        {group.items.map(({ id, data }) => (
+        {group.items.filter(({ data }) => data.featured).map(({ id, data }) => (
           <li>
             <a href={`/product/${id}/`}>
               <img src={data.icon} alt="" width="44" height="44" />

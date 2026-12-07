@@ -1,6 +1,6 @@
 {
   "name": "Dex",
-  "group": "monitor",
+  "group": "ai",
   "plan": "open-source",
   "order": 14,
   "tagline": "Check your dbt and warehouse projects with Exmergo Dex.",
@@ -13,5 +13,9 @@
   "link": {
     "kind": "source",
     "href": "https://github.com/northgraindata/dsui/tree/main/packages/plugin-dex"
+  },
+  "partner": {
+    "name": "Exmergo",
+    "url": "https://trydex.ai"
   }
 }

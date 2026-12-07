@@ -101,12 +101,13 @@ export default definePlugin({
           <h3 class="group-name">{group.name}</h3>
           <ul class:list={["bento", `bento-${group.id}`]}>
             {group.items.map(({ id, data }) => (
-                <li id={id} class:list={["card", `card-${id}`, data.plan === "cloud" && "card-cloud"]}>
+                <li id={id} class:list={["card", `card-${id}`, data.plan === "cloud" && "card-cloud", data.partner && "card-partner"]}>
                   <a href={`/product/${id}/`}>
                     <div class="card-head">
                       <img src={data.icon} alt="" width="48" height="48" loading="lazy" />
                       <h4>{data.name}</h4>
                       {data.plan === "cloud" && <span class="badge">Cloud</span>}
+                      {data.partner && <span class="badge badge-partner">Partner</span>}
                     </div>
                     <p class="tagline">{data.tagline}</p>
                     <ul class="features">
@@ -166,6 +167,8 @@ export default definePlugin({
   .card > a { display: flex; height: 100%; flex-direction: column; padding: 22px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 13%, transparent); background: color-mix(in srgb, var(--ds-color-surface) 48%, var(--ds-color-canvas)); transition: border-color 180ms ease, box-shadow 180ms ease; }
   .card > a:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
   .card:target > a { border-color: var(--ds-color-brand); box-shadow: var(--ds-shadow-integration-featured); }
+  .card-partner > a { border-color: var(--ds-violet-400); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ds-violet-400) 55%, transparent), 0 10px 32px color-mix(in srgb, var(--ds-violet-500) 20%, transparent); }
+  .badge-partner { border-color: color-mix(in srgb, var(--ds-violet-400) 45%, transparent); background: color-mix(in srgb, var(--ds-violet-500) 22%, transparent); color: var(--ds-violet-200); }
   .card-cloud > a { border-color: color-mix(in srgb, var(--ds-color-brand) 48%, transparent); }
   .card-head { display: flex; align-items: center; gap: 12px; }
   .card-head img { width: 48px; height: 48px; object-fit: contain; }

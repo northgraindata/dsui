@@ -12,5 +12,6 @@
   "icon": "/assets/data-monitors-icon.webp",
   "link": {
     "kind": "pricing"
-  }
+  },
+  "featured": true
 }

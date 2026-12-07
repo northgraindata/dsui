@@ -13,5 +13,6 @@
   "link": {
     "kind": "source",
     "href": "https://github.com/northgraindata/dsui/tree/main/packages/plugin-status-pages#readme"
-  }
+  },
+  "featured": true
 }

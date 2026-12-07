@@ -12,5 +12,6 @@
   "icon": "/assets/mcp-icon.webp",
   "link": {
     "kind": "pricing"
-  }
+  },
+  "featured": true
 }

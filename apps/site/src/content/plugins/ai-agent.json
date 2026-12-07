@@ -13,5 +13,6 @@
   "link": {
     "kind": "docs",
     "href": "/guides/ai-assistant"
-  }
+  },
+  "featured": true
 }

@@ -12,5 +12,6 @@
   "icon": "/assets/incidents-icon.webp",
   "link": {
     "kind": "pricing"
-  }
+  },
+  "featured": true
 }

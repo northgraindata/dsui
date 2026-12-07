@@ -12,5 +12,6 @@
   "icon": "/assets/team-access-icon.webp",
   "link": {
     "kind": "pricing"
-  }
+  },
+  "featured": true
 }
