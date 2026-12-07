@@ -96,7 +96,7 @@ const snapshots = new Set(
                 <strong>{name}</strong>
                 <span>{pluginGroups[group]}</span>
               </div>
-              <em class:list={[cloud && "cloud"]}>{cloud ? "Cloud" : "Open source"}</em>
+              {cloud && <em class="cloud">Cloud</em>}
               {partner && <em class="partner">Partner</em>}
             </div>
             <h1>{content.heading}</h1>
