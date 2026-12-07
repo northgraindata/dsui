@@ -3,73 +3,117 @@ import { cloudPrice } from "@/lib/pricing";
 import { hostPrice, seatPrice, statusPagePrice } from "@/lib/vendor-bill";
 
 const flat = Number(cloudPrice.amount.replace("$", ""));
+/** One tile is this many dollars a month, for both walls. */
+const tile = 15;
 ---
 
-<section class="calc px-6 pb-24 sm:pb-32" aria-labelledby="calc-title" data-flat={flat} data-seat={seatPrice} data-host={hostPrice} data-page={statusPagePrice}>
+<section
+  class="calc px-6 pb-24 sm:pb-32"
+  aria-labelledby="calc-title"
+  data-flat={flat}
+  data-seat={seatPrice}
+  data-host={hostPrice}
+  data-page={statusPagePrice}
+  data-tile={tile}
+>
   <div class="calc-inner">
     <p class="kicker">DO THE MATH</p>
     <h2 id="calc-title">What would your team pay for the same jobs?</h2>
-    <p class="lede">Move the sliders. DSUI Cloud stays the same price.</p>
+    <p class="lede">Add people and hosts. Every tile is ${tile} a month.</p>
 
-    <div class="grid">
-      <div class="controls">
-        <label>
-          <span>People on the team <output data-out="seats">25</output></span>
-          <input type="range" min="1" max="100" value="25" data-in="seats" />
-        </label>
-        <label>
-          <span>Hosts you monitor <output data-out="hosts">30</output></span>
-          <input type="range" min="0" max="200" value="30" data-in="hosts" />
-        </label>
-        <p class="basis">
-          Incident management at ${seatPrice} a seat, host monitoring at ${hostPrice} a host and a ${statusPagePrice} status page.
-          List prices from Datadog and Statuspage. Data observability tools quote privately, so they are left out.
-        </p>
-      </div>
-
-      <div class="result" aria-live="polite">
-        <div class="row">
-          <span class="who">Tool by tool</span>
-          <div class="bar"><i data-bar="tools"></i></div>
-          <b data-out="tools">$1,299</b><small>/mo</small>
-        </div>
-        <div class="row us">
-          <span class="who">DSUI Cloud</span>
-          <div class="bar"><i data-bar="us"></i></div>
-          <b>{cloudPrice.amount}</b><small>/mo</small>
-        </div>
-        <p class="verdict" data-out="verdict"></p>
-      </div>
+    <div class="controls">
+      <label>
+        <span>People on the team <output data-out="seats">25</output></span>
+        <input type="range" min="1" max="100" value="25" data-in="seats" />
+      </label>
+      <label>
+        <span>Hosts you monitor <output data-out="hosts">30</output></span>
+        <input type="range" min="0" max="200" value="30" data-in="hosts" />
+      </label>
     </div>
+
+    <figure class="board" aria-live="polite">
+      <div class="head">
+        <p class="who">Tool by tool</p>
+        <p class="sum"><b data-out="tools">$1,299</b><small>/mo</small></p>
+      </div>
+      <ul class="legend" aria-label="What the tiles pay for">
+        <li data-kind="seat">Incident seats</li>
+        <li data-kind="host">Host monitoring</li>
+        <li data-kind="page">Status page</li>
+      </ul>
+      <div class="wall" data-wall="tools" role="img" aria-label="The monthly bill of separate tools, one tile for every $15"></div>
+
+      <div class="head us">
+        <p class="who">DSUI Cloud</p>
+        <p class="sum"><b>{cloudPrice.amount}</b><small>/mo</small></p>
+      </div>
+      <div class="wall" data-wall="us" role="img" aria-label="The DSUI Cloud price, one tile for every $15"></div>
+
+      <figcaption>
+        <span data-out="verdict"></span>
+        <small>
+          List prices: incident management ${seatPrice} a seat, host monitoring ${hostPrice} a host, status page ${statusPagePrice}.
+          Data observability tools quote privately, so they are left out.
+        </small>
+      </figcaption>
+    </figure>
   </div>
 </section>
 
 <script>
   const root = document.querySelector<HTMLElement>(".calc");
   if (root) {
-    const flat = Number(root.dataset.flat);
-    const seat = Number(root.dataset.seat);
-    const host = Number(root.dataset.host);
-    const page = Number(root.dataset.page);
+    const num = (key: string) => Number(root.dataset[key]);
+    const [flat, seat, host, page, tile] = ["flat", "seat", "host", "page", "tile"].map(num) as [number, number, number, number, number];
     const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
     const input = (name: string) => root.querySelector<HTMLInputElement>(`[data-in=${name}]`)!;
     const out = (name: string) => root.querySelector<HTMLElement>(`[data-out=${name}]`)!;
-    const bar = (name: string) => root.querySelector<HTMLElement>(`[data-bar=${name}]`)!;
+    const wall = (name: string) => root.querySelector<HTMLElement>(`[data-wall=${name}]`)!;
+    const label: Record<string, string> = {
+      seat: "of incident seats",
+      host: "of host monitoring",
+      page: "of the status page",
+      us: "of DSUI Cloud",
+    };
 
+    /** Brings the wall to exactly these tiles, popping in only the new ones. */
+    const fill = (el: HTMLElement, kinds: string[]) => {
+      while (el.children.length > kinds.length) el.lastElementChild?.remove();
+      kinds.forEach((kind, index) => {
+        let cell = el.children[index] as HTMLElement | undefined;
+        if (!cell) {
+          cell = document.createElement("i");
+          cell.style.setProperty("--n", String(Math.max(0, index - 20) % 40));
+          el.append(cell);
+        }
+        cell.dataset.kind = kind;
+        cell.title = `${money(tile)} ${label[kind]}`;
+      });
+    };
+
+    const tiles = (dollars: number) => Math.ceil(dollars / tile);
     const update = () => {
       const seats = Number(input("seats").value);
       const hosts = Number(input("hosts").value);
-      const tools = seats * seat + hosts * host + page;
+      const parts = [
+        ["seat", seats * seat],
+        ["host", hosts * host],
+        ["page", page],
+      ] as const;
+      const tools = parts.reduce((sum, [, amount]) => sum + amount, 0);
       out("seats").textContent = String(seats);
       out("hosts").textContent = String(hosts);
       out("tools").textContent = money(tools);
-      const top = Math.max(tools, flat);
-      bar("tools").style.width = `${(tools / top) * 100}%`;
-      bar("us").style.width = `${(flat / top) * 100}%`;
+      fill(
+        wall("tools"),
+        parts.flatMap(([kind, amount]) => Array<string>(tiles(amount)).fill(kind)),
+      );
+      fill(wall("us"), Array<string>(tiles(flat)).fill("us"));
       out("verdict").textContent =
         tools > flat
-          ? `That is ${money((tools - flat) * 12)} a year less with DSUI Cloud, and the price does not move when you hire.`
-          : `At this size the separate tools cost less. Self-hosted DSUI is free, and Cloud is worth it once you want us to run it.`;
+          ? `${money((tools - flat) * 12)} a year less with DSUI Cloud. Hire ten more people and the blue tiles do not change.`
+          : "At this size separate tools cost less. Self-hosted DSUI is free, and Cloud is worth it once you want us to run it.";
     };
     root.addEventListener("input", update);
     update();
@@ -77,31 +121,44 @@ const flat = Number(cloudPrice.amount.replace("$", ""));
 </script>
 
 <style>
-  .calc-inner { margin: 0 auto; max-width: 1152px; padding: 40px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 22%, transparent); border-radius: 24px; background: color-mix(in srgb, var(--ds-color-brand) 6%, var(--ds-color-canvas)); }
+  .calc-inner { margin: 0 auto; max-width: 1152px; text-align: center; }
   .kicker { margin: 0 0 16px; font: 11px/1 var(--ds-font-mono, monospace); letter-spacing: .16em; color: var(--ds-color-brand-muted); }
-  h2 { margin: 0; max-width: 640px; font-size: clamp(28px, 4vw, 44px); font-weight: 600; letter-spacing: -.04em; line-height: 1.12; text-wrap: balance; }
-  .lede { margin: 14px 0 0; color: var(--ds-color-copy); text-wrap: balance; }
-  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; margin-top: 40px; align-items: center; }
-  .controls { display: grid; gap: 28px; }
+  h2 { margin: 0 auto; max-width: 760px; font-size: clamp(32px, 5vw, 56px); font-weight: 600; letter-spacing: -.05em; line-height: 1.08; text-wrap: balance; }
+  .lede { margin: 16px 0 0; color: var(--ds-color-copy-subtle); text-wrap: balance; }
+
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin: 48px auto 0; max-width: 760px; text-align: left; }
   label { display: grid; gap: 12px; font-size: 14px; color: var(--ds-color-copy); }
   label span { display: flex; justify-content: space-between; }
   output { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ds-color-foreground); }
   input[type="range"] { width: 100%; accent-color: var(--ds-color-brand-muted); }
-  .basis { margin: 0; font-size: 12px; line-height: 1.6; color: var(--ds-color-copy-subtle); text-wrap: pretty; }
-  .result { display: grid; gap: 18px; }
-  .row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto auto; align-items: baseline; gap: 10px 14px; }
-  .who { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ds-color-copy-subtle); }
-  .bar { height: 14px; align-self: center; border-radius: 999px; background: color-mix(in srgb, var(--ds-color-foreground) 8%, transparent); overflow: hidden; }
-  .bar i { display: block; height: 100%; border-radius: inherit; background: var(--ds-color-copy-muted); transition: width .35s cubic-bezier(.16, 1, .3, 1); }
-  .us .bar i { background: var(--ds-color-brand-muted); box-shadow: 0 0 18px var(--ds-color-brand); }
-  .row b { font-size: 26px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-  .row small { color: var(--ds-color-copy-subtle); }
-  .verdict { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: var(--ds-color-foreground); text-wrap: balance; }
-  @media (max-width: 800px) {
-    .calc-inner { padding: 28px 20px; }
-    .grid { grid-template-columns: 1fr; gap: 32px; }
-    .row { grid-template-columns: 1fr auto auto; }
-    .row .bar { grid-column: 1 / -1; order: 3; }
+
+  .board { margin: 56px 0 0; text-align: left; --cols: 32; --seat: oklch(.8 .13 75); --host: oklch(.72 .15 20); --page: oklch(.72 .13 305); }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+  .head.us { margin-top: 44px; }
+  .who { margin: 0; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ds-color-copy-subtle); }
+  .sum { margin: 0; }
+  .sum b { font-size: clamp(36px, 5vw, 60px); font-weight: 600; letter-spacing: -.05em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ds-color-copy-muted); }
+  .us .sum b { color: var(--ds-color-brand-muted); }
+  .sum small { margin-left: 4px; color: var(--ds-color-copy-subtle); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0 0 14px; padding: 0; list-style: none; font-size: 12px; color: var(--ds-color-copy-subtle); }
+  .legend li::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 25%; background: var(--c); }
+  .board :global([data-kind="seat"]) { --c: var(--seat); }
+  .board :global([data-kind="host"]) { --c: var(--host); }
+  .board :global([data-kind="page"]) { --c: var(--page); }
+
+  .wall { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: clamp(3px, .5vw, 6px); min-height: 28px; }
+  .wall :global(i) { aspect-ratio: 1; border-radius: 22%; animation: pop .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--n) * 18ms); }
+  .wall[data-wall="tools"] :global(i) { background: color-mix(in srgb, var(--c) 72%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent); }
+  .wall[data-wall="us"] :global(i) { background: linear-gradient(145deg, var(--ds-color-brand-muted), var(--ds-color-brand-strong)); box-shadow: 0 0 18px color-mix(in srgb, var(--ds-color-brand) 45%, transparent); }
+  @keyframes pop { from { opacity: 0; transform: scale(.4); } }
+
+  figcaption { margin: 36px auto 0; max-width: 720px; text-align: center; font-size: 18px; line-height: 1.55; color: var(--ds-color-foreground); text-wrap: balance; }
+  figcaption small { display: block; margin-top: 14px; font-size: 12px; line-height: 1.6; color: var(--ds-color-copy-muted); text-wrap: pretty; }
+
+  @media (max-width: 760px) {
+    .board { --cols: 16; }
+    .controls { grid-template-columns: 1fr; gap: 24px; }
   }
-  @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .wall :global(i) { animation: none; } }
 </style>
