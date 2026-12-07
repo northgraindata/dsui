@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>dbt Doctor</title>
   <rect width="64" height="64" rx="12" fill="#0D1117"/>
 
   <!-- dbt mark (centered as a composition with badge) -->
