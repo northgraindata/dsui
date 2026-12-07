@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { configSchema } from "../../plugin-dbt-doctor/src/config";
 import {
@@ -60,7 +61,9 @@ function catalog(overviews: Overviews) {
 }
 
 async function setup() {
-  const root = await mkdtemp("/private/tmp/dsui-dbt-doctor-");
+  const root = await mkdtemp(
+    join(await realpath(tmpdir()), "dsui-dbt-doctor-"),
+  );
   const project = join(root, "project");
   await mkdir(project);
   await writeFile(join(project, "dbt_project.yml"), "name: shop\n");

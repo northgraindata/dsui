@@ -3,10 +3,12 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  realpath,
   rm,
   symlink,
   writeFile,
 } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   definePlugin,
@@ -81,7 +83,9 @@ test("daily Dex schedules follow installation time through DST", () => {
 });
 
 test("Dex migrates existing schedules and coalesces overlapping and overdue occurrences", async () => {
-  const root = await mkdtemp("/private/tmp/dsui-dex-schedules-");
+  const root = await mkdtemp(
+    join(await realpath(tmpdir()), "dsui-dex-schedules-"),
+  );
   const storage = createPluginStorage(root, "dex");
   try {
     const migrate = storage.migrate?.bind(storage);
@@ -140,7 +144,9 @@ test("Dex migrates existing schedules and coalesces overlapping and overdue occu
 });
 
 test("Dex starts one overdue run after restart and advances schedules for a busy project", async () => {
-  const root = await mkdtemp("/private/tmp/dsui-dex-restart-");
+  const root = await mkdtemp(
+    join(await realpath(tmpdir()), "dsui-dex-restart-"),
+  );
   const storage = createPluginStorage(root, "dex");
   let reopened: ReturnType<typeof createPluginStorage> | undefined;
   try {
@@ -219,7 +225,9 @@ test("Dex starts one overdue run after restart and advances schedules for a busy
 });
 
 test("Dex stores redacted JSON, marks oversized payloads and prunes outputs with runs", async () => {
-  const root = await mkdtemp("/private/tmp/dsui-dex-output-");
+  const root = await mkdtemp(
+    join(await realpath(tmpdir()), "dsui-dex-output-"),
+  );
   const storage = createPluginStorage(root, "dex");
   try {
     const run = createRun(storage, "demo", "manual", CHECK_STEPS);
@@ -273,7 +281,9 @@ test("Dex stores redacted JSON, marks oversized payloads and prunes outputs with
 });
 
 test("Dex reports a missing browser bundle as a configuration error", async () => {
-  const root = await mkdtemp("/private/tmp/dsui-dex-bundle-");
+  const root = await mkdtemp(
+    join(await realpath(tmpdir()), "dsui-dex-bundle-"),
+  );
   const runtime = createRuntime({
     dataDir: root,
     configPath: join(root, "missing.yaml"),
@@ -306,7 +316,9 @@ test("Dex reports a missing browser bundle as a configuration error", async () =
 });
 
 test("Dex pages, check, history, output and schedule permissions use real HTTP routes", async () => {
-  const root = await mkdtemp("/private/tmp/dsui-dex-http-test-");
+  const root = await mkdtemp(
+    join(await realpath(tmpdir()), "dsui-dex-http-test-"),
+  );
   const projectPath = join(root, "project");
   const executable = join(root, "dex");
   await mkdir(join(projectPath, ".dex"), { recursive: true });
@@ -494,7 +506,9 @@ esac
 }, 15_000);
 
 test("Dex keeps its AI chat skills off until someone turns them on", async () => {
-  const root = await mkdtemp("/private/tmp/dsui-dex-skills-");
+  const root = await mkdtemp(
+    join(await realpath(tmpdir()), "dsui-dex-skills-"),
+  );
   const storage = createPluginStorage(root, "dex");
   try {
     expect(skillsEnabled(storage)).toBe(false);
@@ -508,7 +522,9 @@ test("Dex keeps its AI chat skills off until someone turns them on", async () =>
 });
 
 test("Dex announces the first failing check and the first one that passes again", async () => {
-  const root = await mkdtemp("/private/tmp/dsui-dex-signals-");
+  const root = await mkdtemp(
+    join(await realpath(tmpdir()), "dsui-dex-signals-"),
+  );
   const storage = createPluginStorage(root, "dex");
   try {
     const emitted: { id: string; payload: { stateKey: string } }[] = [];
@@ -557,7 +573,9 @@ test("Dex announces the first failing check and the first one that passes again"
 });
 
 test("Dex adds projects only under the allowed folders, and only where Dex is set up", async () => {
-  const root = await mkdtemp("/private/tmp/dsui-dex-projects-");
+  const root = await mkdtemp(
+    join(await realpath(tmpdir()), "dsui-dex-projects-"),
+  );
   const storage = createPluginStorage(root, "dex");
   try {
     const allowed = join(root, "work");
@@ -623,7 +641,9 @@ test("Dex adds projects only under the allowed folders, and only where Dex is se
 });
 
 test("Dex reads tables, drift, incidents, spend and connector from what it kept", async () => {
-  const root = await mkdtemp("/private/tmp/dsui-dex-insights-");
+  const root = await mkdtemp(
+    join(await realpath(tmpdir()), "dsui-dex-insights-"),
+  );
   const storage = createPluginStorage(root, "dex");
   try {
     const run = createRun(storage, "demo", "manual", CHECK_STEPS);
@@ -727,7 +747,7 @@ test("Dex reads tables, drift, incidents, spend and connector from what it kept"
 });
 
 test("Dex reads coverage, metrics and its own incidents from real Dex output", async () => {
-  const root = await mkdtemp("/private/tmp/dsui-dex-real-");
+  const root = await mkdtemp(join(await realpath(tmpdir()), "dsui-dex-real-"));
   const storage = createPluginStorage(root, "dex");
   try {
     const run = createRun(storage, "demo", "manual", CHECK_STEPS);
@@ -777,7 +797,9 @@ test("Dex reads coverage, metrics and its own incidents from real Dex output", a
 });
 
 test("Dex follows a connected local dbt project and stops when the connection changes", async () => {
-  const root = await mkdtemp("/private/tmp/dsui-dex-linked-");
+  const root = await mkdtemp(
+    join(await realpath(tmpdir()), "dsui-dex-linked-"),
+  );
   const storage = createPluginStorage(root, "dex");
   try {
     const ready = join(root, "ready");
