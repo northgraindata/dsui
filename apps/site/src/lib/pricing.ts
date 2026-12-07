@@ -62,7 +62,7 @@ const fixedGroups: readonly Group[] = [
       },
       {
         label: "Built-in adapters",
-        hint: "Airflow, ClickHouse, Dagster, dbt, DuckDB, PostgreSQL, S3-compatible, Shaper and Snowflake (preview)",
+        hint: "Airflow, ClickHouse, Dagster, dbt, DuckDB, PostgreSQL, S3-compatible and Snowflake (preview)",
         values: [true, true, true],
       },
       {
