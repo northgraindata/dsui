@@ -5,8 +5,10 @@ import {
 } from "@northgraindata/dsui-plugin-sdk";
 import { z } from "zod";
 import { configSchema } from "./config.js";
+import { SCHEDULE_MINUTES, scheduleSchema } from "./contract.js";
 import {
   executeScan,
+  runSchedules,
   SCAN_JOB,
   scanInputSchema,
   startScanJob,
@@ -16,6 +18,7 @@ import { projectPage, projectsPage } from "./pages.js";
 import {
   addProjectByPath,
   addProjectFromService,
+  findProject,
   removeProject,
 } from "./projects.js";
 import {
@@ -29,6 +32,7 @@ import {
   scansResource,
 } from "./resources.js";
 import { interruptScans } from "./scans.js";
+import { saveSchedule } from "./schedules.js";
 
 export function createDbtDoctorPlugin() {
   return definePlugin({
@@ -86,6 +90,27 @@ export function createDbtDoctorPlugin() {
         }),
       });
 
+      // A procedure, not an action: only a person decides what runs unattended.
+      registry.procedure({
+        id: "set-schedule",
+        permission: "manage",
+        input: z.object({
+          projectId: projectIdSchema,
+          intervalMinutes: z
+            .number()
+            .refine((value) =>
+              SCHEDULE_MINUTES.some((allowed) => allowed === value),
+            ),
+        }),
+        output: scheduleSchema,
+        handler: (context: DoctorContext, { projectId, intervalMinutes }) =>
+          saveSchedule(
+            context.storage,
+            findProject(context.config, context.storage, projectId).id,
+            intervalMinutes,
+          ),
+      });
+
       // Only a person decides what DSUI may read.
       registry.procedure({
         id: "add-project",
@@ -119,6 +144,16 @@ export function createDbtDoctorPlugin() {
         },
       });
 
+      registry.job(
+        defineJob({
+          id: "scheduler",
+          intervalMs: 60_000,
+          concurrency: "singleton",
+          timeoutMs: 30_000,
+          run: ({ context }) =>
+            runSchedules(context, config, context.logger.warn),
+        }),
+      );
       registry.job(
         defineJob({
           id: SCAN_JOB,

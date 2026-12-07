@@ -91,7 +91,17 @@ export function AddProject({
                   data-usable={String(service.usable)}
                 >
                   <span>
-                    <strong>{service.name}</strong>
+                    <strong>
+                      {service.iconUrl && (
+                        <img
+                          src={service.iconUrl}
+                          alt=""
+                          width={18}
+                          height={18}
+                        />
+                      )}
+                      {service.name}
+                    </strong>
                     <small>
                       {service.usable
                         ? METHODS[service.method]

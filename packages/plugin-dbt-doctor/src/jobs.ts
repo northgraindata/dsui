@@ -5,8 +5,9 @@ import {
 import { z } from "zod";
 import type { DoctorConfig } from "./config.js";
 import { DoctorOutputError, runDoctor } from "./doctor.js";
-import { findProject, resolveProject } from "./projects.js";
+import { findProject, listProjects, resolveProject } from "./projects.js";
 import { createScan, failScan, finishScan, startScan } from "./scans.js";
+import { claimDue } from "./schedules.js";
 
 export const SCAN_JOB = "scan";
 
@@ -71,5 +72,26 @@ export async function executeScan(options: {
         : "The scan could not finish",
     );
     if (!(error instanceof DoctorOutputError)) throw error;
+  }
+}
+
+/** Starts the scan of every project whose schedule is due. */
+export async function runSchedules(
+  context: StartContext,
+  config: DoctorConfig,
+  warn: (message: string) => void,
+): Promise<void> {
+  const due = claimDue(
+    context.storage,
+    new Set(listProjects(config, context.storage).map((project) => project.id)),
+  );
+  for (const projectId of due) {
+    try {
+      await startScanJob(context, config, projectId);
+    } catch (error) {
+      // A scan that is still running already covers this run.
+      if (!(error instanceof PluginRequestError) || error.status !== 409)
+        warn(`Could not queue the scheduled scan of "${projectId}"`);
+    }
   }
 }

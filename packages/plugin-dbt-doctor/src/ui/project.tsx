@@ -23,6 +23,7 @@ import {
 import { ui } from "./host-ui";
 import { React } from "./react";
 import { ScanButton } from "./scan-button";
+import { ScheduleControl } from "./schedule";
 
 const TABS = [
   ["findings", "Findings"],
@@ -484,6 +485,12 @@ export function Project({
           ]}
         />
       )}
+      <ScheduleControl
+        client={client}
+        projectId={project.id}
+        schedule={project.schedule}
+        changed={changed}
+      />
       {detail.error && (
         <p role="alert" className="dd-error">
           {detail.error}

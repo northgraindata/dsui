@@ -33,6 +33,20 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 2,
+    name: "scan schedules",
+    up: (database: Database) => {
+      database.exec(`
+        CREATE TABLE schedules (
+          project_id TEXT PRIMARY KEY,
+          interval_minutes INTEGER NOT NULL,
+          next_run_at INTEGER NOT NULL
+        );
+        CREATE INDEX schedules_by_due ON schedules (next_run_at);
+      `);
+    },
+  },
 ];
 
 export function database(storage: PluginStorage): Database {

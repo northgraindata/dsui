@@ -138,3 +138,22 @@ export function ScoreRing({ scan }: { scan: ScanSummary }) {
     </div>
   );
 }
+
+/** Where a project comes from: the dbt connection's icon, or a folder. */
+export function Source({
+  name,
+  icon,
+  folder,
+}: {
+  name: string | null;
+  icon: string | null;
+  folder: string;
+}) {
+  if (!name) return <>{folder}</>;
+  return (
+    <span className="dd-source-mark">
+      {icon && <img src={icon} alt="" width={14} height={14} />}
+      Connected from {name}
+    </span>
+  );
+}

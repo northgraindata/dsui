@@ -21,6 +21,11 @@ import {
   readScan,
   trendOf,
 } from "../../plugin-dbt-doctor/src/scans";
+import {
+  claimDue,
+  readSchedules,
+  saveSchedule,
+} from "../../plugin-dbt-doctor/src/schedules";
 import { detectDbtServices } from "../../plugin-dbt-doctor/src/services";
 import { createPluginStorage } from "../src/plugins/storage";
 
@@ -254,6 +259,28 @@ test("adding by folder needs allowedRoots, a real dbt project and stays inside t
     ).rejects.toMatchObject({ status: 409 });
   } finally {
     storage.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a schedule claims a project once per interval and can be turned off", async () => {
+  const { root } = await setup();
+  const storage = createPluginStorage(root, "dbt-doctor");
+  try {
+    const known = new Set(["shop"]);
+    const start = Date.now();
+    saveSchedule(storage, "shop", 60, start);
+    expect(claimDue(storage, known, start + 59 * 60_000)).toEqual([]);
+    expect(claimDue(storage, known, start + 61 * 60_000)).toEqual(["shop"]);
+    // Claimed again only one interval after the claim, however long the host was off.
+    expect(claimDue(storage, known, start + 62 * 60_000)).toEqual([]);
+    expect(readSchedules(storage).get("shop")?.intervalMinutes).toBe(60);
+    // A schedule for a project that is gone never starts a scan.
+    saveSchedule(storage, "gone", 15, start);
+    expect(claimDue(storage, known, start + 24 * 3_600_000)).toEqual(["shop"]);
+    saveSchedule(storage, "shop", 0);
+    expect(readSchedules(storage).has("shop")).toBe(false);
+  } finally {
     await rm(root, { recursive: true, force: true });
   }
 });

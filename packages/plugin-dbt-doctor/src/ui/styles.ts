@@ -46,4 +46,9 @@ export const styles = `
 .dd-label{margin:2px 0 0;color:var(--color-muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
 .dd-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
 @media (prefers-reduced-motion:reduce){.dd-ring-value{transition:none}}
+
+.dd-source-mark { display: inline-flex; align-items: center; gap: 6px; }
+.dd-source-mark img { border-radius: 3px; flex-shrink: 0; }
+.dd-source strong { display: inline-flex; align-items: center; gap: 8px; }
+.dd-source strong img { border-radius: 4px; }
 `;

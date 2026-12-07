@@ -81,12 +81,24 @@ export type ScanDetail = z.output<typeof scanDetailSchema>;
 
 export const projectSourceSchema = z.enum(["config", "added", "dbt"]);
 
+/** How often a scan may start by itself, in minutes. 0 is off. */
+export const SCHEDULE_MINUTES = [0, 15, 60, 360, 1440] as const;
+
+export const scheduleSchema = z.object({
+  intervalMinutes: z.number(),
+  nextRunAt: z.string().nullable(),
+});
+export type Schedule = z.output<typeof scheduleSchema>;
+
 export const projectOverviewSchema = z.object({
   id: z.string(),
   name: z.string(),
   source: projectSourceSchema,
   /** The connected dbt service this project follows, when it does. */
   serviceName: z.string().nullable(),
+  /** The icon of that connection, as DSUI shows it. */
+  serviceIcon: z.string().nullable(),
+  schedule: scheduleSchema,
   removable: z.boolean(),
   /** Why a scan cannot start, such as a dbt Cloud connection. */
   unavailable: z.string().nullable(),
@@ -102,6 +114,7 @@ export const detectedServiceSchema = z.object({
   method: z.enum(["local", "cloud", "push", "unknown"]),
   /** Set when a scan can use this connection. */
   usable: z.boolean(),
+  iconUrl: z.string().nullable(),
   reason: z.string().nullable(),
   /** The id of the project already following this service. */
   linkedProjectId: z.string().nullable(),

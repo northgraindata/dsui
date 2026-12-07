@@ -8,6 +8,7 @@ import type { DoctorConfig } from "./config.js";
 import type { DetectedService, ProjectOverview } from "./contract.js";
 import { findProject, listProjects, resolveProject } from "./projects.js";
 import { listScans, readScan, trendOf } from "./scans.js";
+import { readSchedules } from "./schedules.js";
 import { detectDbtServices } from "./services.js";
 
 export type DoctorContext = PluginContext<DoctorConfig>;
@@ -36,6 +37,7 @@ export const overviewResource = defineResource({
   refresh: REFRESH,
   query: async (_input, context: DoctorContext): Promise<ProjectOverview[]> => {
     const services = await detectedNames(context);
+    const schedules = readSchedules(context.storage);
     return Promise.all(
       listProjects(context.config, context.storage).map(async (project) => {
         const resolved = await resolveProject(project, context.services);
@@ -44,8 +46,15 @@ export const overviewResource = defineResource({
           name: project.name,
           source: project.source,
           serviceName: project.serviceId
-            ? (services.get(project.serviceId) ?? null)
+            ? (services.get(project.serviceId)?.name ?? null)
             : null,
+          serviceIcon: project.serviceId
+            ? (services.get(project.serviceId)?.iconUrl ?? null)
+            : null,
+          schedule: schedules.get(project.id) ?? {
+            intervalMinutes: 0,
+            nextRunAt: null,
+          },
           removable: project.removable,
           unavailable: "unavailable" in resolved ? resolved.unavailable : null,
           lastScan: listScans(context.storage, project.id, 1)[0] ?? null,
@@ -61,11 +70,11 @@ async function detectedNames(context: DoctorContext) {
     return new Map(
       (await detectDbtServices(context.services)).map((item) => [
         item.serviceId,
-        item.name,
+        { name: item.name, iconUrl: item.iconUrl },
       ]),
     );
   } catch {
-    return new Map<string, string>();
+    return new Map<string, { name: string; iconUrl: string | null }>();
   }
 }
 
@@ -114,6 +123,7 @@ export const detectedResource = defineResource({
       name: service.name,
       method: service.method,
       usable: service.path !== null,
+      iconUrl: service.iconUrl,
       reason: service.reason,
       linkedProjectId: linked.get(service.serviceId) ?? null,
     }));

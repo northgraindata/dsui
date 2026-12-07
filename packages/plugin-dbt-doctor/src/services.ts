@@ -16,6 +16,7 @@ const overviewSchema = z
 export type DbtService = {
   serviceId: string;
   name: string;
+  iconUrl: string | null;
   method: DetectedService["method"];
   /** The project folder on this host. Only a local connection has one. */
   path: string | null;
@@ -44,7 +45,10 @@ export async function detectDbtServices(
     const page = await services.list({ cursor, limit: PAGE });
     for (const service of page.items) {
       if (service.adapter !== DBT_ADAPTER) continue;
-      found.push(await describe(services, service.id, service.name));
+      found.push({
+        ...(await describe(services, service.id, service.name)),
+        iconUrl: service.iconUrl ?? null,
+      });
     }
     cursor = page.nextCursor;
   } while (cursor);
@@ -55,7 +59,7 @@ async function describe(
   services: Catalog,
   serviceId: string,
   name: string,
-): Promise<DbtService> {
+): Promise<Omit<DbtService, "iconUrl">> {
   try {
     const overview = overviewSchema.parse(
       await services.queryResource(serviceId, "overview", undefined),

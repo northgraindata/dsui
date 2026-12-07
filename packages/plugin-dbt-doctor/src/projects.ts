@@ -225,6 +225,7 @@ export function removeProject(
   const db = database(storage);
   db.transaction(() => {
     db.query("DELETE FROM scans WHERE project_id = ?").run(projectId);
+    db.query("DELETE FROM schedules WHERE project_id = ?").run(projectId);
     db.query("DELETE FROM projects WHERE id = ?").run(projectId);
   }).immediate();
 }

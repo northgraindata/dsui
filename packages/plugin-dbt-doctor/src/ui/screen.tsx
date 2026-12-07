@@ -4,12 +4,13 @@ import { type ProjectOverview, projectOverviewSchema } from "../contract";
 import { iconUrl } from "../logo";
 import { AddProject } from "./add-project";
 import { type Client, useResource } from "./client";
-import { ago, findingsText, ScoreBadge, Spark } from "./format";
+import { ago, findingsText, ScoreBadge, Source, Spark } from "./format";
 import { ui } from "./host-ui";
 import { Project } from "./project";
 // biome-ignore lint/correctness/noUnusedImports: the classic JSX runtime reads React from scope
 import { React } from "./react";
 import { ScanButton } from "./scan-button";
+import { scheduleLabel } from "./schedule";
 import { styles } from "./styles";
 
 const nodeSchema = z.object({
@@ -44,10 +45,17 @@ function ProjectList({
               <>
                 {item.name}
                 <span className="dd-sub">
-                  {item.unavailable ??
-                    (item.source === "dbt"
-                      ? `Connected from ${item.serviceName ?? "dbt"}`
-                      : "Folder on the DSUI host")}
+                  {item.unavailable ?? (
+                    <Source
+                      name={
+                        item.source === "dbt"
+                          ? (item.serviceName ?? "dbt")
+                          : null
+                      }
+                      icon={item.serviceIcon}
+                      folder="Folder on the DSUI host"
+                    />
+                  )}
                 </span>
               </>
             ),
@@ -72,6 +80,9 @@ function ProjectList({
               <>
                 {findingsText(item.lastScan)}
                 <span className="dd-sub">
+                  {item.schedule.intervalMinutes > 0
+                    ? `${scheduleLabel(item.schedule.intervalMinutes)} · `
+                    : ""}
                   {ago(item.lastScan?.finishedAt ?? null)}
                 </span>
               </>
