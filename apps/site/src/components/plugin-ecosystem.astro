@@ -5,6 +5,7 @@ import AgentPreview from "./agent-preview.astro";
 import CapabilityPreview from "./capability-preview.astro";
 import Marquee from "./marquee.astro";
 import NotificationPreview from "./notification-preview.astro";
+import PluginScreenPreview from "./plugin-screen-preview.astro";
 
 const plugins = [
   {
@@ -95,6 +96,44 @@ const plugins = [
     accent: "var(--ds-color-brand-muted)",
     icon: "/assets/mcp-icon.webp",
   },
+  {
+    id: "incidents",
+    number: "06",
+    name: "Incidents",
+    category: "RESPOND",
+    title: "Know what is broken and who is handling it.",
+    description:
+      "Incidents open from signals or when someone declares one. Set severity, take command and follow a timeline, while AI diagnostics adds its findings and Status pages follow along.",
+    features: [
+      "Severity and commander",
+      "AI diagnostics findings",
+      "Status page notices",
+    ],
+    screenshot: "",
+    source: null,
+    cloud: true,
+    accent: "var(--ds-color-brand-muted)",
+    icon: "/assets/incidents-icon.webp",
+  },
+  {
+    id: "data-monitors",
+    number: "07",
+    name: "Data monitors",
+    category: "MONITOR",
+    title: "Catch stale data before anyone asks.",
+    description:
+      "Freshness, volume and schema monitors learn what normal looks like for each dataset and flag what is not. Datasets are discovered from your connected services.",
+    features: [
+      "Learned baselines",
+      "Schema change detection",
+      "Automatic discovery",
+    ],
+    screenshot: "",
+    source: null,
+    cloud: true,
+    accent: "var(--ds-teal-200)",
+    icon: "/assets/data-monitors-icon.webp",
+  },
 ] as const;
 interface Props {
   /** Show only these stories, with a link to the rest. */
@@ -116,7 +155,7 @@ const docsBaseUrl = import.meta.env.DEV
   <div class="mx-auto max-w-6xl px-6">
     <div class="max-w-2xl">
       <h2 id="plugins-title" class="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">More possibilities.<br />Same workspace.</h2>
-      <p class="mt-6 text-pretty text-base leading-7 text-copy sm:text-lg">Investigate problems, route notifications, and bring your team into the workspace. Add the capabilities your stack needs.</p>
+      <p class="mt-6 text-pretty text-base leading-7 text-copy sm:text-lg">Respond to incidents, catch bad data early, and bring AI into the workspace. Add the capabilities your stack needs.</p>
     </div>
 
     <div class="plugin-stories">
@@ -127,6 +166,7 @@ const docsBaseUrl = import.meta.env.DEV
             <div class="plugin-preview">
               {plugin.id === "dsui-agent" && <AgentPreview />}
               {plugin.id === "notifications" && <NotificationPreview />}
+              {(plugin.id === "incidents" || plugin.id === "data-monitors") && <PluginScreenPreview variant={plugin.id} />}
               {(plugin.id === "ai-diagnostics" || plugin.id === "team-access" || plugin.id === "mcp") && <CapabilityPreview variant={plugin.id} />}
             </div>
           </div>
