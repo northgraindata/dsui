@@ -1,7 +1,6 @@
 ---
 import { ConsentDialogLink } from "c15t/astro/components";
 import TalkAvatar from "@/components/talk-avatar.astro";
-import { cloudUrl } from "@/lib/cloud-url";
 
 const docsBaseUrl = import.meta.env.DEV
   ? "http://localhost:4322/docs"
@@ -18,9 +17,10 @@ const navigation = [
         href: `${docsBaseUrl}/getting-started/quickstart`,
       },
       { label: "Live demo", href: "https://dsui.northgraindata.com/demo" },
-      { label: "DSUI Cloud", href: cloudUrl("footer") },
+      { label: "Overview", href: "/product/" },
+      { label: "DSUI Cloud", href: "/cloud/" },
       { label: "Deployment", href: "/deployments/" },
-      { label: "Pricing", href: "/#pricing" },
+      { label: "Pricing", href: "/pricing/" },
     ],
   },
   {
@@ -28,7 +28,7 @@ const navigation = [
     links: [
       { label: "Documentation", href: docsBaseUrl },
       { label: "Integrations", href: "/integrations/" },
-      { label: "Plugins", href: "/product/" },
+      { label: "Plugins", href: "/product/#all-plugins" },
       { label: "Adapter SDK", href: `${docsBaseUrl}/adapter-sdk/overview` },
       { label: "Plugin SDK", href: `${docsBaseUrl}/plugin-sdk/overview` },
     ],
