@@ -33,3 +33,8 @@ export const billPerYear =
   12 * billLines.reduce((sum, line) => sum + (line.amount ?? 0), 0);
 
 export const dollars = (value: number) => `$${value.toLocaleString("en-US")}`;
+
+/** What the example bill is made of, so a calculator can scale it. */
+export const seatPrice = 30;
+export const hostPrice = 15;
+export const statusPagePrice = 99;

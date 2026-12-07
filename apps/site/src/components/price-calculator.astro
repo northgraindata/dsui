@@ -1,0 +1,107 @@
+---
+import { cloudPrice } from "@/lib/pricing";
+import { hostPrice, seatPrice, statusPagePrice } from "@/lib/vendor-bill";
+
+const flat = Number(cloudPrice.amount.replace("$", ""));
+---
+
+<section class="calc px-6 pb-24 sm:pb-32" aria-labelledby="calc-title" data-flat={flat} data-seat={seatPrice} data-host={hostPrice} data-page={statusPagePrice}>
+  <div class="calc-inner">
+    <p class="kicker">DO THE MATH</p>
+    <h2 id="calc-title">What would your team pay for the same jobs?</h2>
+    <p class="lede">Move the sliders. DSUI Cloud stays the same price.</p>
+
+    <div class="grid">
+      <div class="controls">
+        <label>
+          <span>People on the team <output data-out="seats">25</output></span>
+          <input type="range" min="1" max="100" value="25" data-in="seats" />
+        </label>
+        <label>
+          <span>Hosts you monitor <output data-out="hosts">30</output></span>
+          <input type="range" min="0" max="200" value="30" data-in="hosts" />
+        </label>
+        <p class="basis">
+          Incident management at ${seatPrice} a seat, host monitoring at ${hostPrice} a host and a ${statusPagePrice} status page.
+          List prices from Datadog and Statuspage. Data observability tools quote privately, so they are left out.
+        </p>
+      </div>
+
+      <div class="result" aria-live="polite">
+        <div class="row">
+          <span class="who">Tool by tool</span>
+          <div class="bar"><i data-bar="tools"></i></div>
+          <b data-out="tools">$1,299</b><small>/mo</small>
+        </div>
+        <div class="row us">
+          <span class="who">DSUI Cloud</span>
+          <div class="bar"><i data-bar="us"></i></div>
+          <b>{cloudPrice.amount}</b><small>/mo</small>
+        </div>
+        <p class="verdict" data-out="verdict"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>(".calc");
+  if (root) {
+    const flat = Number(root.dataset.flat);
+    const seat = Number(root.dataset.seat);
+    const host = Number(root.dataset.host);
+    const page = Number(root.dataset.page);
+    const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+    const input = (name: string) => root.querySelector<HTMLInputElement>(`[data-in=${name}]`)!;
+    const out = (name: string) => root.querySelector<HTMLElement>(`[data-out=${name}]`)!;
+    const bar = (name: string) => root.querySelector<HTMLElement>(`[data-bar=${name}]`)!;
+
+    const update = () => {
+      const seats = Number(input("seats").value);
+      const hosts = Number(input("hosts").value);
+      const tools = seats * seat + hosts * host + page;
+      out("seats").textContent = String(seats);
+      out("hosts").textContent = String(hosts);
+      out("tools").textContent = money(tools);
+      const top = Math.max(tools, flat);
+      bar("tools").style.width = `${(tools / top) * 100}%`;
+      bar("us").style.width = `${(flat / top) * 100}%`;
+      out("verdict").textContent =
+        tools > flat
+          ? `That is ${money((tools - flat) * 12)} a year less with DSUI Cloud, and the price does not move when you hire.`
+          : `At this size the separate tools cost less. Self-hosted DSUI is free, and Cloud is worth it once you want us to run it.`;
+    };
+    root.addEventListener("input", update);
+    update();
+  }
+</script>
+
+<style>
+  .calc-inner { margin: 0 auto; max-width: 1152px; padding: 40px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 22%, transparent); border-radius: 24px; background: color-mix(in srgb, var(--ds-color-brand) 6%, var(--ds-color-canvas)); }
+  .kicker { margin: 0 0 16px; font: 11px/1 var(--ds-font-mono, monospace); letter-spacing: .16em; color: var(--ds-color-brand-muted); }
+  h2 { margin: 0; max-width: 640px; font-size: clamp(28px, 4vw, 44px); font-weight: 600; letter-spacing: -.04em; line-height: 1.12; text-wrap: balance; }
+  .lede { margin: 14px 0 0; color: var(--ds-color-copy); text-wrap: balance; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; margin-top: 40px; align-items: center; }
+  .controls { display: grid; gap: 28px; }
+  label { display: grid; gap: 12px; font-size: 14px; color: var(--ds-color-copy); }
+  label span { display: flex; justify-content: space-between; }
+  output { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ds-color-foreground); }
+  input[type="range"] { width: 100%; accent-color: var(--ds-color-brand-muted); }
+  .basis { margin: 0; font-size: 12px; line-height: 1.6; color: var(--ds-color-copy-subtle); text-wrap: pretty; }
+  .result { display: grid; gap: 18px; }
+  .row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto auto; align-items: baseline; gap: 10px 14px; }
+  .who { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ds-color-copy-subtle); }
+  .bar { height: 14px; align-self: center; border-radius: 999px; background: color-mix(in srgb, var(--ds-color-foreground) 8%, transparent); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: inherit; background: var(--ds-color-copy-muted); transition: width .35s cubic-bezier(.16, 1, .3, 1); }
+  .us .bar i { background: var(--ds-color-brand-muted); box-shadow: 0 0 18px var(--ds-color-brand); }
+  .row b { font-size: 26px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .row small { color: var(--ds-color-copy-subtle); }
+  .verdict { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: var(--ds-color-foreground); text-wrap: balance; }
+  @media (max-width: 800px) {
+    .calc-inner { padding: 28px 20px; }
+    .grid { grid-template-columns: 1fr; gap: 32px; }
+    .row { grid-template-columns: 1fr auto auto; }
+    .row .bar { grid-column: 1 / -1; order: 3; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
