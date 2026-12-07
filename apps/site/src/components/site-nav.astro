@@ -120,7 +120,8 @@ const mobileGroups = [
   role="dialog"
   aria-modal="true"
   aria-label="Menu"
-  hidden
+  inert
+  data-open="false"
   data-nav-menu
 >
   <div class="flex items-center justify-between">
@@ -140,8 +141,8 @@ const mobileGroups = [
     </button>
   </div>
   <nav class="mt-10 grid gap-10" aria-label="Mobile navigation">
-    {mobileGroups.map((group) => (
-      <div>
+    {mobileGroups.map((group, groupIndex) => (
+      <div class="mm-item" style={`--i:${groupIndex}`}>
         <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-copy-subtle">{group.title}</p>
         <ul class="mt-3 grid">
           {group.links.map((link) => (
@@ -157,7 +158,17 @@ const mobileGroups = [
       </div>
     ))}
   </nav>
-  <div class="mt-auto grid gap-3 pt-10">
+  <a class="mm-item mm-feature mt-10" style="--i:2" href="/product/" data-nav-link>
+    <span class="mm-feature-copy">
+      <span class="mm-feature-eyebrow">EXPLORE DSUI</span>
+      <strong>Your stack.<br />One workspace.</strong>
+      <span class="mm-feature-link">Discover the product <i aria-hidden="true">↗</i></span>
+    </span>
+    <span class="mm-feature-art" aria-hidden="true">
+      <img src="/assets/nav-workspace-test.png" alt="" width="1440" height="900" loading="lazy" />
+    </span>
+  </a>
+  <div class="mm-item mt-auto grid gap-3 pt-10" style="--i:3">
     <a
       class="hero-action inline-flex min-h-12 items-center justify-center rounded-lg bg-action-primary px-4 text-base font-semibold text-foreground shadow-action-primary"
       href={gettingStartedUrl}
@@ -175,12 +186,93 @@ const mobileGroups = [
   </div>
 </div>
 
+<style>
+  .mobile-menu {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition:
+      opacity 200ms ease-out,
+      transform 320ms cubic-bezier(0.23, 1, 0.32, 1),
+      visibility 0s linear 320ms;
+  }
+  .mobile-menu[data-open="true"] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+  .mm-item {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 180ms ease-out,
+      transform 180ms ease-out;
+  }
+  .mobile-menu[data-open="true"] .mm-item {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 320ms ease-out calc(80ms + var(--i) * 55ms),
+      transform 420ms cubic-bezier(0.23, 1, 0.32, 1) calc(80ms + var(--i) * 55ms);
+  }
+  .mm-feature {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    min-height: 250px;
+    overflow: hidden;
+    padding: 21px;
+    border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent);
+    border-radius: 10px;
+    background: var(--ds-color-canvas);
+  }
+  .mm-feature::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(180deg, var(--ds-color-canvas), transparent 80%),
+      url("/assets/nav-product-background.png") center / cover;
+    opacity: 0.8;
+  }
+  .mm-feature-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; }
+  .mm-feature-eyebrow { font: 500 9px ui-monospace, monospace; letter-spacing: 0.16em; color: var(--ds-color-copy-muted); }
+  .mm-feature strong { margin-top: 12px; font-size: 25px; font-weight: 500; line-height: 1.08; letter-spacing: -0.055em; color: var(--ds-color-foreground); }
+  .mm-feature-link { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 11px; font-weight: 500; color: var(--ds-color-copy-subtle); }
+  .mm-feature i { font-style: normal; }
+  .mm-feature-art {
+    position: absolute;
+    top: 150px;
+    left: 21px;
+    right: -60px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 24%, transparent);
+    border-radius: 8px;
+    background: var(--ds-color-canvas);
+    box-shadow: -16px -12px 40px rgb(0 0 0 / 45%);
+  }
+  .mm-feature-art img { display: block; width: 100%; height: auto; filter: brightness(0.68) saturate(0.6); }
+  .mm-feature-art::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent, rgb(2 6 23 / 75%)); }
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-menu,
+    .mobile-menu[data-open="true"],
+    .mm-item,
+    .mobile-menu[data-open="true"] .mm-item {
+      transform: none;
+      transition: opacity 120ms linear;
+    }
+  }
+</style>
+
 <script>
   const toggle = document.querySelector<HTMLButtonElement>("[data-nav-toggle]");
   const menu = document.querySelector<HTMLElement>("[data-nav-menu]");
   const setOpen = (open: boolean) => {
     if (!toggle || !menu) return;
-    menu.hidden = !open;
+    menu.dataset.open = String(open);
+    menu.inert = !open;
     toggle.setAttribute("aria-expanded", String(open));
     document.documentElement.style.overflow = open ? "hidden" : "";
     if (open) menu.querySelector<HTMLElement>("[data-nav-close]")?.focus();
@@ -190,10 +282,10 @@ const mobileGroups = [
   menu?.querySelector("[data-nav-close]")?.addEventListener("click", () => setOpen(false));
   menu?.querySelectorAll("[data-nav-link]").forEach((link) => link.addEventListener("click", () => setOpen(false)));
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && menu && !menu.hidden) setOpen(false);
+    if (event.key === "Escape" && menu?.dataset.open === "true") setOpen(false);
   });
   window.matchMedia("(min-width: 768px)").addEventListener("change", (event) => {
-    if (event.matches && menu && !menu.hidden) setOpen(false);
+    if (event.matches && menu?.dataset.open === "true") setOpen(false);
   });
   import "@/scripts/github-stars";
   import "@/scripts/page-analytics";
