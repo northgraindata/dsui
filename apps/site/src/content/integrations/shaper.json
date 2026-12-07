@@ -11,7 +11,7 @@
   ],
   "logo": "/assets/logos/shaper.svg",
   "docs": "/integrations/shaper",
-  "source": "https://github.com/northgraindata/dsui/tree/main/packages/adapter-shaper",
+  "source": "https://github.com/taleshape-com/dsui-shaper-adapter",
   "partner": {
     "name": "Taleshape",
     "url": "https://github.com/taleshape-com/shaper"
