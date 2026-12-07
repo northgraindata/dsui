@@ -15,18 +15,18 @@
     "@northgraindata/dsui-plugin-sdk": "workspace:*",
     "@northgraindata/dsui-renderer": "workspace:*",
     "@northgraindata/dsui-ui": "workspace:*",
-    "@tailwindcss/vite": "^4.1.13",
-    "@tanstack/react-router": "^1.132.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-router": "^1.170.46",
     "@vitejs/plugin-react": "^5.0.2",
     "gsap": "^3.15.1",
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwindcss": "^4.1.13",
     "vite": "^7.1.7"
   },
   "devDependencies": {
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "typescript": "^5.9.2"
   }
 }
