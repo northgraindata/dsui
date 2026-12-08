@@ -3,7 +3,10 @@ import Marquee from "@/components/marquee.astro";
 import SiteCta from "@/components/site-cta.astro";
 import { pluginMarqueeItems } from "@/lib/plugin-marquee";
 import { cloudPrice } from "@/lib/pricing";
-import { billPerYear, dollars } from "@/lib/vendor-bill";
+import { billSets, dollars, setCost } from "@/lib/vendor-bill";
+
+const [smallest] = billSets;
+const billPerYear = smallest ? 12 * setCost(smallest, smallest.team) : 0;
 
 const plugins = await pluginMarqueeItems();
 ---

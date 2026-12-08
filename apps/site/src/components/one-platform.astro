@@ -1,76 +1,164 @@
 ---
-import { billLines, billPerYear, dollars } from "@/lib/vendor-bill";
+import { getEntry } from "astro:content";
+import Marquee from "@/components/marquee.astro";
+import { pluginMarqueeItems } from "@/lib/plugin-marquee";
+import { cloudPrice } from "@/lib/pricing";
+import {
+  billNote,
+  billSets,
+  dollars,
+  lineCost,
+  setCost,
+} from "@/lib/vendor-bill";
 
-/* DSUI's own price is shown below this section, in the Cloud call to action. */
-const logos = {
-  Sifflet: "sifflet.png",
-  "Monte Carlo": "montecarlo.png",
-  Datadog: "datadog.svg",
-  "incident.io": "incidentio.png",
-  PagerDuty: "pagerduty.svg",
-  Statuspage: "statuspage.svg",
-} as const;
+/** The plugins that are not one of the rows above, so the count is what you get on top. */
+const shown = new Set(
+  billSets.flatMap((set) => set.lines.map((line) => line.plugin)),
+);
+const extras = (await pluginMarqueeItems()).filter(
+  (item) => !shown.has(item.href.split("/")[2] as never),
+);
+
+const cloudPerMonth = Number(cloudPrice.amount.replace("$", ""));
+
+/** Each set, with the DSUI plugin that does each job and its own icon. */
+const sets = await Promise.all(
+  billSets.map(async (set) => ({
+    ...set,
+    monthly: setCost(set, set.team),
+    lines: await Promise.all(
+      set.lines.map(async (line) => {
+        const plugin = await getEntry("plugins", line.plugin);
+        if (!plugin)
+          throw new Error(`Unknown plugin ${line.plugin} in the vendor bill`);
+        return { ...line, plugin, cost: lineCost(line, set.team) };
+      }),
+    ),
+  })),
+);
 ---
 
 <section id="one-platform" class="platform px-6 pb-16" aria-labelledby="platform-title">
   <div class="platform-inner">
     <div class="intro">
-      <h2 id="platform-title">One tool per job adds up.</h2>
-      <p class="yearly"><b data-roll={dollars(billPerYear)}>{dollars(billPerYear)}</b><span>+/year</span></p>
-      <p class="answer">DSUI puts these jobs in one workspace, next to the data tools you already run.</p>
-      <a href="/pricing/">See DSUI pricing <span aria-hidden="true">→</span></a>
+      <h2 id="platform-title">Fewer data tools. Not another one.</h2>
+      <div class="sets" role="tablist" aria-label="Company size">
+        {sets.map((set, index) => (
+          <button type="button" role="tab" id={`bill-tab-${set.id}`} aria-controls={`bill-${set.id}`} aria-selected={index === 0 ? "true" : "false"} tabindex={index === 0 ? 0 : -1} data-set={set.id}>
+            {set.label}<small>{set.size}</small>
+          </button>
+        ))}
+      </div>
     </div>
 
-    <div>
-      <ul class="bill" aria-label="What the example team pays each month">
-        {billLines.map((line) => (
-          <li>
-            <span class="marks">
-              {line.vendors.map((name) => (
-                <img src={`/assets/vendors/${logos[name]}`} width="16" height="16" alt={name} title={name} loading="lazy" />
-              ))}
-            </span>
-            <span class="what">{line.job}<small>{line.basis}</small></span>
-            <span class:list={["cost", { quoted: line.amount === undefined }]}>
-              {line.amount === undefined ? "on quote" : <>{dollars(line.amount)}<small>/mo</small></>}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p class="footnote">List prices from each vendor's pricing page. Names and logos belong to their owners.</p>
+    {sets.map((set, index) => (
+      <div class="panel" role="tabpanel" id={`bill-${set.id}`} aria-labelledby={`bill-tab-${set.id}`} hidden={index !== 0}>
+        <p class="swap">
+          <span class="was"><b>{dollars(set.monthly)}</b><small>/mo, one tool per job</small></span>
+          <span class="to" aria-hidden="true">→</span>
+          <span class="now"><b>{cloudPrice.amount}</b><small>/mo, all of it in DSUI Cloud</small></span>
+        </p>
+        <p class="answer">For a team of {set.team}. You save <strong>{dollars(12 * (set.monthly - cloudPerMonth))}</strong> a year, and the DSUI price stays the same as the team grows. <a href="/pricing/#calc-title">Do the math for your team <span aria-hidden="true">→</span></a></p>
+
+        <ul class="bill" aria-label={`What a ${set.label.toLowerCase()} pays for each job, and the DSUI plugin that does it`}>
+          {set.lines.map((line) => (
+            <li>
+              <div class="theirs">
+                <img class="mark" src={`/assets/vendors/${line.logo}`} width="28" height="28" alt="" loading="lazy" />
+                <span class="what">{line.vendor}<small>{line.job} · {line.basis}{line.perPerson ? `, ${set.team} people at ${dollars(line.amount)}` : ""}</small></span>
+                <span class="cost">{line.estimate && <em>about</em>}{dollars(line.cost)}<small>/mo</small></span>
+              </div>
+              <span class="arrow" aria-hidden="true">→</span>
+              <a class="ours" href={`/product/${line.plugin.id}/`}>
+                <img src={line.plugin.data.icon} width="28" height="28" alt="" loading="lazy" />
+                <span class="what">{line.plugin.data.name}<small>Included in DSUI</small></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+    <div class="extras">
+      <p class="extras-title"><strong>And {extras.length} more plugins</strong> come with it, at no extra cost.</p>
+      <Marquee items={extras} labels />
     </div>
+    <p class="footnote">{billNote}</p>
   </div>
 </section>
 
 <script>
-  import { rollWhenSeen } from "@/scripts/roll-number";
-  rollWhenSeen();
+  const root = document.querySelector<HTMLElement>("#one-platform");
+  const tabs = [...(root?.querySelectorAll<HTMLButtonElement>("[role=tab]") ?? [])];
+  const select = (tab: HTMLButtonElement) => {
+    for (const other of tabs) {
+      const chosen = other === tab;
+      other.setAttribute("aria-selected", String(chosen));
+      other.tabIndex = chosen ? 0 : -1;
+      const panel = document.getElementById(other.getAttribute("aria-controls") ?? "");
+      if (panel) panel.hidden = !chosen;
+    }
+  };
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => select(tab));
+    tab.addEventListener("keydown", (event) => {
+      const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      const next = tabs[(index + step + tabs.length) % tabs.length];
+      if (!next) return;
+      select(next);
+      next.focus();
+    });
+  });
 </script>
 
 <style>
   .platform { background: var(--ds-color-canvas); color: var(--ds-color-foreground); scroll-margin-top: 100px; }
-  .platform-inner { display: grid; grid-template-columns: 1fr 1.15fr; gap: 72px; align-items: center; max-width: 1024px; margin-inline: auto; }
-  h2 { font-size: 24px; font-weight: 500; letter-spacing: -.03em; color: var(--ds-color-copy); }
-  .yearly { margin-top: 18px; font-size: clamp(52px, 7vw, 84px); font-weight: 600; line-height: 1; letter-spacing: -.055em; }
-  .yearly b { display: inline-block; font-weight: inherit; font-variant-numeric: tabular-nums; }
-  .yearly span { margin-left: 8px; font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--ds-color-copy-subtle); white-space: nowrap; }
-  .answer { max-width: 360px; margin-top: 28px; font-size: 16px; line-height: 1.65; color: var(--ds-color-copy); text-wrap: pretty; }
-  .intro a { display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 600; color: var(--ds-color-brand-muted); }
-  .intro a:hover, .intro a:focus-visible { color: var(--ds-color-foreground); }
+  .platform-inner { max-width: 1024px; margin-inline: auto; }
+  .intro { text-align: center; }
+  h2 { font-size: clamp(28px, 4vw, 44px); font-weight: 600; letter-spacing: -.045em; line-height: 1.1; text-wrap: balance; }
+  .swap { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 28px; margin-top: 28px; }
+  .swap > span:not(.to) { display: grid; gap: 4px; }
+  .swap b { font-size: clamp(40px, 6vw, 68px); font-weight: 600; line-height: 1; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+  .swap small { font-size: 13px; color: var(--ds-color-copy-subtle); }
+  .was b { color: var(--ds-color-copy-muted); text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: color-mix(in srgb, var(--ds-color-copy-muted) 70%, transparent); }
+  .now b { color: var(--ds-color-brand-muted); }
+  .to { font-size: 32px; color: var(--ds-color-copy-subtle); }
+  .answer { max-width: 560px; margin: 20px auto 0; font-size: 15px; line-height: 1.65; color: var(--ds-color-copy); text-wrap: pretty; }
+  .answer strong { font-weight: 600; color: var(--ds-color-foreground); }
+  .answer a { font-weight: 600; color: var(--ds-color-brand-muted); white-space: nowrap; }
+  .answer a:hover, .answer a:focus-visible { color: var(--ds-color-foreground); }
 
-  .bill li { display: grid; grid-template-columns: 84px 1fr auto; gap: 16px; align-items: center; padding-block: 16px; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 12%, transparent); }
+  .bill { margin-top: 48px; }
+  .bill li { display: grid; grid-template-columns: 1fr 40px minmax(220px, .7fr); align-items: center; padding-block: 14px; border-bottom: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 12%, transparent); }
   .bill li:first-child { border-top: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 12%, transparent); }
-  .marks { display: flex; }
-  .marks img { box-sizing: content-box; width: 16px; height: 16px; margin-right: -4px; padding: 5px; border: 2px solid var(--ds-color-canvas); border-radius: 999px; background: var(--ds-color-foreground); object-fit: contain; }
+  .theirs { display: grid; grid-template-columns: 28px 1fr auto; gap: 16px; align-items: center; }
+  .mark { width: 28px; height: 28px; border-radius: 7px; object-fit: contain; background: var(--ds-color-foreground); padding: 3px; box-sizing: border-box; }
+  .sets { display: inline-flex; gap: 4px; margin-top: 24px; padding: 4px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); border-radius: 14px; }
+  .sets button { display: grid; gap: 1px; padding: 8px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--ds-color-copy-subtle); transition: background-color .15s ease-out, color .15s ease-out; }
+  .sets button small { font-size: 11px; font-weight: 400; color: var(--ds-color-copy-muted); }
+  .sets button:hover { color: var(--ds-color-foreground); }
+  .sets button[aria-selected="true"] { background: color-mix(in srgb, var(--ds-color-brand) 18%, transparent); color: var(--ds-color-foreground); }
+  .sets button:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+  .panel { text-align: center; }
+  .panel .bill { text-align: left; }
+  .cost em { margin-right: 4px; font-size: 11px; font-style: normal; font-weight: 400; color: var(--ds-color-copy-muted); }
   .what { font-size: 14px; font-weight: 500; }
   .what small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--ds-color-copy-muted); }
-  .cost { font-size: 18px; font-weight: 600; letter-spacing: -.02em; text-align: right; font-variant-numeric: tabular-nums; }
+  .cost { font-size: 18px; font-weight: 600; letter-spacing: -.02em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ds-color-copy-subtle); }
   .cost small { margin-left: 2px; font-size: 12px; font-weight: 400; color: var(--ds-color-copy-muted); }
-  .cost.quoted { font-size: 13px; font-weight: 400; color: var(--ds-color-copy-subtle); }
+  .arrow { text-align: center; font-size: 18px; color: var(--ds-color-brand-muted); }
+  .ours { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 22%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--ds-color-brand) 8%, transparent); transition: border-color .15s ease-out; }
+  .ours:hover, .ours:focus-visible { border-color: color-mix(in srgb, var(--ds-color-brand-muted) 55%, transparent); }
+  .ours img { width: 28px; height: 28px; border-radius: 7px; object-fit: contain; }
+  .ours small { color: var(--ds-color-brand-muted); }
+  .footnote a { text-decoration: underline; }
+  .extras { margin-top: 36px; text-align: center; }
+  .extras-title { margin-bottom: 14px; font-size: 15px; color: var(--ds-color-copy); }
+  .extras-title strong { font-weight: 600; color: var(--ds-color-foreground); }
   .footnote { margin-top: 14px; font-size: 11px; line-height: 1.7; color: var(--ds-color-copy-muted); }
 
-  @media (max-width: 860px) {
-    .platform-inner { grid-template-columns: 1fr; gap: 40px; }
-    .bill li { grid-template-columns: 84px 1fr auto; gap: 12px; }
+  @media (max-width: 760px) {
+    .bill li { grid-template-columns: 1fr; gap: 10px; }
+    .arrow { display: none; }
   }
 </style>

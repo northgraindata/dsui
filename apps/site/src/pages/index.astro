@@ -1,10 +1,9 @@
 ---
 import AgentSkills from "@/components/agent-skills.astro";
-import BuildYourOwn from "@/components/build-your-own.astro";
 import CloudCta from "@/components/cloud-cta.astro";
 import Faq from "@/components/faq.astro";
+import FeatureIcon from "@/components/feature-icon.astro";
 import Footer from "@/components/footer.astro";
-import HowItWorks from "@/components/how-it-works.astro";
 import ShotWindow from "@/components/integrations/shot-window.astro";
 import Mission from "@/components/mission.astro";
 import OnePlatform from "@/components/one-platform.astro";
@@ -60,6 +59,24 @@ const heroShots = [
     logo: "/assets/logos/snowflake.svg",
     src: "/assets/integrations/snowflake.webp",
     alt: "Snowflake compute credits in DSUI",
+  },
+  {
+    label: "Incidents",
+    logo: "/assets/incidents-icon.webp",
+    src: "/assets/integrations/hero-incidents.webp",
+    alt: "Active incidents across Airflow, PostgreSQL and ClickHouse in DSUI",
+  },
+  {
+    label: "Data monitors",
+    logo: "/assets/data-monitors-icon.webp",
+    src: "/assets/integrations/hero-data-monitors.webp",
+    alt: "Data monitors showing freshness and volume breaches in DSUI",
+  },
+  {
+    label: "Status pages",
+    logo: "/assets/status-pages-icon.webp",
+    src: "/assets/integrations/hero-status-pages.webp",
+    alt: "Status pages with component health in DSUI",
   },
 ];
 const faq = [
@@ -124,15 +141,18 @@ const faq = [
               <path d="m12 2.7 2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.14l-5.66 2.97 1.08-6.3-4.57-4.46 6.32-.92L12 2.7Z"></path>
             </svg>
           </a>
+          <p class="mb-5 text-xs font-medium uppercase tracking-widest text-brand-muted">
+            The AI-native control plane for your data stack
+          </p>
           <h1
             class="text-balance text-5xl font-semibold tracking-tighter sm:text-7xl"
           >
-            The AI-native control plane for your data stack.
+            The data platform big companies pay a fortune for. <span class="text-copy-subtle">Without the fortune.</span>
           </h1>
           <p
             class="mx-auto mt-6 max-w-2xl text-pretty text-sm leading-6 text-copy sm:text-base sm:leading-7"
           >
-            Connect your data tools and manage them from one place. Explore your infrastructure, run operations, and work across services with AI that understands your stack.
+            Keep your <span class="tool"><img src="/assets/logos/dbt.png" alt="" width="16" height="16" />dbt</span>, <span class="tool"><img src="/assets/logos/airflow.svg" alt="" width="16" height="16" />Airflow</span> and <span class="tool"><img src="/assets/logos/snowflake.svg" alt="" width="16" height="16" />warehouse</span>. Connect them with a URL and a key, and get incidents, data monitors, status pages and AI diagnostics in one place.
           </p>
           <div
             class="mx-auto mt-8 flex w-full max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row"
@@ -169,18 +189,21 @@ const faq = [
         >
           <ShotWindow shots={heroShots} />
         </div>
+          <ol class="hero-steps mx-auto mt-12 grid max-w-3xl gap-4 text-left text-sm sm:grid-cols-3">
+            <li><FeatureIcon name="server" /><p><b>Keep your tools.</b> dbt, Airflow, Snowflake and Postgres stay where they are.</p></li>
+            <li><FeatureIcon name="graph" /><p><b>Connect in minutes.</b> A URL and a key for each one. Nothing to migrate.</p></li>
+            <li><FeatureIcon name="spark" /><p><b>Get what's missing.</b> <span class="tool"><img src="/assets/incidents-icon.webp" alt="" width="16" height="16" />Incidents</span>, <span class="tool"><img src="/assets/data-monitors-icon.webp" alt="" width="16" height="16" />data monitors</span> and <span class="tool"><img src="/assets/status-pages-icon.webp" alt="" width="16" height="16" />status pages</span>, in one place.</p></li>
+          </ol>
       </div>
     </section>
     <!-- Trusted by: restore LogoStrip once customer logos are ready. -->
     <!-- <LogoStrip /> -->
-    <Mission />
     <OnePlatform />
+    <PluginEcosystem only={["incidents", "data-monitors"]} />
+    <IntegrationsSection />
+    <Mission />
     <CloudCta />
     <WhyDsui />
-    <IntegrationsSection />
-    <PluginEcosystem only={["incidents", "data-monitors"]} />
-    <HowItWorks />
-    <BuildYourOwn />
     <AgentSkills />
     <Pricing compact />
     <section id="faq" class="mx-auto max-w-6xl px-6 py-24">
@@ -189,3 +212,11 @@ const faq = [
     <Footer />
   </main>
 </Base>
+
+<style>
+  .tool { white-space: nowrap; }
+  .tool img { display: inline-block; width: 1.05em; height: 1.05em; margin-right: .3em; border-radius: 4px; object-fit: contain; vertical-align: -.18em; }
+  .hero-steps li { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--ds-color-canvas) 70%, transparent); color: var(--ds-color-copy-subtle); line-height: 1.55; backdrop-filter: blur(8px); }
+  .hero-steps :global(.feature-icon) { width: 36px; height: 36px; border-radius: 10px; }
+  .hero-steps b { display: block; margin-bottom: 2px; font-weight: 600; color: var(--ds-color-foreground); }
+</style>
