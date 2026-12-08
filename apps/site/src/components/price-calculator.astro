@@ -1,81 +1,107 @@
 ---
 import { cloudPrice } from "@/lib/pricing";
-import { hostPrice, seatPrice, statusPagePrice } from "@/lib/vendor-bill";
+import {
+  billNote,
+  billSets,
+  dollars,
+  lineCost,
+  setCost,
+} from "@/lib/vendor-bill";
 
 const flat = Number(cloudPrice.amount.replace("$", ""));
-const vendors = [
-  ["datadog.svg", "Datadog"],
-  ["incidentio.png", "incident.io"],
-  ["pagerduty.svg", "PagerDuty"],
-  ["statuspage.svg", "Statuspage"],
-] as const;
+const [first] = billSets;
+if (!first) throw new Error("The vendor bill has no sets");
+/** Per set, what is charged per person and what is fixed, for the script. */
+const model = billSets.map((set) => ({
+  id: set.id,
+  team: set.team,
+  seat: set.lines.reduce(
+    (sum, line) => sum + (line.perPerson ? line.amount : 0),
+    0,
+  ),
+  fixed: set.lines.reduce(
+    (sum, line) => sum + (line.perPerson ? 0 : line.amount),
+    0,
+  ),
+}));
 ---
 
 <section
   class="calc px-6 pb-24 sm:pb-32"
   aria-labelledby="calc-title"
   data-flat={flat}
-  data-seat={seatPrice}
-  data-host={hostPrice}
-  data-page={statusPagePrice}
+  data-model={JSON.stringify(model)}
 >
   <div class="calc-inner">
     <p class="kicker">DO THE MATH</p>
-    <h2 id="calc-title">One line goes up with your team. One doesn't.</h2>
-    <p class="lede">Drag the marker, or use the sliders.</p>
+    <h2 id="calc-title">Your tools charge per person. DSUI Cloud doesn't.</h2>
+    <p class="lede">Data observability, incident management and a status page, bought one tool at a time, against DSUI Cloud at one flat price. Pick your company's size and move the slider to match your team.</p>
+
+    <div class="sets" role="radiogroup" aria-label="Company size">
+      {billSets.map((set, index) => (
+        <label><input type="radio" name="calc-set" value={set.id} checked={index === 0} data-in="set" /><span>{set.label}<small>{set.size}</small></span></label>
+      ))}
+    </div>
 
     <div class="card">
       <div class="reads">
         <p class="read them">
-          <span class="who">Tool by tool</span>
-          <b data-out="tools">$1,299</b><small>/mo</small>
+          <span class="who">Your tools today</span>
+          <b data-out="tools">{dollars(setCost(first, first.team))}</b><small>/mo</small>
         </p>
         <p class="read gap">
           <span class="who" data-out="gapLabel">You save</span>
-          <b data-out="gap">$13,200</b><small>/year</small>
+          <b data-out="gap">$59,904</b><small>/year</small>
         </p>
         <p class="read us">
           <span class="who">DSUI Cloud</span>
-          <b>{cloudPrice.amount}</b><small>/mo</small>
+          <b>{cloudPrice.amount}</b><small>/mo, whole team</small>
         </p>
       </div>
+
+      {billSets.map((set, index) => (
+        <ul class="parts" aria-label={`What a ${set.label.toLowerCase()} pays today`} data-set={set.id} hidden={index !== 0}>
+          {set.lines.map((line) => (
+            <li>
+              <span class="part-head"><img src={`/assets/vendors/${line.logo}`} width="18" height="18" alt="" />{line.job}</span>
+              <span class="calc-line">{line.basis}{line.perPerson && <>, <output data-out="seatsLine">{set.team}</output> people × {dollars(line.amount)}</>}</span>
+              <b data-cost={line.perPerson ? line.amount : undefined}>{line.estimate && <em>about </em>}{dollars(lineCost(line, set.team))}</b>
+            </li>
+          ))}
+        </ul>
+      ))}
 
       <div class="plot" data-plot>
         <svg data-svg role="img" aria-label="Monthly cost against team size: separate tools rise with every person, DSUI Cloud stays flat"></svg>
       </div>
 
       <div class="legend">
-        <span class="key them"><i></i>Separate tools
-          <span class="logos">{vendors.map(([file, name]) => <img src={`/assets/vendors/${file}`} alt={name} title={name} width="16" height="16" />)}</span>
-        </span>
+        <span class="key them"><i></i>Your tools today</span>
         <span class="key us"><i></i>DSUI Cloud</span>
       </div>
 
       <div class="controls">
         <label>
-          <span>People on the team <output data-out="seats">25</output></span>
-          <input type="range" min="1" max="100" value="25" data-in="seats" />
-        </label>
-        <label>
-          <span>Hosts you monitor <output data-out="hosts">30</output></span>
-          <input type="range" min="0" max="200" value="30" data-in="hosts" />
+          <span>People on the team <output data-out="seats">{first.team}</output></span>
+          <input type="range" min="1" max="100" value={first.team} data-in="seats" />
         </label>
       </div>
     </div>
 
     <p class="verdict" data-out="verdict" aria-live="polite"></p>
-    <p class="basis">
-      List prices from Datadog and Statuspage: incident management ${seatPrice} a seat, host monitoring ${hostPrice} a host, status page ${statusPagePrice}.
-      Data observability tools quote privately, so they are left out.
-    </p>
+    <p class="basis">{billNote}</p>
   </div>
 </section>
 
 <script>
   const root = document.querySelector<HTMLElement>(".calc");
   if (root) {
-    const num = (key: string) => Number(root.dataset[key]);
-    const [flat, seat, host, page] = ["flat", "seat", "host", "page"].map(num) as [number, number, number, number];
+    const flat = Number(root.dataset.flat);
+    const model: { id: string; team: number; seat: number; fixed: number }[] = JSON.parse(root.dataset.model ?? "[]");
+    const current = () => {
+      const id = root.querySelector<HTMLInputElement>("[data-in=set]:checked")?.value;
+      return model.find((set) => set.id === id) ?? model[0]!;
+    };
     const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
     const input = (name: string) => root.querySelector<HTMLInputElement>(`[data-in=${name}]`)!;
     const out = (name: string) => root.querySelector<HTMLElement>(`[data-out=${name}]`)!;
@@ -87,15 +113,14 @@ const vendors = [
     const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let drawn = false;
 
-    const toolsCost = (people: number, hosts: number) => people * seat + hosts * host + page;
+    const toolsCost = (people: number) => people * current().seat + current().fixed;
 
     const render = () => {
       const people = Number(input("seats").value);
-      const hosts = Number(input("hosts").value);
       const width = Math.max(300, plot.clientWidth);
       const height = Math.round(Math.max(260, Math.min(380, width * 0.4)));
       const inner = { w: width - pad.left - pad.right, h: height - pad.top - pad.bottom };
-      const peak = toolsCost(MAX_PEOPLE, hosts);
+      const peak = toolsCost(MAX_PEOPLE);
       const step = steps.find((candidate) => peak / candidate <= 5) ?? 5000;
       const yMax = Math.ceil((peak * 1.04) / step) * step;
       const x = (p: number) => pad.left + ((p - 1) / (MAX_PEOPLE - 1)) * inner.w;
@@ -107,13 +132,13 @@ const vendors = [
       for (const p of [1, 25, 50, 75, 100])
         ticks.push(`<text class="tick" x="${x(p)}" y="${height - 10}" text-anchor="${p === 1 ? "start" : p === 100 ? "end" : "middle"}">${p === 1 ? "1 person" : p}</text>`);
 
-      const line = `M${x(1)},${y(toolsCost(1, hosts))} L${x(MAX_PEOPLE)},${y(peak)}`;
+      const line = `M${x(1)},${y(toolsCost(1))} L${x(MAX_PEOPLE)},${y(peak)}`;
       const area = `${line} L${x(MAX_PEOPLE)},${y(flat)} L${x(1)},${y(flat)} Z`;
-      const nowTools = toolsCost(people, hosts);
+      const nowTools = toolsCost(people);
       const cheaper = nowTools > flat;
       const mx = x(people);
 
-      const breakEven = (flat - hosts * host - page) / seat;
+      const breakEven = (flat - current().fixed) / current().seat;
       const flag =
         breakEven >= 1 && breakEven <= MAX_PEOPLE
           ? `<g class="flag"><line x1="${x(Math.ceil(breakEven))}" x2="${x(Math.ceil(breakEven))}" y1="${y(flat)}" y2="${pad.top + inner.h}" /><text x="${x(Math.ceil(breakEven)) + 8}" y="${pad.top + inner.h - 8}">break-even at ${Math.ceil(breakEven)}</text></g>`
@@ -149,12 +174,14 @@ const vendors = [
 
     const update = () => {
       const people = Number(input("seats").value);
-      const hosts = Number(input("hosts").value);
-      const monthly = toolsCost(people, hosts);
+      const monthly = toolsCost(people);
       const diff = (monthly - flat) * 12;
       out("seats").textContent = String(people);
-      out("hosts").textContent = String(hosts);
       out("tools").textContent = money(monthly);
+      const set = current();
+      for (const list of root.querySelectorAll<HTMLElement>(".parts")) list.hidden = list.dataset.set !== set.id;
+      for (const line of root.querySelectorAll<HTMLElement>("[data-out=seatsLine]")) line.textContent = String(people);
+      for (const cost of root.querySelectorAll<HTMLElement>("[data-cost]")) cost.textContent = money(people * Number(cost.dataset.cost));
       out("gapLabel").textContent = diff >= 0 ? "You save" : "Tools are cheaper by";
       out("gap").textContent = money(Math.abs(diff));
       root.classList.toggle("loss", diff < 0);
@@ -165,7 +192,12 @@ const vendors = [
       render();
     };
 
-    root.addEventListener("input", update);
+    root.addEventListener("input", (event) => {
+      // A new company size starts from that size's example team.
+      if (event.target instanceof HTMLInputElement && event.target.dataset.in === "set")
+        input("seats").value = String(current().team);
+      update();
+    });
     new ResizeObserver(render).observe(plot);
 
     const drag = (event: PointerEvent) => {
@@ -235,6 +267,23 @@ const vendors = [
   svg :global(.flag line) { stroke: color-mix(in srgb, var(--ds-color-foreground) 35%, transparent); stroke-dasharray: 2 4; }
   svg :global(.flag text) { fill: var(--ds-color-copy-subtle); font: 11px ui-monospace, "SF Mono", Menlo, monospace; }
 
+  .parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 22px; padding: 0; list-style: none; text-align: left; }
+  .parts li { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 12%, transparent); border-radius: 12px; font-size: 13px; color: var(--ds-color-copy); }
+  .part-head { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+  .part-head img { width: 18px; height: 18px; border-radius: 5px; object-fit: contain; background: var(--ds-color-foreground); padding: 2px; box-sizing: border-box; }
+  .parts b em { font-size: 11px; font-style: normal; font-weight: 400; color: var(--ds-color-copy-muted); }
+  .sets { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 28px auto 0; padding: 4px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); border-radius: 14px; }
+  .sets label { cursor: pointer; }
+  .sets input { position: absolute; opacity: 0; pointer-events: none; }
+  .sets span { display: grid; gap: 1px; padding: 8px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--ds-color-copy-subtle); transition: background-color .15s ease-out, color .15s ease-out; }
+  .sets small { font-size: 11px; font-weight: 400; color: var(--ds-color-copy-muted); }
+  .sets label:hover span { color: var(--ds-color-foreground); }
+  .sets input:checked + span { background: color-mix(in srgb, var(--ds-color-brand) 18%, transparent); color: var(--ds-color-foreground); }
+  .sets input:focus-visible + span { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+  .parts .calc-line { font-size: 12px; color: var(--ds-color-copy-muted); font-variant-numeric: tabular-nums; }
+  .parts b { font-size: 18px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ds-color-foreground); }
+  .parts[hidden] { display: none; }
+  @media (max-width: 640px) { .parts { grid-template-columns: 1fr; } }
   .legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 10px 0 22px; font-size: 12px; color: var(--ds-color-copy-subtle); }
   .key { display: inline-flex; align-items: center; gap: 8px; }
   .key > i { width: 18px; height: 3px; border-radius: 3px; background: var(--c); }
@@ -243,7 +292,7 @@ const vendors = [
   .logos { display: inline-flex; gap: 4px; margin-left: 4px; }
   .logos img { width: 16px; height: 16px; border-radius: 4px; background: #fff; padding: 1px; object-fit: contain; }
 
-  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--ds-color-foreground) 10%, transparent); }
+  .controls { display: grid; grid-template-columns: 1fr; gap: 32px; padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--ds-color-foreground) 10%, transparent); }
   label { display: grid; gap: 12px; font-size: 14px; color: var(--ds-color-copy); }
   label span { display: flex; justify-content: space-between; }
   output { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ds-color-foreground); }
