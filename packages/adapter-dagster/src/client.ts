@@ -17,6 +17,7 @@ import type {
   DagsterSchedule,
   DagsterSensor,
 } from "./context.js";
+import { type DagsterRunUsage, runUsageSchema } from "./costs.js";
 
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 /** Dagster's implicit job that can materialize any asset selection. */
@@ -248,6 +249,20 @@ const runsQuery = `query Runs($cursor: String) {
     ... on PythonError { message }
   }
 }`;
+const runUsageQuery = `query RunUsage($cursor: String, $after: Float, $before: Float) {
+  runsOrError(cursor: $cursor, limit: 50, filter: { updatedAfter: $after, createdBefore: $before }) {
+    __typename
+    ... on Runs {
+      results {
+        runId jobName startTime
+        repositoryOrigin { repositoryLocationName }
+        stepStats { startTime }
+        assetMaterializations { timestamp }
+      }
+    }
+    ... on PythonError { message }
+  }
+}`;
 const runQuery = `query Run($runId: ID!) {
   runOrError(runId: $runId) {
     __typename
@@ -374,6 +389,10 @@ export interface DagsterClient {
   listSchedules(signal?: AbortSignal): Promise<DagsterSchedule[]>;
   listSensors(signal?: AbortSignal): Promise<DagsterSensor[]>;
   listRuns(signal?: AbortSignal): Promise<DagsterRun[]>;
+  listRunUsage(
+    window: { after: number; before: number },
+    signal?: AbortSignal,
+  ): Promise<DagsterRunUsage[]>;
   getRun(runId: string, signal?: AbortSignal): Promise<DagsterRunDetail>;
   getRunLogs(runId: string, signal?: AbortSignal): Promise<DagsterEvent[]>;
   getJobOps(job: JobSelector, signal?: AbortSignal): Promise<DagsterOp[]>;
@@ -451,6 +470,29 @@ async function listRuns(
     cursor = batch[batch.length - 1]?.runId;
   }
   return runs;
+}
+
+const MAX_USAGE_PAGES = 400;
+
+/* An undercount would look like a saving, so too much history is an error. */
+async function listRunUsage(
+  query: Query,
+  window: { after: number; before: number },
+  signal?: AbortSignal,
+): Promise<DagsterRunUsage[]> {
+  const runs: DagsterRunUsage[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_USAGE_PAGES; page++) {
+    const result = requireType(
+      (await query(runUsageQuery, { cursor, ...window }, signal)).runsOrError,
+      "Runs",
+    );
+    const batch = z.array(runUsageSchema).parse(result.results);
+    runs.push(...batch);
+    if (batch.length < 50) return runs;
+    cursor = batch[batch.length - 1]?.runId;
+  }
+  throw new Error("Too many Dagster runs in this range; ask for fewer days");
 }
 
 async function getRun(
@@ -728,6 +770,7 @@ export function createDagsterClient(config: DagsterConfig): DagsterClient {
         }),
       ),
     listRuns: (signal) => listRuns(query, signal),
+    listRunUsage: (window, signal) => listRunUsage(query, window, signal),
     getRun: (runId, signal) => getRun(query, runId, signal),
     getRunLogs: async (runId, signal) => {
       const result = requireType(

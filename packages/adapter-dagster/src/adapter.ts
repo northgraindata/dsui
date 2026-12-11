@@ -17,6 +17,7 @@ import {
   dagsterConnectionSchema,
   dagsterPlusConnectionSchema,
 } from "./context.js";
+import { rangeSeconds, usageFromRuns, workloadsFromRuns } from "./costs.js";
 import { dagsterHealth } from "./health.js";
 import { dagsterIconUrl } from "./logo.js";
 import { navigation } from "./navigation.js";
@@ -114,9 +115,30 @@ export const dagsterAdapter = defineAdapter({
   },
   context: async (config: DagsterConfig) => ({
     client: createDagsterClient(config),
+    plus: config.method === "dagster-plus",
   }),
   latencyBudgetMs: 3_000,
   health: dagsterHealth,
+  costs: {
+    usage: async (range, ctx) =>
+      ctx.plus
+        ? usageFromRuns(
+            await ctx.client.listRunUsage(rangeSeconds(range)),
+            range,
+          )
+        : {
+            status: "not-billed",
+            reason: "Open source Dagster has no bill.",
+          },
+    workloads: async ({ range, limit }, ctx) =>
+      ctx.plus
+        ? workloadsFromRuns(
+            await ctx.client.listRunUsage(rangeSeconds(range)),
+            range,
+            limit,
+          )
+        : [],
+  },
   resources: [
     assets,
     assetGraph,

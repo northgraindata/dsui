@@ -175,6 +175,12 @@ export function createSnowflakeAdapter(createClient = createSnowflakeClient) {
     disposeContext: (ctx) => ctx.dispose(),
     latencyBudgetMs: 2_000,
     health: snowflakeHealth,
+    costs: {
+      usage: (range, ctx) => ctx.client.costUsage(range),
+      workloads: (input, ctx) => ctx.client.costWorkloads(input),
+      findings: async (ctx) =>
+        ctx.client.costFindings(await ctx.client.listWarehouses()),
+    },
     resources: [
       serverInfo,
       capabilities,

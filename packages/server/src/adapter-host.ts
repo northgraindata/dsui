@@ -3,6 +3,11 @@ import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import {
   type ActionBinding,
+  costFindingsSchema,
+  costRangeSchema,
+  costUsageSchema,
+  costWorkloadInputSchema,
+  costWorkloadsSchema,
   createAdapterInstance,
   datasetListInputSchema,
   datasetObservationsSchema,
@@ -25,7 +30,8 @@ type HostMethod =
   | "action"
   | "job"
   | "route"
-  | "datasets";
+  | "datasets"
+  | "costs";
 
 interface HostParams {
   connection?: unknown;
@@ -312,7 +318,10 @@ export async function runAdapterHost(): Promise<number> {
               schema: jsonSchemaOf(signal.schema, `signal "${signal.id}"`),
             })),
             components: [],
-            capabilities: definition.datasets ? ["datasets"] : [],
+            capabilities: [
+              ...(definition.datasets ? ["datasets"] : []),
+              ...(definition.costs ? ["costs"] : []),
+            ],
           });
           break;
         }
@@ -476,6 +485,37 @@ export async function runAdapterHost(): Promise<number> {
             );
           } else
             throw new Error(`Unknown datasets operation: ${params.target}`);
+          break;
+        }
+        case "costs": {
+          const capability = definition.costs;
+          if (!capability)
+            throw new Error("This adapter does not report costs");
+          const instance = await acquire();
+          if (params.target === "usage") {
+            const range = costRangeSchema.parse(params.input);
+            respond(
+              request.id,
+              costUsageSchema.parse(
+                await capability.usage(range, instance.context),
+              ),
+            );
+          } else if (params.target === "workloads") {
+            const input = costWorkloadInputSchema.parse(params.input);
+            respond(
+              request.id,
+              costWorkloadsSchema.parse(
+                (await capability.workloads?.(input, instance.context)) ?? [],
+              ),
+            );
+          } else if (params.target === "findings") {
+            respond(
+              request.id,
+              costFindingsSchema.parse(
+                (await capability.findings?.(instance.context)) ?? [],
+              ),
+            );
+          } else throw new Error(`Unknown costs operation: ${params.target}`);
           break;
         }
         case "job": {
