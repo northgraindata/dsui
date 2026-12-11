@@ -177,6 +177,10 @@ export class DiscordTransport implements ChatTransport {
     };
   }
 
+  async typing(channelId: string) {
+    await this.rest.post(Routes.channelTyping(channelId));
+  }
+
   async post(target: ReplyTarget, message: OutgoingMessage) {
     const sent = (await this.rest.post(
       Routes.channelMessages(target.channelId),

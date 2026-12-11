@@ -71,6 +71,11 @@ export interface ChatTransport {
   start(handlers: ChatHandlers): Promise<void>;
   stop(): Promise<void>;
   surroundings(message: IncomingMessage): Promise<Surroundings>;
+  /**
+   * Shows the bot as typing for a few seconds. Absent where a platform has no
+   * such signal, and a placeholder message stands in for it.
+   */
+  typing?(channelId: string): Promise<void>;
   /** Returns the new message's id. */
   post(target: ReplyTarget, message: OutgoingMessage): Promise<string>;
   update(
