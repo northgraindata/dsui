@@ -51,5 +51,9 @@ export function modelSecrets(config: Config) {
   return [
     config.model.apiKey,
     ...config.models.map((model) => model.apiKey),
-  ].filter(Boolean);
+    config.chat.slack?.botToken,
+    config.chat.slack?.appToken,
+    config.chat.discord?.botToken,
+    config.chat.relay?.secret,
+  ].filter((secret): secret is string => Boolean(secret));
 }

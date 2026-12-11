@@ -584,6 +584,18 @@ export class PluginRuntime {
                   403,
                 );
             },
+            runAs: (role, operation) => {
+              if (!["owner", "admin", "operator", "viewer"].includes(role))
+                throw new PluginRequestError("Unknown role", 403);
+              const principal: PluginPrincipal = this.authenticationProvider
+                ? { id: `plugin:${id}:bot`, role }
+                : { id: LOCAL_PRINCIPAL_ID, role: "owner" };
+              // Leaving the background context is what makes the checks apply
+              // when this is called from a job.
+              return this.backgroundContext.run(false, () =>
+                this.principalContext.run(principal, operation),
+              );
+            },
             require: async (serviceId, permission, action) => {
               if (this.backgroundContext.getStore()) return;
               const principal = this.principalContext.getStore();

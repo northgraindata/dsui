@@ -13,6 +13,22 @@ export function owner(context: PluginContext<Config>): string {
   if (!principal) throw new PluginRequestError("Sign in to use the agent", 403);
   return principal.id;
 }
+/**
+ * Whose conversations the signed-in person sees: their own, and for
+ * administrators also the chat bot's channel threads, never its DMs.
+ */
+function visible(context: PluginContext<Config>) {
+  const id = owner(context);
+  const role = context.access.principal?.()?.role;
+  const bot =
+    role === "owner" || role === "admin"
+      ? `plugin:${context.pluginId}:bot`
+      : id;
+  return {
+    sql: "(owner_id=? OR (owner_id=? AND json_extract(data, '$.source.direct')=0))",
+    values: [id, bot] as const,
+  };
+}
 function database(context: PluginContext<Config>) {
   const db = context.storage.openDatabase("conversations");
   db.exec(
@@ -78,30 +94,33 @@ export function readAttachmentData(
   conversationId: string,
   attachmentId: string,
 ) {
+  const { sql, values } = visible(context);
   const row = database(context)
-    .query<{ data: string }, [string, string, string]>(
-      "SELECT attachments.data FROM attachments JOIN conversations ON conversations.id = attachments.conversation_id WHERE attachments.id = ? AND conversations.id = ? AND conversations.owner_id = ?",
+    .query<{ data: string }, [string, string, string, string]>(
+      `SELECT attachments.data FROM attachments JOIN conversations ON conversations.id = attachments.conversation_id WHERE attachments.id = ? AND conversations.id = ? AND ${sql.replaceAll("owner_id", "conversations.owner_id").replace("json_extract(data,", "json_extract(conversations.data,")}`,
     )
-    .get(attachmentId, conversationId, owner(context));
+    .get(attachmentId, conversationId, ...values);
   if (!row) throw new PluginRequestError("Attachment not found", 404);
   return row.data;
 }
 export function read(context: PluginContext<Config>, id: string): Conversation {
+  const { sql, values } = visible(context);
   const row = database(context)
-    .query<{ data: string }, [string, string]>(
-      "SELECT data FROM conversations WHERE id=? AND owner_id=?",
+    .query<{ data: string }, [string, string, string]>(
+      `SELECT data FROM conversations WHERE id=? AND ${sql}`,
     )
-    .get(id, owner(context));
+    .get(id, ...values);
   if (!row) throw new PluginRequestError("Conversation not found", 404);
   return conversationSchema.parse(JSON.parse(row.data));
 }
 export async function history(context: PluginContext<Config>) {
+  const { sql, values } = visible(context);
   const rows = database(context)
-    .query<{ data: string }, [string]>(
-      "SELECT data FROM conversations WHERE owner_id=? ORDER BY updated_at DESC LIMIT 50",
+    .query<{ data: string }, [string, string]>(
+      `SELECT data FROM conversations WHERE ${sql} ORDER BY updated_at DESC LIMIT 50`,
     )
-    .all(owner(context));
-  const visible: Array<{
+    .all(...values);
+  const shown: Array<{
     id: string;
     title: string;
     status: Conversation["status"];
@@ -114,7 +133,7 @@ export async function history(context: PluginContext<Config>) {
       for (const id of new Set(conversation.accessedPluginIds))
         if (!(await context.plugins.get(id)))
           throw new PluginRequestError("Plugin access is unavailable", 403);
-      visible.push({
+      shown.push({
         id: conversation.id,
         title: conversation.title,
         status: conversation.status,
@@ -123,5 +142,5 @@ export async function history(context: PluginContext<Config>) {
       // A revoked service must also hide the conversation's title from history.
     }
   }
-  return visible;
+  return shown;
 }
