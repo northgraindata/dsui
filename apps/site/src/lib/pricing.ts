@@ -150,7 +150,7 @@ async function pluginGroup(): Promise<Group> {
       }),
       {
         label: "AI usage included",
-        hint: "AI assistant and AI diagnostics",
+        hint: "AI assistant, AI diagnostics and Ontology",
         values: [false, true, true],
       },
       {

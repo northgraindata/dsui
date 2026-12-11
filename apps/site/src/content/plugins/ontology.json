@@ -1,0 +1,16 @@
+{
+  "name": "Ontology",
+  "group": "monitor",
+  "plan": "cloud",
+  "order": 16,
+  "tagline": "See how every job and table connects.",
+  "features": [
+    "Cross-service lineage with evidence",
+    "AI finds connections in your code",
+    "Impact of a change or a failure"
+  ],
+  "icon": "/assets/ontology-icon.webp",
+  "link": {
+    "kind": "pricing"
+  }
+}

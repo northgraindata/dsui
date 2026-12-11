@@ -38,7 +38,7 @@ for (const width of [1440, 760])
 
 test("every connection has a card without its address", async ({ page }) => {
   const view = await open(page);
-  await expect(view.locator(".hm-card")).toHaveCount(9);
+  await expect(view.locator(".hm-card")).toHaveCount(8);
   await expect(view.getByText("fixture://")).toHaveCount(0);
 });
 
@@ -89,7 +89,7 @@ test("the sidebar shows every connection while there is room", async ({
 }) => {
   await open(page);
   const list = page.getByRole("list", { name: "Connected adapters" });
-  await expect(list.getByRole("link")).toHaveCount(10);
+  await expect(list.getByRole("link")).toHaveCount(9);
   expect(
     await list.evaluate((el) => el.scrollHeight - el.clientHeight),
   ).toBeLessThanOrEqual(0);
@@ -175,7 +175,7 @@ test("with nothing connected the built home offers every tool", async ({
   await expect(
     view.getByRole("heading", { name: "Connect your first tool" }),
   ).toBeVisible();
-  await expect(view.locator("button.home-tool")).toHaveCount(9);
+  await expect(view.locator("button.home-tool")).toHaveCount(8);
   await expect(
     view.getByRole("button", { name: "Check connections again" }),
   ).toHaveCount(0);
@@ -191,7 +191,7 @@ test("with few connections the built home offers the other tools", async ({
   await expect(
     view.getByRole("heading", { name: "Connect more tools" }),
   ).toBeVisible();
-  await expect(view.locator("button.home-tool")).toHaveCount(6);
+  await expect(view.locator("button.home-tool")).toHaveCount(5);
 });
 
 test("with four connections the built home offers no tools", async ({

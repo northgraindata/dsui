@@ -1,0 +1,33 @@
+seoTitle: "Cross-service data lineage with evidence | DSUI"
+description: "One graph of the jobs, scripts, tables and services in your data stack, with the evidence for every connection."
+heading: "Know what a change will break."
+intro: "Ontology draws how your services, jobs and tables connect, including the links that only exist in your code."
+preview:
+  kind: rows
+  title: "Downstream of raw.orders"
+  rows:
+    - { label: "stg_orders", detail: "Declared by dbt", value: "1 step", tone: info }
+    - { label: "fct_orders", detail: "Declared by dbt", value: "2 steps", tone: info }
+    - { label: "daily_revenue", detail: "Declared by dbt", value: "3 steps", tone: info }
+    - { label: "finance_report.py", detail: "Inferred from code", value: "4 steps", tone: warn }
+flow:
+  inputs: ["What your services report about themselves", "Code in connected repositories", "Runs reported as signals"]
+  action: "Joins them into one graph and keeps the evidence for each connection"
+  outputs: ["Upstream and downstream of any asset", "Signals when the graph changes or a failure spreads", "Connections for you to confirm or correct"]
+capabilities:
+  - { icon: graph, title: "One graph", text: "Services, jobs, scripts, models, tables and columns, across tools that do not know about each other." }
+  - { icon: code, title: "Links from code", text: "An AI model reads your repositories and finds which script loads which table." }
+  - { icon: search, title: "Evidence", text: "Every connection says how it is known, and shows the file and lines when it comes from code." }
+  - { icon: history, title: "Corrections that stay", text: "Confirm, reject, add or merge by hand. Your changes win over everything and survive refreshes." }
+notes:
+  - { icon: spark, title: "Needs a model for code", text: "Without an AI model the graph holds what your services report. Reading code and explaining assets need one." }
+  - { icon: shield, title: "Inferred means unconfirmed", text: "What AI finds is marked Inferred until a person or repeated runs confirm it." }
+  - { icon: server, title: "Any adapter", text: "Airflow, dbt, PostgreSQL, DuckDB and S3 work out of the box. For others, AI can learn how to read them." }
+worksWith:
+  - { slug: code-repository, text: "Connect the repositories the AI reads." }
+  - { slug: incidents, text: "A workflow can open an incident when a failure reaches something downstream." }
+  - { slug: notifications, text: "Send graph changes to Slack or Discord." }
+faq:
+  - { question: "Does it change anything in my systems?", answer: "No. It only reads from your services and repositories." }
+  - { question: "What does reading code cost?", answer: "A run shows an estimate first and stops at the budget you set. DSUI Cloud's managed AI usage covers it up to the plan's monthly amount." }
+  - { question: "What if a connection is wrong?", answer: "Reject it, or add the right one. Corrections are kept across every refresh and run." }
