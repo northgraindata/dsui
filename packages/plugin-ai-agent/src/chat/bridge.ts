@@ -2,6 +2,7 @@ import {
   type PluginContext,
   PluginRequestError,
 } from "@northgraindata/dsui-plugin-sdk";
+import { isRequestError } from "../agent/errors";
 import type { Config, Conversation } from "../agent/model";
 import { selectModel } from "../agent/model-config";
 import type { TurnRunner } from "../agent/turn";
@@ -243,12 +244,11 @@ export class ChatBridge {
         conversationId: thread,
       }).catch(async (error) => {
         await transport.post(target, {
-          text:
-            error instanceof PluginRequestError
-              ? error.message
-              : "I could not answer that. Check the DSUI logs.",
+          text: isRequestError(error)
+            ? error.message
+            : "I could not answer that. Check the DSUI logs.",
         });
-        if (!(error instanceof PluginRequestError)) throw error;
+        if (!isRequestError(error)) throw error;
       }),
     );
   }
@@ -368,11 +368,11 @@ export class ChatBridge {
       link();
     } catch (error) {
       await reply.finish(
-        error instanceof PluginRequestError
+        isRequestError(error)
           ? error.message
           : "I could not answer that. Check the DSUI logs.",
       );
-      if (!(error instanceof PluginRequestError)) throw error;
+      if (!isRequestError(error)) throw error;
     }
   }
 
@@ -397,7 +397,7 @@ export class ChatBridge {
     try {
       return this.turns.load(this.context, id);
     } catch (error) {
-      if (error instanceof PluginRequestError && error.status === 404) return;
+      if (isRequestError(error) && error.status === 404) return;
       throw error;
     }
   }

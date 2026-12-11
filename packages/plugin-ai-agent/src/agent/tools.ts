@@ -3,6 +3,7 @@ import {
   PluginRequestError,
   z,
 } from "@northgraindata/dsui-plugin-sdk";
+import { failureMessage } from "./errors";
 import type { Config } from "./model";
 import { pluginSkillId, pluginSkills } from "./plugin-skills";
 import { resourceNavigation } from "./resource-navigation";
@@ -309,10 +310,7 @@ export async function executeTool(
               serviceId: request.serviceId,
               resourceId: request.resourceId,
               status: "error" as const,
-              error:
-                cause instanceof PluginRequestError
-                  ? cause.message
-                  : "Resource unavailable or access denied",
+              error: failureMessage(cause),
             };
           }
         }),
