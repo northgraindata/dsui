@@ -207,7 +207,8 @@ export function Chart({ client, node }: ComponentProps) {
   return (
     <div className="flex flex-col gap-2">
       <div
-        style={{ height: 200 }}
+        // The window switch takes its own line above the 200px of plot.
+        style={{ height: windows.length > 1 ? 232 : 200 }}
         role="img"
         aria-label={describe(props.label, points)}
       >
@@ -215,10 +216,15 @@ export function Chart({ client, node }: ComponentProps) {
           data={data}
           value={latest.current?.value ?? data.at(-1)!.value}
           window={spanMs / 1000}
-          windows={windows.map((window) => ({
-            label: window.label,
-            secs: window.secs,
-          }))}
+          // One window is a span, not a choice, so it draws no switch.
+          windows={
+            windows.length > 1
+              ? windows.map((window) => ({
+                  label: window.label,
+                  secs: window.secs,
+                }))
+              : undefined
+          }
           onWindowChange={(secs) => {
             const index = windows.findIndex((window) => window.secs === secs);
             if (index >= 0) setSelected(index);

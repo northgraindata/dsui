@@ -7,6 +7,7 @@ import { Toolbar } from "../toolbar";
 import { pageOnlyUrl, resolveUrl } from "../urls";
 import {
   AssistantSwitch,
+  BigQuerySwitches,
   ClickHouseWritesSwitch,
   CodeStateSwitch,
   DbtModeSwitch,
@@ -75,7 +76,7 @@ function Controls({ scenario }: { scenario: Scenario }) {
         ) : null}
         {redesign &&
         design === "new" &&
-        /^\/services\/(airflow|clickhouse|dagster|dbt|duckdb|postgresql|snowflake|shaper)(\/|$)/.test(
+        /^\/services\/(airflow|bigquery|clickhouse|dagster|dbt|duckdb|postgresql|snowflake)(\/|$)/.test(
           pathname,
         ) ? (
           <FailureSwitch />
@@ -117,6 +118,11 @@ function Controls({ scenario }: { scenario: Scenario }) {
         design === "new" &&
         pathname.startsWith("/services/snowflake") ? (
           <SnowflakeAccessSwitch />
+        ) : null}
+        {redesign &&
+        design === "new" &&
+        pathname.startsWith("/services/bigquery") ? (
+          <BigQuerySwitches />
         ) : null}
         {redesign &&
         design === "new" &&

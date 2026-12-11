@@ -62,7 +62,6 @@ function AdapterPages({ adapter }: { adapter: ManifestAdapter }) {
           "postgresql",
           "snowflake",
           "s3",
-          "shaper",
         ].includes(adapter.id) ? (
           <a
             className="gallery-redesign"

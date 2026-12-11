@@ -1,30 +1,7 @@
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { type Connect, defineConfig, type Plugin } from "vite";
-
-/** Serves the stand-in for Shaper's embed script, in the gallery alone. */
-function shaperStub(): Plugin {
-  const serve: Connect.NextHandleFunction = (request, response, next) => {
-    if (request.url !== "/shaper-stub/embed/shaper.js") return next();
-    response.setHeader("content-type", "text/javascript");
-    // The frame has no origin of its own.
-    response.setHeader("access-control-allow-origin", "*");
-    response.end(
-      readFileSync(new URL("./stubs/shaper-embed.js", import.meta.url)),
-    );
-  };
-  return {
-    name: "shaper-embed-stub",
-    configureServer: (server) => {
-      server.middlewares.use(serve);
-    },
-    configurePreviewServer: (server) => {
-      server.middlewares.use(serve);
-    },
-  };
-}
+import { defineConfig } from "vite";
 
 /*
  * Plugins have a backend, which fixtures do not stand in for. Point this at a
@@ -51,7 +28,7 @@ export default defineConfig({
   define: {
     "import.meta.env.VITE_PLUGIN_SERVER": JSON.stringify(pluginServer ?? ""),
   },
-  plugins: [tailwindcss(), react(), shaperStub()],
+  plugins: [tailwindcss(), react()],
   // The shell renders the real web app, so it serves that app's static files
   // and must share one React copy with it.
   publicDir: "../web/public",
