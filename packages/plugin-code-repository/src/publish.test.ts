@@ -26,7 +26,7 @@ const change = draftChangeSchema.parse({
   changes: [{ path: "models/orders_daily.sql", content: "select 1" }],
 });
 const sent: { path: string; body: any }[] = [];
-let restore = () => {};
+let restore: () => void = () => undefined;
 afterEach(() => {
   restore();
   sent.length = 0;
