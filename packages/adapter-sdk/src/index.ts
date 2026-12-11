@@ -261,6 +261,29 @@ export type {
 export type { ComponentClient, ComponentProps } from "./components/runtime";
 export { componentProps } from "./components/runtime";
 export {
+  COST_MAX_DAYS,
+  COST_MAX_FINDINGS,
+  COST_MAX_RECORDS,
+  COST_MAX_WORKLOADS,
+  type CostFinding,
+  type CostRange,
+  type CostRecord,
+  type CostsCapability,
+  type CostUnit,
+  type CostUsage,
+  type CostWorkload,
+  costFindingSchema,
+  costFindingsSchema,
+  costRangeSchema,
+  costRecordSchema,
+  costUnitSchema,
+  costUsageSchema,
+  costWorkloadInputSchema,
+  costWorkloadSchema,
+  costWorkloadsSchema,
+  defineCosts,
+} from "./cost/index";
+export {
   DATASET_LIST_MAX_LIMIT,
   DATASET_OBSERVE_MAX_REFS,
   type DatasetColumn,

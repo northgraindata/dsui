@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { AnyActionDefinition } from "../action/index";
 import type { BlobStore } from "../blob";
+import type { CostsCapability } from "../cost/index";
 import type { DatasetsCapability } from "../dataset/index";
 import type { AnyJobDefinition } from "../job";
 import type { AnyPageDefinition } from "../page/index";
@@ -221,6 +222,8 @@ export interface AdapterDefinition<TContext = unknown, TConfig = unknown> {
    * declare it, so an adapter adopts it when it is ready.
    */
   readonly datasets?: DatasetsCapability<TContext>;
+  /** Says what this system costs, when it can read its own billing. */
+  readonly costs?: CostsCapability<TContext>;
 }
 
 /**
@@ -309,4 +312,6 @@ export interface DefineAdapterOptions<TContext, TConfig> {
    * @see {@link DatasetsCapability}
    */
   datasets?: DatasetsCapability<TContext>;
+  /** Reports usage, billed amounts and ways to spend less. */
+  costs?: CostsCapability<TContext>;
 }

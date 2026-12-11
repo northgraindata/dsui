@@ -22,6 +22,8 @@ The `context` that a plugin receives is more than its settings. It carries capab
 | `probe(id, { timeoutMs? })` | The service's health, score, and checks, or `null`. The host opens the connection and calls the adapter's health check |
 | `datasets.list(id, { cursor?, limit? }, { signal?, timeoutMs? })` | A page of the datasets that the service's adapter describes, or `null`. Optional |
 | `datasets.observe(id, refs, { signal?, timeoutMs? })` | The measurements of up to 500 datasets, or `null`. Optional |
+| `costs.usage(id, range, { signal?, timeoutMs? })` | What the service used or was billed per day, a request for missing settings, or `null`. Optional |
+| `costs.workloads(id, { range, limit? })` and `costs.findings(id)` | The most expensive work and ways to spend less, or `null`. Optional. See [Costs](/docs/adapter-sdk/costs) |
 
 A summary has an `id`, a `name`, the `adapter` ID, an optional `adapterName` and `iconUrl`, and `managedBy`, which is `configuration` or `ui`. It also has `capabilities`, the optional abilities that the adapter declares, such as `datasets`. A host that predates the field omits it, so read a missing value as no capabilities.
 

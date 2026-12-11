@@ -3,6 +3,13 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
+  costFindingsSchema,
+  costRangeSchema,
+  costUsageSchema,
+  costWorkloadInputSchema,
+  costWorkloadsSchema,
+} from "@northgraindata/dsui-adapter-sdk";
+import {
   DATASET_OBSERVE_MAX_REFS,
   type PluginDatasetOptions,
   PluginRequestError,
@@ -296,6 +303,44 @@ export function createRuntime(options: CreateRuntimeOptions = {}) {
       backend: adapter.backend as DatasetBackend & AdapterBackend,
     };
   };
+  /*
+   * One cost read: the same access checks as a dataset read, with a longer
+   * ceiling because billing views are slow, and the answer validated here.
+   */
+  const readCosts = async <T>(
+    id: string,
+    operation: "usage" | "workloads" | "findings",
+    input: unknown,
+    schema: { parse(value: unknown): T },
+    options?: PluginDatasetOptions,
+  ): Promise<T | null> => {
+    if (!(await pluginRuntime.canAccessService(id))) return null;
+    const source = serviceSource(config, database, id);
+    if (!source || !registry.has(source.service.adapter)) return null;
+    const adapter = registry.get(source.service.adapter);
+    if (
+      !adapter.catalog.capabilities?.includes("costs") ||
+      !adapter.backend.readCosts
+    )
+      throw new PluginRequestError(
+        "This service's adapter does not report costs",
+        422,
+      );
+    return guardDatasetCall(id, async () =>
+      schema.parse(
+        await adapter.backend.readCosts?.(
+          await connectionFor({ cipher, secrets }, source),
+          operation,
+          input,
+          {
+            ...(options?.signal ? { signal: options.signal } : {}),
+            timeoutMs: Math.min(options?.timeoutMs ?? 60_000, 180_000),
+          },
+          { persistenceNamespace: source.service.id },
+        ),
+      ),
+    );
+  };
   const datasetCallOptions = (options?: PluginDatasetOptions) => ({
     ...(options?.signal ? { signal: options.signal } : {}),
     timeoutMs: Math.min(
@@ -451,6 +496,26 @@ export function createRuntime(options: CreateRuntimeOptions = {}) {
         (await pluginRuntime.canAccessService(id))
           ? probePluginService(id, probeOptions)
           : null,
+      costs: {
+        usage: (id, range, costOptions) =>
+          readCosts(
+            id,
+            "usage",
+            costRangeSchema.parse(range),
+            costUsageSchema,
+            costOptions,
+          ),
+        workloads: (id, input, costOptions) =>
+          readCosts(
+            id,
+            "workloads",
+            costWorkloadInputSchema.parse(input),
+            costWorkloadsSchema,
+            costOptions,
+          ),
+        findings: (id, costOptions) =>
+          readCosts(id, "findings", {}, costFindingsSchema, costOptions),
+      },
       datasets: {
         list: async (id, input, datasetOptions) => {
           const target = await resolveDatasets(id);
