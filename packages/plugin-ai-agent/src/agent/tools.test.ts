@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { PluginContext } from "@northgraindata/dsui-plugin-sdk";
 import { type Config, configSchema } from "./model";
-import { executeTool } from "./tools";
+import { executeTool, toolInputSchemas } from "./tools";
 
 function harness() {
   const permissions: string[] = [];
@@ -235,5 +235,21 @@ describe("skills offered by plugins", () => {
       {},
     )) as { skills: { id: string }[] };
     expect(result.skills.some(({ id }) => id.includes("/"))).toBe(false);
+  });
+});
+
+describe("tool input", () => {
+  it("reads an object sent as JSON text and leaves other strings alone", () => {
+    const parse = (input: unknown) =>
+      toolInputSchemas.query_plugin_resource.parse({
+        pluginId: "p",
+        resourceId: "r",
+        input,
+      }).input;
+    expect(parse('{"serviceId":"shop"}')).toEqual({ serviceId: "shop" });
+    expect(parse("{}")).toEqual({});
+    expect(parse(undefined)).toEqual({});
+    expect(parse("select 1")).toBe("select 1");
+    expect(parse("{not json")).toBe("{not json");
   });
 });
