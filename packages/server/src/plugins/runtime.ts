@@ -400,6 +400,13 @@ function sortDependencies(
   return sorted;
 }
 
+const BOT_PREFIX = "plugin:";
+
+function botPrincipal(id: string): PluginPrincipal | null {
+  const role = /^plugin:[^:]+:bot:(owner|admin|operator|viewer)$/.exec(id)?.[1];
+  return role ? { id, role: role as PluginPrincipal["role"] } : null;
+}
+
 export class PluginBrowserBundleMissing extends Error {}
 
 export class PluginRuntime {
@@ -553,8 +560,10 @@ export class PluginRuntime {
                   "Authorization is unavailable",
                   403,
                 );
-              let principal: PluginPrincipal | null;
-              if (this.authenticationProvider) {
+              let principal: PluginPrincipal | null = botPrincipal(principalId);
+              if (principal) {
+                // A job the plugin's own bot started.
+              } else if (this.authenticationProvider) {
                 if (!this.authenticationProvider.resolvePrincipal)
                   throw new PluginRequestError(
                     "Authentication provider does not support delegated identity resolution",
@@ -587,8 +596,10 @@ export class PluginRuntime {
             runAs: (role, operation) => {
               if (!["owner", "admin", "operator", "viewer"].includes(role))
                 throw new PluginRequestError("Unknown role", 403);
+              // The role is part of the identity, so that a job queued by the
+              // bot can be checked again after the request is long gone.
               const principal: PluginPrincipal = this.authenticationProvider
-                ? { id: `plugin:${id}:bot`, role }
+                ? { id: `plugin:${id}:bot:${role}`, role }
                 : { id: LOCAL_PRINCIPAL_ID, role: "owner" };
               // Leaving the background context is what makes the checks apply
               // when this is called from a job.
@@ -1281,6 +1292,8 @@ export class PluginRuntime {
       !principal ||
       typeof principal.id !== "string" ||
       !principal.id ||
+      // Reserved for the identities `runAs` creates.
+      principal.id.startsWith(BOT_PREFIX) ||
       !["owner", "admin", "operator", "viewer"].includes(principal.role)
     )
       return null;
@@ -1294,7 +1307,9 @@ export class PluginRuntime {
   ): Promise<boolean> {
     if (this.securityFailure) return false;
     if (!allowed(principal, permission)) return false;
-    if (!this.authorizationProvider) return true;
+    // A bot has no teams or grants: the role an administrator chose is all
+    // that limits it.
+    if (!this.authorizationProvider || botPrincipal(principal.id)) return true;
     return (
       (await this.authorizationProvider.authorize({
         principal,

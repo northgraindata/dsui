@@ -22,6 +22,14 @@ const security = definePlugin({
   setup(registry) {
     registry.authentication({
       authenticate: () => ({ id: "tester", role: "owner" }),
+      resolvePrincipal: () => null,
+    });
+    // Like team-based access: only owners and admins see services without a team.
+    registry.authorization({
+      authorize: ({ principal, resource }) =>
+        resource?.type !== "service" ||
+        principal.role === "owner" ||
+        principal.role === "admin",
     });
   },
 });
@@ -108,7 +116,27 @@ test("runAs applies the chosen role's permissions outside a request", async () =
     });
     expect(
       await runAs("viewer", async () => context.access.principal?.()),
-    ).toEqual({ id: "plugin:bot:bot", role: "viewer" });
+    ).toEqual({ id: "plugin:bot:bot:viewer", role: "viewer" });
+  });
+});
+
+test("the chosen role, not team membership, decides what a bot reaches", async () => {
+  await withBot(true, async (context) => {
+    const { runAs, require: requireAccess, requirePrincipal } = context.access;
+    if (!(runAs && requirePrincipal)) throw new Error("capability is missing");
+    await runAs("viewer", () => requireAccess("db", "inspect"));
+    await expect(
+      runAs("viewer", () => requireAccess("db", "execute")),
+    ).rejects.toMatchObject({ status: 403 });
+    // A job it starts, such as a code fix, checks the same identity later.
+    const bot = await runAs("operator", async () =>
+      context.access.principal?.(),
+    );
+    if (!bot) throw new Error("no principal");
+    await requirePrincipal(bot.id, "db", "execute");
+    await expect(
+      requirePrincipal(bot.id, "db", "manage"),
+    ).rejects.toMatchObject({ status: 403 });
   });
 });
 

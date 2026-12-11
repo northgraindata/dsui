@@ -20,13 +20,13 @@ export function owner(context: PluginContext<Config>): string {
 function visible(context: PluginContext<Config>) {
   const id = owner(context);
   const role = context.access.principal?.()?.role;
-  const bot =
-    role === "owner" || role === "admin"
-      ? `plugin:${context.pluginId}:bot`
-      : id;
+  if (role !== "owner" && role !== "admin")
+    return { sql: "owner_id=?", values: [id] };
+  // The bot's identity ends with its role, which may have changed over time.
+  const bot = `plugin:${context.pluginId}:bot:`;
   return {
-    sql: "(owner_id=? OR (owner_id=? AND json_extract(data, '$.source.direct')=0))",
-    values: [id, bot] as const,
+    sql: "(owner_id=? OR (substr(owner_id, 1, length(?))=? AND json_extract(data, '$.source.direct')=0))",
+    values: [id, bot, bot],
   };
 }
 function database(context: PluginContext<Config>) {
@@ -96,7 +96,7 @@ export function readAttachmentData(
 ) {
   const { sql, values } = visible(context);
   const row = database(context)
-    .query<{ data: string }, [string, string, string, string]>(
+    .query<{ data: string }, string[]>(
       `SELECT attachments.data FROM attachments JOIN conversations ON conversations.id = attachments.conversation_id WHERE attachments.id = ? AND conversations.id = ? AND ${sql.replaceAll("owner_id", "conversations.owner_id").replace("json_extract(data,", "json_extract(conversations.data,")}`,
     )
     .get(attachmentId, conversationId, ...values);
@@ -106,7 +106,7 @@ export function readAttachmentData(
 export function read(context: PluginContext<Config>, id: string): Conversation {
   const { sql, values } = visible(context);
   const row = database(context)
-    .query<{ data: string }, [string, string, string]>(
+    .query<{ data: string }, string[]>(
       `SELECT data FROM conversations WHERE id=? AND ${sql}`,
     )
     .get(id, ...values);
@@ -116,7 +116,7 @@ export function read(context: PluginContext<Config>, id: string): Conversation {
 export async function history(context: PluginContext<Config>) {
   const { sql, values } = visible(context);
   const rows = database(context)
-    .query<{ data: string }, [string, string]>(
+    .query<{ data: string }, string[]>(
       `SELECT data FROM conversations WHERE ${sql} ORDER BY updated_at DESC LIMIT 50`,
     )
     .all(...values);
