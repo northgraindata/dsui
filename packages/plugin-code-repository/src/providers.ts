@@ -70,7 +70,7 @@ export async function localFolders(
   return folders.sort();
 }
 
-async function remote(
+export async function remote(
   config: Config,
   item: Pick<Connection, "provider" | "instance" | "repository">,
   signal: AbortSignal,

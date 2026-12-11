@@ -269,7 +269,12 @@ export class TurnRunner {
                 name === "execute_plugin_action"
               ) {
                 const target = await actionTarget(context, name, raw);
-                if (needsApproval(approvalMode(context, ownerId), target)) {
+                // A chat has no mode switch, and a click for every harmless
+                // step would make longer work unusable there.
+                const mode = request.chat
+                  ? "safe"
+                  : approvalMode(context, ownerId);
+                if (needsApproval(mode, target)) {
                   // The card shows the bounded copy of the input. When that
                   // copy was cut short the user could not see what they
                   // approve, so nothing runs.
