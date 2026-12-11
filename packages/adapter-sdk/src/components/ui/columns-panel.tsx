@@ -23,9 +23,23 @@ export default function ColumnsPanelView({ client, node }: ComponentProps) {
   const [summary, setSummary] = useState<Record<string, unknown>[]>();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   if (!props) return null;
+  const parentOf = (name: string) =>
+    props.nested ? name.slice(0, Math.max(0, name.lastIndexOf("."))) : "";
+  const parents = new Set(data?.map((column) => parentOf(column.name)));
+  const visible = (name: string): boolean => {
+    const parent = parentOf(name);
+    return !parent || (open.has(parent) && visible(parent));
+  };
+  const toggle = (name: string) => {
+    const next = new Set(open);
+    if (!next.delete(name)) next.add(name);
+    setOpen(next);
+  };
   const showStorage = props.storage && view === "storage";
   const run = async () => {
+    if (!props.summarize) return;
     setBusy(true);
     setFailure("");
     try {
@@ -67,7 +81,7 @@ export default function ColumnsPanelView({ client, node }: ComponentProps) {
             ]}
           />
         ) : null}
-        {!showStorage && !summary ? (
+        {props.summarize && !showStorage && !summary ? (
           <>
             <Button
               variant="secondary"
@@ -78,7 +92,7 @@ export default function ColumnsPanelView({ client, node }: ComponentProps) {
               <WorkbenchIcon name="bolt" size={13} />
               {busy ? "Summarizing…" : "Summarize values"}
             </Button>
-            <small>Reads all rows</small>
+            <small>{props.summarizeNote ?? "Reads all rows"}</small>
           </>
         ) : null}
       </div>
@@ -106,54 +120,84 @@ export default function ColumnsPanelView({ client, node }: ComponentProps) {
               </tr>
             </thead>
             <tbody>
-              {data.map((column) => {
-                const stats = summary?.find(
-                  (row) => row.column_name === column.name,
-                );
-                return (
-                  <tr key={column.name}>
-                    <td>
-                      <code>{column.name}</code>{" "}
-                      {column.badges?.map((badge) => (
-                        <span className="dsui-record-tag" key={badge}>
-                          {badge}
-                        </span>
-                      ))}
-                    </td>
-                    <td>
-                      <code>{column.type}</code>
-                    </td>
-                    <td>
-                      {column.examples
-                        ? [...new Set(column.examples.split(" · "))].map(
-                            (example) => (
-                              <code
-                                className="dsui-columns-example"
-                                key={example}
+              {data
+                .filter((column) => visible(column.name))
+                .map((column) => {
+                  const stats = summary?.find(
+                    (row) => row.column_name === column.name,
+                  );
+                  return (
+                    <tr key={column.name}>
+                      <td>
+                        {props.nested ? (
+                          <span
+                            className="dsui-columns-name"
+                            style={{
+                              paddingLeft: `${(column.name.split(".").length - 1) * 18}px`,
+                            }}
+                          >
+                            {parents.has(column.name) ? (
+                              <button
+                                type="button"
+                                aria-expanded={open.has(column.name)}
+                                aria-label={`Fields of ${column.name}`}
+                                onClick={() => toggle(column.name)}
                               >
-                                {example}
-                              </code>
-                            ),
-                          )
-                        : "—"}
-                    </td>
-                    {showStorage ? (
-                      <td>{column.compression || "—"}</td>
-                    ) : summary ? (
-                      <>
-                        <td>{String(stats?.min ?? "—")}</td>
-                        <td>{String(stats?.max ?? "—")}</td>
-                        <td>{String(stats?.approx_unique ?? "—")}</td>
-                        <td>
-                          {stats?.null_percentage == null
-                            ? "—"
-                            : `${String(stats.null_percentage)}%`}
-                        </td>
-                      </>
-                    ) : null}
-                  </tr>
-                );
-              })}
+                                <WorkbenchIcon
+                                  name={
+                                    open.has(column.name)
+                                      ? "chevron-down"
+                                      : "chevron-right"
+                                  }
+                                  size={12}
+                                />
+                              </button>
+                            ) : null}
+                            <code>{column.name.split(".").at(-1)}</code>
+                          </span>
+                        ) : (
+                          <code>{column.name}</code>
+                        )}{" "}
+                        {column.badges?.map((badge) => (
+                          <span className="dsui-record-tag" key={badge}>
+                            {badge}
+                          </span>
+                        ))}
+                      </td>
+                      <td>
+                        <code>{column.type}</code>
+                      </td>
+                      <td>
+                        {column.examples
+                          ? [...new Set(column.examples.split(" · "))].map(
+                              (example) => (
+                                <code
+                                  className="dsui-columns-example"
+                                  key={example}
+                                >
+                                  {example}
+                                </code>
+                              ),
+                            )
+                          : "-"}
+                      </td>
+                      {showStorage ? (
+                        <td>{column.compression || "-"}</td>
+                      ) : summary ? (
+                        <>
+                          <td>{String(stats?.min ?? "-")}</td>
+                          <td>{String(stats?.max ?? "-")}</td>
+                          <td>{String(stats?.approx_unique ?? "-")}</td>
+                          <td>
+                            {stats?.null_percentage == null
+                              ? "-"
+                              : `${String(stats.null_percentage)}%`}
+                          </td>
+                        </>
+                      ) : null}
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
         </div>

@@ -153,6 +153,14 @@
         "@types/react": "^19.2.0",
       },
     },
+    "packages/adapter-bigquery": {
+      "name": "@northgraindata/dsui-adapter-bigquery",
+      "version": "0.1.0",
+      "dependencies": {
+        "@northgraindata/dsui-adapter-sdk": "workspace:*",
+        "google-auth-library": "^10.4.0",
+      },
+    },
     "packages/adapter-clickhouse": {
       "name": "@northgraindata/dsui-adapter-clickhouse",
       "version": "0.1.0",
@@ -221,7 +229,7 @@
     },
     "packages/adapter-sdk": {
       "name": "@northgraindata/dsui-adapter-sdk",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "dependencies": {
         "@northgraindata/dsui-ui": "workspace:*",
         "@number-flow/react": "^0.6.2",
@@ -952,6 +960,8 @@
     "@nodable/entities": ["@nodable/entities@3.1.0", "", {}, "sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ=="],
 
     "@northgraindata/dsui-adapter-airflow": ["@northgraindata/dsui-adapter-airflow@workspace:packages/adapter-airflow"],
+
+    "@northgraindata/dsui-adapter-bigquery": ["@northgraindata/dsui-adapter-bigquery@workspace:packages/adapter-bigquery"],
 
     "@northgraindata/dsui-adapter-clickhouse": ["@northgraindata/dsui-adapter-clickhouse@workspace:packages/adapter-clickhouse"],
 

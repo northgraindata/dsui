@@ -25,6 +25,9 @@
     },
     "preferInitialSql": {
       "description": "Use the supplied statement instead of the saved draft"
+    },
+    "estimate": {
+      "description": "Action that takes { sql } and returns { text, ok } about the statement without running it"
     }
   },
   "example": "SqlWorkbench({ schema: schemaTree(), run: runQuery, initialSql: \"SELECT 1;\" })"

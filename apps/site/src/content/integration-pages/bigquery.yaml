@@ -1,0 +1,55 @@
+seoTitle: "Open-source web UI for BigQuery | DSUI"
+description: "Browse BigQuery datasets, run SQL, follow queries and scheduled pipelines in an open-source, self-hosted web UI. Preview."
+heading: "An open-source web UI for BigQuery."
+intro: "Follow queries and pipelines and browse your datasets, in the same workspace as the rest of your stack. The adapter is in preview."
+preview: true
+shots:
+  - { label: "Overview", alt: "BigQuery failing pipelines and tables that are behind in DSUI" }
+  - { label: "Catalog", alt: "Columns of a BigQuery table in DSUI" }
+  - { label: "Pipelines", alt: "BigQuery scheduled queries and transfers in DSUI" }
+capabilities:
+  - { icon: spark, title: "Data explorer", text: "Datasets, tables, views, routines and models with columns, preview, lineage, partitions and DDL." }
+  - { icon: code, title: "Query editor", text: "Write SQL beside a catalog explorer and see what it will read before you run it." }
+  - { icon: play, title: "Queries", text: "Recent jobs with their cost, stages and earlier runs, and cancel for running ones." }
+  - { icon: grid, title: "Pipelines", text: "Run, pause and resume scheduled queries and transfers, and load files from Cloud Storage." }
+  - { icon: grid, title: "Cost and usage", text: "Query cost per day and per user, and storage per dataset, at list prices." }
+connect:
+  intro: "You need the project ID and the location of your datasets."
+  methods:
+    - { name: "Service account key", text: "A JSON key file on the DSUI server." }
+    - { name: "Application Default Credentials", text: "The credentials of the machine DSUI runs on." }
+  config: |
+    adapters:
+      bigquery:
+        source: git
+        repository: "git+https://github.com/northgraindata/dsui"
+        path: packages/adapter-bigquery
+
+    services:
+      - id: bigquery
+        adapter: bigquery
+        name: BigQuery
+        connection:
+          method: service-account
+          projectId: your-project
+          location: US
+          keyFile: /secrets/bigquery.json
+fit:
+  tool: "BigQuery Studio"
+  dsui:
+    - "Seeing failing pipelines next to your other tools"
+    - "Finding which queries are slow or costly"
+    - "Browsing tables and running SQL"
+  native:
+    - "Managing IAM, reservations and billing"
+    - "Creating schedules and transfers"
+    - "Anything this preview does not cover yet"
+together:
+  - { slug: dbt, text: "Read the models and tests that build your tables while you query them." }
+  - { slug: airflow, text: "See the DAG runs that load your warehouse next to its jobs." }
+  - { slug: dagster, text: "Follow asset lineage into the tables you are querying." }
+faq:
+  - { question: "Is this a replacement for BigQuery Studio?", answer: "No. It covers browsing, querying, pipelines and cost. The adapter is in preview." }
+  - { question: "Can I make the connection read-only?", answer: "readOnly runs only SELECT statements and disables changes to jobs and schedules. It does not replace restricted IAM roles." }
+  - { question: "Does browsing cost anything?", answer: "Table previews are free. History, lineage, partitions and cost read INFORMATION_SCHEMA, which BigQuery bills." }
+  - { question: "Which roles does it need?", answer: "BigQuery Data Viewer and Job User to browse and query, and Resource Viewer to see everyone's queries." }

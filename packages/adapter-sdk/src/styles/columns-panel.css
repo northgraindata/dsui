@@ -88,3 +88,18 @@
 .dsui-columns-scroll th:nth-child(3) {
   width: 32%;
 }
+
+.dsui-columns-name {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.dsui-columns-name button {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+}

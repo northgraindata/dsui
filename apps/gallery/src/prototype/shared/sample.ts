@@ -9,6 +9,13 @@ const words: Record<string, string[]> = {
   country: ["PL", "DE", "SE", "CZ", "US", "GB"],
   device: ["desktop", "mobile", "tablet"],
   service: ["checkout", "search", "auth", "billing-api", "edge"],
+  event_name: ["page_view", "add_to_cart", "purchase", "session_start"],
+  "event_params.key": ["page_location", "ga_session_id", "value"],
+  "event_params.value.string_value": ["/pricing", "/checkout", "/docs"],
+  "device.category": ["desktop", "mobile", "tablet"],
+  "device.operating_system": ["iOS", "Android", "Windows", "Macintosh"],
+  "geo.country": ["Poland", "Germany", "Sweden", "United States"],
+  segment: ["enterprise", "business", "team", "free"],
   level: ["INFO", "INFO", "INFO", "WARN", "ERROR"],
   plan: ["free", "team", "business", "enterprise"],
   currency: ["EUR", "USD", "PLN", "SEK"],
@@ -20,6 +27,8 @@ const hex = (next: () => number, length: number) =>
 
 export function cell(name: string, type: string, row: number): string {
   const next = seeded(`${name}:${row}`);
+  // A record holds other columns, which are listed on their own.
+  if (type === "RECORD") return "{…}";
   const list = words[name];
   if (list) return list[Math.floor(next() * list.length)] ?? "";
   if (/DateTime|Timestamp/i.test(type))
@@ -33,7 +42,8 @@ export function cell(name: string, type: string, row: number): string {
       .slice(0, 10);
   if (/UUID/i.test(type))
     return `${hex(next, 8)}-${hex(next, 4)}-4${hex(next, 3)}-9${hex(next, 3)}-${hex(next, 12)}`;
-  if (/Decimal|Float|Double/i.test(type)) return (next() * 900).toFixed(2);
+  if (/Decimal|Numeric|Float|Double/i.test(type))
+    return (next() * 900).toFixed(2);
   if (/AggregateFunction/.test(type)) return "(aggregate state)";
   if (/Map/.test(type))
     return `{'duration_ms':'${Math.floor(next() * 900)}','status':'200'}`;

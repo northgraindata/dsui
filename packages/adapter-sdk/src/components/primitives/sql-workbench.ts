@@ -39,6 +39,11 @@ export interface SqlWorkbenchProps {
     action?: AnyActionDefinition | string;
     formats: readonly string[];
   };
+  /**
+   * Takes `{ sql }` and returns `{ text, ok }` about the statement as typed,
+   * such as what it will read. It must not run it or cost anything.
+   */
+  estimate?: AnyActionDefinition | string;
   /** Runs `EXPLAIN` for the current statement and shows its plan as a result. */
   explain?: AnyActionDefinition | string;
   /** Runs and profiles the statement; an optional resource controls availability. */

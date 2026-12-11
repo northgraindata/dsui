@@ -1,0 +1,48 @@
+---
+title: BigQuery
+description: Browse BigQuery, run SQL, follow queries and pipelines, and see what they cost.
+contentType: reference
+---
+
+## Add a service
+
+Declare the adapter and the service in `dsui.yaml`.
+
+```yaml
+adapters:
+  bigquery:
+    source: git
+    repository: "git+https://github.com/northgraindata/dsui"
+    path: packages/adapter-bigquery
+
+services:
+  - id: bigquery
+    adapter: bigquery
+    name: BigQuery
+    connection:
+      method: service-account
+      projectId: your-project
+      location: US
+      keyFile: /secrets/bigquery.json
+```
+
+Connect with **Service account key** (a JSON key file on the DSUI server) or **Application Default Credentials**. Both need the project ID.
+
+`location` is where your datasets are, `US` by default. A query that would bill more than `maximumBytesBilled` (1 TiB by default) is refused. `readOnly: true` runs only `SELECT` statements and disables changes to jobs and schedules. It does not replace restricted IAM roles.
+
+## Available
+
+This adapter is in preview.
+
+- **Overview**: failing scheduled queries and transfers, tables that are behind, slow and running queries
+- **Queries**: recent jobs by run or grouped, slot load, and each query's cost, stages and earlier runs. You can cancel a running one
+- **Catalog**: datasets, tables, views, routines and models. A table has columns, data, lineage, freshness, history, details, partitions and DDL
+- **Pipelines**: scheduled queries and transfers that you can run, pause and resume, and load jobs. You can load files from Cloud Storage
+- **SQL**: a query editor that says what a statement will read before you run it
+- **Cost & usage**: query cost by day and user and storage by dataset, at list prices
+
+## Roles
+
+`BigQuery Data Viewer` and `BigQuery Job User` are enough to browse and query. Add `BigQuery Resource Viewer` to see everyone's queries. Running, pausing or loading needs the matching write permission.
+
+History, freshness, lineage, partitions, slot load and cost read `INFORMATION_SCHEMA`, which BigQuery bills. DSUI keeps each answer for 10 minutes.

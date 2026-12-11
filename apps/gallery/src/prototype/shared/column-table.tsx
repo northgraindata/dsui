@@ -3,7 +3,7 @@
  * adds the fields it alone knows, such as size on disk or compression.
  */
 import { Button } from "@northgraindata/dsui-ui";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { count, seeded } from "./format";
 import { Glyph } from "./glyphs";
 import { Segments } from "./list";
@@ -18,6 +18,8 @@ export interface ColumnRow {
   /** What the column is part of, such as a key. */
   badges?: readonly string[];
   comment?: string;
+  /** Drawn instead of the name, such as a field nested in a record. */
+  label?: ReactNode;
   /** A line under the type, such as its codec. */
   typeNote?: string;
 }
@@ -76,7 +78,7 @@ export function ColumnTable<T extends ColumnRow>({
       cell: (column) => (
         <span className="rx-two">
           <span className="rx-field-name">
-            <code>{column.name}</code>
+            {column.label ?? <code>{column.name}</code>}
             {column.badges?.map((badge) => (
               <b key={badge}>{badge}</b>
             ))}

@@ -5,7 +5,12 @@ import { defineComponent } from "../define";
 export interface ColumnsPanelProps {
   source: DataSource;
   indexes?: DataSource;
-  summarize: AnyActionDefinition | string;
+  /** Computes values over every row; without it the button is not offered. */
+  summarize?: AnyActionDefinition | string;
+  /** What summarizing costs, said beside the button. */
+  summarizeNote?: string;
+  /** Names with dots are fields of the record column before the dot. */
+  nested?: boolean;
   input: Record<string, string>;
   storage?: boolean;
 }

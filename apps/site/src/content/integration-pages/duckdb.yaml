@@ -44,8 +44,8 @@ fit:
     - "A file that another process keeps open"
 together:
   - { slug: s3, text: "Browse the bucket while DuckDB opens a database stored in it." }
-  - { slug: shaper, text: "Shaper builds SQL dashboards on DuckDB. Keep them beside the database you explore." }
   - { slug: dbt, text: "Read the models and tests of a project while you query its output." }
+  - { slug: postgresql, text: "Query PostgreSQL next to the DuckDB files you analyze with it." }
 faq:
   - { question: "How is this different from DuckDB's own UI?", answer: "DSUI is a workspace that runs as a server and holds your other data tools too. It can open files on that server, databases in cloud storage and a DuckDB server." }
   - { question: "Can two processes use the same database file?", answer: "No. DuckDB lets one process hold a file at a time. If another process has it open, DSUI reports that the file is locked." }
