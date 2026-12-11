@@ -1,0 +1,453 @@
+---
+import Faq from "@/components/faq.astro";
+import FeatureIcon from "@/components/feature-icon.astro";
+import Footer from "@/components/footer.astro";
+import ShotWindow from "@/components/integrations/shot-window.astro";
+import SiteCta from "@/components/site-cta.astro";
+import SiteNav from "@/components/site-nav.astro";
+import TalkAvatar from "@/components/talk-avatar.astro";
+import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
+import Base from "@/layouts/Base.astro";
+import { docsBaseUrl } from "@/lib/docs-url";
+import type { FeatureIcon as IconName } from "@/lib/feature-icons";
+import { talkUrl } from "@/lib/talk-url";
+
+const title = "Free DSUI setup for data teams | DSUI";
+const description =
+  "Pick one data problem. We set up DSUI to solve it, free, and you tell us honestly what you think.";
+
+const facts: { icon: IconName; label: string; value: string }[] = [
+  { icon: "target", label: "You pick", value: "One data problem" },
+  { icon: "code", label: "We do", value: "The setup, in about 2 weeks" },
+  { icon: "chat", label: "You give", value: "Honest feedback, no money" },
+];
+
+const shots = [
+  {
+    label: "Incidents",
+    logo: "/assets/incidents-icon.webp",
+    src: "/assets/integrations/hero-incidents.webp",
+    alt: "Active incidents across Airflow, PostgreSQL and ClickHouse in DSUI",
+  },
+  {
+    label: "Data monitors",
+    logo: "/assets/data-monitors-icon.webp",
+    src: "/assets/integrations/hero-data-monitors.webp",
+    alt: "Data monitors showing freshness and volume breaches in DSUI",
+  },
+  {
+    label: "Status pages",
+    logo: "/assets/status-pages-icon.webp",
+    src: "/assets/integrations/hero-status-pages.webp",
+    alt: "Status pages with component health in DSUI",
+  },
+];
+
+const people = [
+  {
+    name: "Joachim",
+    photo: "/assets/joachim-hodana.jpg",
+    role: "Data Engineer at ECCO",
+  },
+  {
+    name: "Bartek",
+    photo: "/assets/bartek.webp",
+    role: "Data Engineer at Pumanta",
+  },
+];
+
+const stack = [
+  { name: "Airflow", logo: "airflow.svg" },
+  { name: "Dagster", logo: "dagster.svg" },
+  { name: "dbt", logo: "dbt.png" },
+  { name: "PostgreSQL", logo: "postgresql.svg" },
+  { name: "ClickHouse", logo: "clickhouse.png" },
+  { name: "Snowflake", logo: "snowflake.svg" },
+  { name: "DuckDB", logo: "duckdb.svg" },
+  { name: "S3", logo: "s3.svg" },
+];
+
+const steps: { icon: IconName; when: string; title: string; text: string }[] = [
+  {
+    icon: "chat",
+    when: "Day 1",
+    title: "30 minute call",
+    text: "You show us your stack and what breaks most often.",
+  },
+  {
+    icon: "target",
+    when: "Day 2-3",
+    title: "Agree the scope",
+    text: "One page: which problem, which tools, and when it counts as done.",
+  },
+  {
+    icon: "code",
+    when: "Week 1-2",
+    title: "We set it up",
+    text: "We connect your tools and set it up, with a short check-in each week.",
+  },
+  {
+    icon: "spark",
+    when: "After",
+    title: "You use it",
+    text: "Your team runs it and tells us what is missing or wrong.",
+  },
+];
+
+const deal: {
+  id: string;
+  heading: string;
+  items: { icon: IconName; title: string; text: string }[];
+}[] = [
+  {
+    id: "give",
+    heading: "What you get",
+    items: [
+      {
+        icon: "code",
+        title: "The setup, done by us",
+        text: "The two of us do the work.",
+      },
+      {
+        icon: "gift",
+        title: "4 weeks of DSUI Cloud",
+        text: "Free from the day the setup is ready, AI usage included.",
+      },
+      {
+        icon: "chat",
+        title: "A direct line",
+        text: "You talk to the people who write the code.",
+      },
+      {
+        icon: "spark",
+        title: "A say in what is next",
+        text: "What blocks you moves up our list.",
+      },
+    ],
+  },
+  {
+    id: "ask",
+    heading: "What we ask",
+    items: [
+      {
+        icon: "check",
+        title: "One contact person",
+        text: "Someone who knows the stack and can grant access.",
+      },
+      {
+        icon: "calendar",
+        title: "30 minutes a week",
+        text: "Only during the setup.",
+      },
+      {
+        icon: "search",
+        title: "Honest feedback",
+        text: "Especially about what you would not use.",
+      },
+      {
+        icon: "shield",
+        title: "Nothing public without a yes",
+        text: "No logo or quote unless you agree separately.",
+      },
+    ],
+  },
+];
+
+const outOfScope = [
+  "Warehouse or database migrations",
+  "Writing your pipelines from scratch",
+  "On-call for your platform",
+];
+
+const faq = [
+  {
+    question: "What access do you need?",
+    answer:
+      "A connection to each tool in scope. We ask for a user limited to what the problem needs, read-only wherever the tool allows it. Credentials are stored encrypted.",
+  },
+  {
+    question: "Can we run it in our own infrastructure?",
+    answer:
+      "The open-source core is self-hosted with Docker or npx. Incidents, data monitors and AI diagnostics are DSUI Cloud plugins. If your sources are private, we agree how to reach them on the first call.",
+  },
+  {
+    question: "Does our data go to an AI model?",
+    answer:
+      "AI features send your messages and the results they read to a model provider. Fields you name as sensitive and known credential fields are redacted, but that cannot catch every sensitive value. You can leave AI out of the scope.",
+  },
+  {
+    question: "What happens after the 4 weeks?",
+    answer:
+      "You decide. If DSUI helps, you continue at a lower price than the public one. If it does not, you stop. Nothing is charged automatically.",
+  },
+  {
+    question: "How mature is the product?",
+    answer:
+      "DSUI is a developer preview, so expect rough edges and changes between releases. That is why we are looking for partners and why we set it up with you.",
+  },
+];
+---
+
+<Base title={title} description={description} noindex>
+  <main class="partners min-h-screen bg-canvas text-foreground">
+    <SiteNav />
+
+    <section class="hero">
+      <div class="backdrop pointer-events-none absolute inset-0 overflow-hidden" style="-webkit-mask-image: var(--ds-mask-hero); mask-image: var(--ds-mask-hero);">
+        <ShaderBackground class="pointer-events-none absolute inset-0 size-full" />
+      </div>
+      <div class="relative z-10 mx-auto max-w-6xl px-4 text-center sm:px-6">
+        <p class="eyebrow">Free setup for data teams</p>
+        <h1 class="mx-auto max-w-4xl text-balance text-4xl font-semibold tracking-tighter sm:text-6xl">
+          Know your data broke before your team asks. <span class="text-brand-soft">We set it up for free.</span>
+        </h1>
+        <p class="mx-auto mt-5 max-w-2xl text-pretty text-sm leading-6 text-foreground sm:text-base sm:leading-7">
+          We are two data engineers building DSUI, an open-source tool that watches the data tools you already use. Help us design it, and we solve one of your problems for free.
+        </p>
+        <div class="actions">
+          <a class="hero-action button primary" href={talkUrl} target="_blank" rel="noopener noreferrer"><TalkAvatar />Book a call</a>
+          <button type="button" class="hero-action button secondary" data-print>Save as PDF</button>
+        </div>
+        <ul class="facts">
+          {facts.map((fact) => (
+            <li><FeatureIcon name={fact.icon} /><div><span>{fact.label}</span><b>{fact.value}</b></div></li>
+          ))}
+        </ul>
+        <div class="mx-auto mt-12 text-left">
+          <ShotWindow shots={shots} />
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="who">
+        <ul class="people">
+          {people.map((person) => (
+            <li><img src={person.photo} alt={person.name} width="96" height="96" /><b>{person.name}</b><span>{person.role}</span></li>
+          ))}
+        </ul>
+        <div>
+          <h2>Two data engineers, one fair trade</h2>
+          <p>We are Joachim and Bartek, and we are designing DSUI with teams who have real problems.</p>
+          <ol class="trade">
+            <li><FeatureIcon name="chat" /><div><b>You help us design it</b><p>Show us your stack and tell us what works and what does not.</p></div></li>
+            <li><FeatureIcon name="gift" /><div><b>We work for free for 4 weeks</b><p>A short, hands-on service: we set it up and you use it.</p></div></li>
+            <li><FeatureIcon name="check" /><div><b>Stay only if it helps</b><p>Then you pay less than the public price. If it does not help, you stop.</p></div></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <h2>Pick one problem. We solve it.</h2>
+      <p class="lead">Here are three we can set up right away. If yours is different, tell us on the call.</p>
+      <ul class="cases">
+        <li>
+          <div class="demo" aria-hidden="true">
+            <div class="row"><span>sales.orders</span><em class="bad">Stale</em></div>
+            <div class="row"><span>sales.order_lines</span><em class="ok">Healthy</em></div>
+            <div class="row"><span>auth.accounts</span><em class="warn">Schema changed</em></div>
+          </div>
+          <h3><img src="/assets/data-monitors-icon.webp" alt="" width="24" height="24" />"A table stopped updating"</h3>
+          <p><b>We set up</b> monitors that flag a table when it is late, has an unusual row count or changes its columns.</p>
+          <span class="works"><img src="/assets/logos/postgresql.svg" alt="" width="16" height="16" />PostgreSQL</span>
+        </li>
+        <li>
+          <div class="demo" aria-hidden="true">
+            <div class="event"><i class="bad"></i><time>09:41</time><span>Airflow DAG failed</span></div>
+            <div class="event"><i class="info"></i><time>09:44</time><span>Incident opened, owner set</span></div>
+            <div class="event"><i class="ok"></i><time>09:47</time><span>AI report with evidence</span></div>
+          </div>
+          <h3><img src="/assets/incidents-icon.webp" alt="" width="24" height="24" />"The pipeline failed. Why?"</h3>
+          <p><b>We set up</b> incidents for failed runs, with an AI report on the likely cause and the evidence for it.</p>
+          <span class="works"><img src="/assets/logos/airflow.svg" alt="" width="16" height="16" />Airflow</span>
+        </li>
+        <li>
+          <div class="demo" aria-hidden="true">
+            {["Revenue dashboard", "Orders pipeline"].map((name, index) => (
+              <div class="component">
+                <div class="row"><span>{name}</span><em class={index === 0 ? "ok" : "warn"}>{index === 0 ? "Operational" : "Delayed"}</em></div>
+                <div class="bars">{Array.from({ length: 24 }, (_, bar) => <i class={index === 1 && bar > 20 ? "warn" : "ok"} />)}</div>
+              </div>
+            ))}
+          </div>
+          <h3><img src="/assets/status-pages-icon.webp" alt="" width="24" height="24" />"Are these numbers right?"</h3>
+          <p><b>We set up</b> a status page where analysts see what is delayed, without asking you.</p>
+          <span class="works"><FeatureIcon name="graph" />Fed by your incidents</span>
+        </li>
+      </ul>
+      <p class="stack-title">Connects to</p>
+      <ul class="stack">
+        {stack.map((tool) => <li><img src={`/assets/logos/${tool.logo}`} alt="" width="20" height="20" loading="lazy" />{tool.name}</li>)}
+      </ul>
+    </section>
+
+    <section class="band">
+      <h2>How it works</h2>
+      <ol class="steps">
+        {steps.map((step) => (
+          <li><FeatureIcon name={step.icon} /><span>{step.when}</span><h3>{step.title}</h3><p>{step.text}</p></li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="band">
+      <h2>The deal, in plain words</h2>
+      <div class="deal">
+        {deal.map((side) => (
+          <div class={`side ${side.id}`}>
+            <h3>{side.heading}</h3>
+            <ul>
+              {side.items.map((item) => (
+                <li><FeatureIcon name={item.icon} /><div><b>{item.title}</b><p>{item.text}</p></div></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div class="out">
+        <b>Not part of it</b>
+        <ul>{outOfScope.map((item) => <li>{item}</li>)}</ul>
+      </div>
+    </section>
+
+    <section class="band">
+      <Faq items={faq} />
+      <p class="docs"><a href={`${docsBaseUrl}/getting-started/quickstart`}>Read the documentation <span aria-hidden="true">→</span></a></p>
+    </section>
+
+    <section class="band last">
+      <SiteCta title="What breaks most often in your data?" description="30 minutes. Even if we are not a fit, you leave with our honest view." primaryLabel="Book a call" primaryHref={talkUrl} secondaryLabel="Try the live demo" secondaryHref="https://dsui.northgraindata.com/demo" />
+      <p class="print-contact">Book a call: <a href={talkUrl}>calendar link</a> · dsui.northgraindata.com/design-partners</p>
+    </section>
+
+    <div class="footer"><Footer /></div>
+  </main>
+</Base>
+
+<script>
+  document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+  // A printed FAQ with closed answers would be a list of questions only.
+  addEventListener("beforeprint", () => {
+    for (const item of document.querySelectorAll("details")) item.open = true;
+  });
+</script>
+
+<style>
+  .hero { position: relative; overflow: hidden; padding-top: 164px; padding-bottom: 16px; }
+  .eyebrow { margin-bottom: 18px; font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--ds-color-brand-muted); }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 30px; }
+  .button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 10px; padding: 0 24px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .primary { background: var(--ds-primary-bg); box-shadow: var(--ds-shadow-primary); }
+  .secondary { background: color-mix(in srgb, var(--ds-color-canvas) 70%, transparent); border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 35%, transparent); }
+
+  .facts, .steps li, .cases li, .side, .out, .stack li { border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); }
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 880px; margin: 40px auto 0; border-radius: 16px; background: color-mix(in srgb, var(--ds-color-canvas) 70%, transparent); backdrop-filter: blur(8px); text-align: left; }
+  .facts li { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+  .facts li + li { border-left: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); }
+  .facts span { display: block; font-size: 12px; color: var(--ds-color-copy-subtle); }
+  .facts b { font-size: 14px; font-weight: 600; line-height: 1.4; }
+
+  .band { max-width: 1152px; margin-inline: auto; padding: 88px 24px 0; }
+  .band > h2 { font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -.03em; text-wrap: balance; }
+  .lead { margin-top: 12px; font-size: 14.5px; line-height: 1.7; color: var(--ds-color-copy); }
+
+  .cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+  .cases li { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; padding: 14px 14px 22px; border-radius: 18px; background: color-mix(in srgb, var(--ds-color-surface) 48%, var(--ds-color-canvas)); }
+  .cases h3 { display: flex; align-items: center; gap: 10px; margin-top: 20px; padding: 0 8px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+  .cases h3 img { border-radius: 6px; }
+  .cases li > p b { font-weight: 600; color: var(--ds-color-foreground); }
+  .cases li > p { margin-top: 8px; padding: 0 8px; font-size: 13.5px; line-height: 1.65; color: var(--ds-color-copy); }
+  .works { display: inline-flex; align-items: center; gap: 8px; margin: auto 8px 0; padding-top: 16px; font-size: 12.5px; color: var(--ds-color-copy-subtle); }
+  .works :global(.feature-icon) { width: 16px; height: 16px; border: 0; background: none; }
+  .works :global(svg) { width: 16px; height: 16px; }
+  .demo { display: flex; width: 100%; height: 156px; flex-direction: column; justify-content: center; gap: 8px; padding: 14px; border-radius: 10px; background: radial-gradient(100% 90% at 50% 0%, rgb(var(--ds-shader-rgb) / 20%), transparent 75%), var(--ds-color-canvas); font-size: 12px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .demo > .row, .event { padding: 9px 10px; border-radius: 8px; background: color-mix(in srgb, var(--ds-color-surface) 80%, transparent); }
+  .event { display: flex; align-items: center; gap: 9px; }
+  .event time { font-family: ui-monospace, monospace; color: var(--ds-color-copy-muted); }
+  .event i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; }
+  .component { display: grid; gap: 8px; padding: 10px; border-radius: 8px; background: color-mix(in srgb, var(--ds-color-surface) 80%, transparent); }
+  .bars { display: flex; gap: 2px; }
+  .bars i { height: 16px; flex: 1; border-radius: 2px; background: currentColor; opacity: .8; }
+  em { font-style: normal; font-weight: 600; white-space: nowrap; }
+  .ok { color: #4ade80; }
+  .warn { color: #fbbf24; }
+  .bad { color: #f87171; }
+  .info { color: var(--ds-color-brand-muted); }
+
+  .who { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 40px; align-items: center; padding: 36px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); background: radial-gradient(80% 120% at 0% 50%, rgb(var(--ds-shader-rgb) / 22%), transparent 70%), color-mix(in srgb, var(--ds-color-surface) 48%, var(--ds-color-canvas)); }
+  .who h2 { font-size: 26px; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; }
+  .who h2 + p { margin-top: 10px; font-size: 14.5px; line-height: 1.7; color: var(--ds-color-copy); }
+  .people { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
+  .people li { display: grid; justify-items: center; }
+  .people img { width: 104px; height: 104px; margin-bottom: 12px; border-radius: 50%; object-fit: cover; border: 2px solid var(--ds-color-brand); }
+  .people b { font-size: 15px; font-weight: 600; }
+  .people span { font-size: 12.5px; color: var(--ds-color-copy-subtle); }
+  .trade { display: grid; gap: 14px; margin-top: 22px; }
+  .trade li { display: flex; gap: 14px; }
+  .trade b { font-size: 14px; font-weight: 600; }
+  .trade p { margin-top: 3px; font-size: 13px; line-height: 1.6; color: var(--ds-color-copy-subtle); }
+
+  .stack-title { margin-top: 40px; font: 500 11px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ds-color-brand-muted); }
+  .stack { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .stack li { display: inline-flex; align-items: center; gap: 9px; padding: 9px 14px; border-radius: 10px; font-size: 13px; }
+  .stack img { width: 20px; height: 20px; object-fit: contain; }
+
+  .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+  .steps li { position: relative; padding: 22px; border-radius: 16px; }
+  /* The line between one step and the next. */
+  .steps li + li::before { content: ""; position: absolute; top: 44px; right: 100%; width: 17px; height: 1px; background: var(--ds-color-brand); }
+  .steps span:not(.feature-icon) { display: block; margin-top: 18px; font: 500 11px ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--ds-color-brand-muted); }
+  .steps h3 { margin-top: 6px; font-size: 16px; font-weight: 600; }
+  .steps p { margin-top: 6px; font-size: 13px; line-height: 1.65; color: var(--ds-color-copy-subtle); }
+
+  .deal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+  .side { padding: 26px; border-radius: 18px; }
+  .side.give { border-color: var(--ds-color-brand); background: radial-gradient(110% 70% at 50% 0%, rgb(var(--ds-shader-rgb) / 24%), transparent 70%); }
+  .side > h3 { font-size: 18px; font-weight: 600; }
+  .side ul { display: grid; gap: 18px; margin-top: 22px; }
+  .side li { display: flex; gap: 14px; }
+  .side b { font-size: 14px; font-weight: 600; }
+  .side p { margin-top: 3px; font-size: 13px; line-height: 1.6; color: var(--ds-color-copy-subtle); }
+  .out { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px; padding: 18px 26px; border-radius: 14px; font-size: 13px; }
+  .out ul { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--ds-color-copy-subtle); }
+  .out li::before { content: "×"; margin-right: 8px; color: var(--ds-color-copy-muted); }
+
+  .docs { margin-top: 20px; font-size: 13px; font-weight: 600; color: var(--ds-color-brand-muted); }
+  .last { padding-bottom: 96px; }
+  .print-contact { display: none; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 3px; }
+
+  @media (max-width: 960px) {
+    .cases, .deal, .who { grid-template-columns: minmax(0, 1fr); }
+    .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .steps li + li::before { display: none; }
+  }
+  @media (max-width: 640px) {
+    .hero { padding-top: 116px; }
+    .facts, .steps { grid-template-columns: minmax(0, 1fr); }
+    .facts li + li { border-left: 0; border-top: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); }
+    .actions { flex-direction: column; }
+    .band { padding: 64px 16px 0; }
+    .band > h2 { font-size: 26px; }
+    .who { padding: 24px 18px; gap: 28px; }
+    .last { padding-bottom: 64px; }
+  }
+
+  @media print {
+    /* The paper under the last page stays dark too. */
+    :global(html), :global(body) { background: var(--ds-color-canvas); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .partners { min-height: 0; }
+    .band { break-inside: avoid; }
+    .partners :global(summary)::after { display: none; }
+    .partners { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .partners :global(header), .backdrop, .actions, .footer, .docs, .partners :global(.site-cta) { display: none !important; }
+    :global(#c15t-consent), :global([data-testid^="consent"]), :global(.c15t-ui-banner) { display: none !important; }
+    .hero { padding-top: 24px; }
+    .band { padding-top: 40px; }
+    .cases li, .steps li, .side, .out, .facts, .partners :global(details), .partners :global(.shot-window) { break-inside: avoid; }
+    .print-contact { display: block; font-size: 14px; }
+    .last { padding-bottom: 24px; }
+  }
+</style>

@@ -10,6 +10,11 @@ export const featureIconSchema = z.enum([
   "spark",
   "graph",
   "file",
+  "chat",
+  "target",
+  "gift",
+  "calendar",
+  "check",
 ]);
 export type FeatureIcon = z.infer<typeof featureIconSchema>;
 export const featureIconPaths = {
@@ -23,4 +28,10 @@ export const featureIconPaths = {
   spark: "m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z",
   graph: "M5 5h14 M5 19h14 M12 5v14 M2 2h6v6H2z M16 16h6v6h-6z",
   file: "M14 2H4v20h16V8z M14 2v6h6 M8 13h8 M8 17h6",
+  chat: "M3 4h18v13H9l-6 4z M8 9h8 M8 13h5",
+  target:
+    "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M12 12h.01",
+  gift: "M3 8h18v4H3z M5 12v9h14v-9 M12 8v13 M12 8C9 8 7 7 7 5s3-3 5 3c2-6 5-5 5-3s-2 3-5 3",
+  calendar: "M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4",
+  check: "m4 12 5 5L20 6",
 };
