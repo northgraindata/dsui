@@ -163,11 +163,14 @@ export const summaryNodes = defineResource({
             : "No services connected",
           badge: unavailable ? `${unavailable} unavailable` : undefined,
           badgeTone: total ? tone : "info",
-          content: Gauge({
-            value: total ? Math.round((healthy / total) * 100) : 0,
-            tone: total ? tone : "muted",
-            label: `${healthy} of ${total} services healthy`,
-          }),
+          // With no services there is no score to show, so the gauge would only read 0.
+          content: total
+            ? Gauge({
+                value: Math.round((healthy / total) * 100),
+                tone,
+                label: `${healthy} of ${total} services healthy`,
+              })
+            : undefined,
         }),
       ],
     };
