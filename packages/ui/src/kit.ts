@@ -149,6 +149,15 @@ export type SegmentsProps<T extends string = string> = {
 
 export type ToolbarProps = { children: ReactNode };
 
+/**
+ * A page-node tree a plugin resource returned, drawn by the host's own
+ * renderer. `nodes` are the plain JSON nodes (the adapter SDK's `PageNode`s),
+ * and `client` is the one the component received, which the nodes use to read
+ * their own sources. Typed loosely here so the UI package stays free of
+ * adapter types.
+ */
+export type NodesProps = { client: unknown; nodes: readonly unknown[] };
+
 export type SearchFieldProps = {
   /** Placeholder and accessible name. */
   label: string;
@@ -305,6 +314,8 @@ export type UiKit = {
   readonly Menu: ComponentType<MenuProps>;
   readonly ConfirmDialog: ComponentType<ConfirmDialogProps>;
   readonly Modal: ComponentType<ModalProps>;
+  /** Draws a page-node tree from a plugin resource, with the host renderer. */
+  readonly Nodes: ComponentType<NodesProps>;
   /** Shared with the host, so extension toasts join the same stack. */
   readonly notify: Notify;
 };

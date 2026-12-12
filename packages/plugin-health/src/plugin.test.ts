@@ -61,6 +61,7 @@ test("the plugin registers its jobs, signals, resources, actions and pages", () 
     "service-detail",
     "service-health",
     "status-history",
+    "summary-nodes",
     "suppressions",
   ]);
   expect(registered.actions).toContain("check-now");

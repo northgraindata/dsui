@@ -2,6 +2,7 @@ import type { PageNode } from "@northgraindata/dsui-adapter-sdk";
 import { Surface } from "@northgraindata/dsui-ui";
 import { Custom } from "../components/custom";
 import { resolveComponent } from "../registry/component-registry";
+import { registerNodeDrawer } from "../registry/node-drawer";
 import type { RendererClient } from "../types/renderer-types";
 
 /**
@@ -56,3 +57,9 @@ export function PageNodeRenderer({
     />
   );
 }
+
+// Plugin components draw embedded nodes through this, so it must be set once the
+// page renderer is loaded; see registry/node-drawer.ts.
+registerNodeDrawer((client, node) => (
+  <PageNodeRenderer client={client} node={node} />
+));

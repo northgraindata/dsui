@@ -62,6 +62,8 @@ export type Config = z.infer<typeof configSchema>;
 export const toolNames = [
   "list_skills",
   "read_skill",
+  "search_docs",
+  "read_docs",
   "list_services",
   "list_plugins",
   "search_workspace_resources",
@@ -87,6 +89,10 @@ export function availableToolNames(allowActionExecution: boolean) {
 export const toolDescriptions = {
   list_skills: "List plugin-provided task guides and when to use them.",
   read_skill: "Read one plugin-provided Markdown task guide by its exact ID.",
+  search_docs:
+    "Search the DSUI documentation: how DSUI, its adapters and plugins work, and how to set them up. Returns the best pages with a snippet each. Read one with read_docs.",
+  read_docs:
+    "Read one DSUI documentation page by the path search_docs returned.",
   list_services:
     "List services available to the current user in this workspace.",
   list_plugins: "List plugins visible to the current user in this workspace.",

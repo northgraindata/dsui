@@ -1,9 +1,12 @@
+import type { PageNode } from "@northgraindata/dsui-adapter-sdk";
 import { extensionKit } from "@northgraindata/dsui-adapter-sdk/components/ui/extension-kit";
-import { type UiKit, uiKit } from "@northgraindata/dsui-ui";
+import { type NodesProps, type UiKit, uiKit } from "@northgraindata/dsui-ui";
 import type { ComponentType } from "react";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
+import type { RendererClient } from "../types/renderer-types";
 import type { ComponentProps } from "./component-registry";
+import { drawNode } from "./node-drawer";
 
 type ComponentBundle = {
   default?: Record<string, ComponentType<ComponentProps>>;
@@ -15,8 +18,26 @@ type ComponentBundle = {
   ) => Record<string, ComponentType<ComponentProps>>;
 };
 
+/**
+ * Draws a node tree a plugin resource returned, with the host's renderer, so a
+ * plugin can embed its own view anywhere a component is drawn.
+ */
+function Nodes({ client, nodes }: NodesProps) {
+  return React.createElement(
+    React.Fragment,
+    null,
+    (nodes as readonly PageNode[]).map((node, index) =>
+      React.createElement(
+        React.Fragment,
+        { key: index },
+        drawNode(client as RendererClient, node),
+      ),
+    ),
+  );
+}
+
 /** Every part is required, so a missing one fails the type check here. */
-const hostKit: UiKit = { ...uiKit, ...extensionKit };
+const hostKit: UiKit = { ...uiKit, ...extensionKit, Nodes };
 
 const bundles = new Map<string, Promise<ComponentBundle>>();
 
