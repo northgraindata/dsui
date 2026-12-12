@@ -3,7 +3,30 @@ import { attachmentSchema, MAX_ATTACHMENTS } from "../attachments/attachments";
 import { messageReplySchema } from "../chat/replies";
 import { modelConnectionSchema, namedModelSchema } from "./model-config";
 
+const chatSchema = z
+  .object({
+    /** What chat users may do when an authentication plugin is enabled. */
+    role: z.enum(["viewer", "operator", "admin"]).default("viewer"),
+    /** Channel ids; empty means every channel the bot was added to, and DMs. */
+    allowedChannels: z.array(z.string().min(1)).default([]),
+    slack: z
+      .object({ botToken: z.string().min(1), appToken: z.string().min(1) })
+      .optional(),
+    discord: z.object({ botToken: z.string().min(1) }).optional(),
+    /** Bots held by someone else; DSUI Cloud writes this. Own bots win. */
+    relay: z
+      .object({
+        url: z.string().url(),
+        secret: z.string().min(1),
+        workspaceId: z.string().min(1),
+        providers: z.array(z.enum(["slack", "discord"])).default([]),
+      })
+      .optional(),
+  })
+  .default({});
+
 export const configSchema = z.object({
+  chat: chatSchema,
   model: modelConnectionSchema.default({}),
   models: z
     .array(namedModelSchema)
@@ -112,6 +135,14 @@ export const conversationSchema = z.object({
   id: z.string(),
   ownerId: z.string(),
   title: z.string(),
+  /** Set when the conversation is a Slack or Discord thread. */
+  source: z
+    .object({
+      provider: z.enum(["slack", "discord"]),
+      channelId: z.string(),
+      direct: z.boolean(),
+    })
+    .optional(),
   modelKey: z.string().optional(),
   serviceIds: z.array(z.string()),
   accessedServiceIds: z.array(z.string()).default([]),

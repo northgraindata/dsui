@@ -3,11 +3,11 @@
   "group": "ai",
   "plan": "open-source",
   "order": 8,
-  "tagline": "Ask about your connected services from inside the workspace.",
+  "tagline": "Ask about your connected services from the workspace, Slack or Discord.",
   "features": [
     "Reads resources and checks health",
     "Runs actions you ask for, within your role",
-    "Uses your own model provider and key"
+    "Uses your own model provider, key and chat bot"
   ],
   "icon": "/assets/dsui-agent-icon.webp",
   "link": {

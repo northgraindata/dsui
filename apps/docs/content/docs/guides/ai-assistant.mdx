@@ -108,6 +108,110 @@ An action nobody answers within 15 minutes doesn't run.
 Neither does one that is still waiting when you stop the answer or DSUI restarts.
 Waiting for you doesn't count against `timeoutSeconds`.
 
+## Ask in Slack or Discord
+
+The assistant can also answer in Slack and Discord, through a bot that you create.
+DSUI opens the connection to Slack and Discord itself, so your installation needs no public address.
+
+Mention the bot in a channel, or send it a direct message.
+It answers in a thread in Slack and as a reply in Discord.
+The assistant reads the last 10 messages of the channel or thread with your question, so you can ask about an alert that was just posted.
+In a Slack thread that it already answers, you don't need to mention it again.
+In Discord, mention the bot or reply to its message each time, because Discord doesn't send it the text of other messages.
+
+<Callout type="warn" title="Who can see your data">
+Anyone who can message the bot can ask it about your services.
+Without an authentication plugin, the bot has full access.
+With one, it has the permissions of the `role` you choose, whoever is asking.
+Add it only to workspaces and servers that you trust, and set `allowedChannels` to limit where it answers.
+</Callout>
+
+### Create the Slack app
+
+1. Open [api.slack.com/apps](https://api.slack.com/apps), choose **Create New App**, then **From a manifest**, and paste this manifest:
+
+   ```yaml
+   display_information:
+     name: DSUI
+   features:
+     bot_user:
+       display_name: DSUI
+     app_home:
+       messages_tab_enabled: true
+       messages_tab_read_only_enabled: false
+   oauth_config:
+     scopes:
+       bot:
+         - channels:history
+         - channels:read
+         - chat:write
+         - files:read
+         - groups:history
+         - groups:read
+         - im:history
+   settings:
+     event_subscriptions:
+       bot_events:
+         - message.channels
+         - message.groups
+         - message.im
+     interactivity:
+       is_enabled: true
+     socket_mode_enabled: true
+   ```
+
+2. Under **Basic Information**, create an app-level token with the `connections:write` scope. It starts with `xapp-`.
+3. Under **Install App**, install the app and copy the bot token. It starts with `xoxb-`.
+4. In Slack, invite the bot to a channel with `/invite @DSUI`.
+
+### Create the Discord bot
+
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications), create an application, and copy the token from its **Bot** page.
+2. Under **OAuth2**, generate a URL with the `bot` scope and the **View Channels**, **Send Messages**, **Send Messages in Threads**, and **Read Message History** permissions.
+3. Open the URL and add the bot to your server.
+
+To let the bot read what other people wrote before your question, turn on **Message Content Intent** on the **Bot** page.
+Without it, the bot answers from your question, its own messages, and messages that mention it.
+
+### Connect the bot
+
+Add the tokens under `chat`, then restart DSUI.
+You can configure Slack, Discord, or both.
+
+```yaml
+plugins:
+  ai-agent:
+    config:
+      chat:
+        role: viewer
+        allowedChannels: []
+        slack:
+          botToken: "${SLACK_BOT_TOKEN}"
+          appToken: "${SLACK_APP_TOKEN}"
+        discord:
+          botToken: "${DISCORD_BOT_TOKEN}"
+```
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `role` | `viewer` | `viewer`, `operator`, or `admin`. Applies only with an authentication plugin |
+| `allowedChannels` | Empty | Channel IDs where the bot answers. When empty, it answers in every channel it's in, and in direct messages. When set, it ignores direct messages |
+
+If DSUI can't connect, it logs `Could not connect slack` or `Could not connect discord` and starts without that bot.
+
+When an action needs approval, the bot posts **Approve** and **Decline** buttons.
+Only the person who asked can use them.
+If the input of an action is too long to show in one message, the bot offers only **Decline**.
+**Always allow** isn't available in chat.
+
+You can attach files to your message, with the same types and limits as in the workspace.
+The bot names any file it couldn't read.
+It reads files only from the message that asks it, not from earlier ones.
+
+Each thread is one conversation.
+A direct message is one conversation until it's quiet for 30 minutes.
+Channel threads also appear in the chat history in the workspace, for owners and administrators when you use an authentication plugin.
+
 ## What data leaves your installation
 
-Your messages, tool results, and attachments go to the model provider you configured. DSUI limits the size of tool results and redacts the fields named in `sensitiveColumns`, plus known credential fields. That redaction can't find every sensitive value in free text or nested data. Use a model provider that you trust with the data your services hold.
+Your messages, tool results, and attachments go to the model provider you configured. DSUI limits the size of tool results and redacts the fields named in `sensitiveColumns`, plus known credential fields. That redaction can't find every sensitive value in free text or nested data. Use a model provider that you trust with the data your services hold. The messages that the bot reads around your question go to the model provider too. Answers that you ask for in Slack or Discord are also stored by Slack or Discord.

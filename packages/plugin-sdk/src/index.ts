@@ -735,6 +735,14 @@ export interface PluginCapabilities {
       permission: PluginPermission,
       action?: Pick<PluginResource, "actionId" | "actionInput">,
     ): Promise<void>;
+    /**
+     * Runs work that no signed-in person started, such as a chat bot answering
+     * a message, with the permissions of `role`.
+     *
+     * Every permission check inside `operation` applies, even in a job. Without
+     * an authentication plugin there are no roles, so it runs as the local owner.
+     */
+    runAs?<T>(role: PluginRole, operation: () => Promise<T>): Promise<T>;
     require(
       serviceId: string,
       permission: PluginPermission,

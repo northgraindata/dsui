@@ -4,8 +4,8 @@ User-initiated chat for investigating a DSUI workspace. The launcher, drawer,
 conversations, instructions and tools belong to this plugin. The host contributes
 only generic `app.shell.actions` and overlay slots plus permission-checked SDK
 capabilities.
-No jobs, subscriptions, signal monitoring or autonomous background investigations
-are registered.
+No jobs, signal monitoring or autonomous background investigations are
+registered. A configured Slack or Discord bot only answers messages sent to it.
 
 ## Replies and quotes
 
@@ -231,6 +231,13 @@ names are redacted using the `sensitiveColumns` setting; known credential fields
 are always redacted. This does not identify every sensitive value in arbitrary
 text, nested payloads, or schema comments, so use a model provider authorized to
 receive the queried data.
+
+## Slack and Discord
+
+`src/chat/bridge.ts` answers chat messages with the same `TurnRunner` as the drawer.
+It runs every request through `context.access.runAs(config.chat.role, ...)`, so the permission checks apply although nobody is signed in.
+`src/chat/transports/` holds one connection per platform, both opened by DSUI.
+Setup steps are in the AI assistant guide in `apps/docs`.
 
 ## Manual verification
 

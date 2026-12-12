@@ -8,13 +8,7 @@ import {
   z,
 } from "@northgraindata/dsui-plugin-sdk";
 import { type AgentRuntime, AiSdkRuntime } from "./agent/agent";
-import {
-  actionTarget,
-  approvalModes,
-  needsApproval,
-  PendingApprovals,
-  pausableTimeout,
-} from "./agent/approvals";
+import { approvalModes } from "./agent/approvals";
 import {
   availableToolNames,
   type Config,
@@ -22,26 +16,22 @@ import {
   configSchema,
   toolDescriptions,
 } from "./agent/model";
-import {
-  configuredModels,
-  modelSecrets,
-  selectModel,
-} from "./agent/model-config";
-import {
-  boundOutput,
-  executeTool,
-  isTruncatedEvidence,
-  withAbortSignal,
-} from "./agent/tools";
+import { configuredModels, selectModel } from "./agent/model-config";
+import { TurnRunner } from "./agent/turn";
 import {
   attachmentUploadSchema,
   MAX_ATTACHMENTS,
   MAX_CONVERSATION_ATTACHMENT_BYTES,
 } from "./attachments/attachments";
 import { validateAttachments } from "./attachments/validation";
+import { ChatBridge } from "./chat/bridge";
 import { mentionServices, serviceMentions } from "./chat/mentions";
 import { replyInputSchema, resolveReply } from "./chat/replies";
-import { conversationTitle, generatedTitle } from "./chat/title";
+import { conversationTitle } from "./chat/title";
+import { DiscordTransport } from "./chat/transports/discord";
+import { Relay } from "./chat/transports/relay";
+import { SlackTransport } from "./chat/transports/slack";
+import type { ChatTransport } from "./chat/transports/types";
 import { iconUrl } from "./logo";
 import {
   approvalMode,
@@ -85,21 +75,29 @@ function requireAutoMode(context: PluginContext<Config>) {
     );
 }
 
+function chatTransports({ chat }: Config): ChatTransport[] {
+  const own: ChatTransport[] = [
+    ...(chat.slack ? [new SlackTransport(chat.slack)] : []),
+    ...(chat.discord ? [new DiscordTransport(chat.discord)] : []),
+  ];
+  if (!chat.relay) return own;
+  const relay = new Relay(chat.relay);
+  return [
+    ...own,
+    ...chat.relay.providers
+      .filter((name) => !own.some((item) => item.provider === name))
+      .map((name) => relay.transport(name)),
+  ];
+}
+
 export function createAiAgentPlugin(
   runtime: AgentRuntime = new AiSdkRuntime(),
   { approvalTimeoutMs = 15 * 60_000 }: { approvalTimeoutMs?: number } = {},
 ) {
-  const pendingApprovals = new PendingApprovals(approvalTimeoutMs);
-  const active = new Map<
-    string,
-    { controller: AbortController; done: Promise<void>; ownerId: string }
-  >();
-  const requests = new Map<string, number[]>();
-  let globalRequests: number[] = [];
-  const maxRequestsPerMinuteGlobal = 30;
-  const maxConcurrentTurns = 8;
+  const turns = new TurnRunner(runtime, approvalTimeoutMs);
+  let chat: ChatBridge | undefined;
   const load = (context: PluginContext<Config>, id: string) => {
-    const conversation = read(context, id);
+    const conversation = turns.load(context, id);
     if (conversation.title === "New chat") {
       const firstMessage = conversation.messages.find(
         (message) => message.role === "user",
@@ -112,19 +110,6 @@ export function createAiAgentPlugin(
         conversation.title = title;
         save(context, conversation);
       }
-    }
-
-    if (conversation.status === "running" && !active.has(id)) {
-      conversation.status = "error";
-      conversation.error =
-        "The previous response was interrupted. Send a new message to continue.";
-      // Nothing holds these any more, so they can never run.
-      for (const tool of conversation.tools)
-        if (tool.status === "waiting") {
-          tool.status = "declined";
-          tool.output = { error: "Interrupted before it was approved." };
-        }
-      save(context, conversation);
     }
     return conversation;
   };
@@ -233,7 +218,7 @@ export function createAiAgentPlugin(
           for (const id of new Set(conversation.accessedPluginIds))
             await requirePluginInspect(context, id);
           // A running turn holds its own snapshot and would overwrite the rename.
-          if (active.has(conversation.id))
+          if (turns.isRunning(conversation.id))
             throw new PluginRequestError(
               "Wait for the response to finish before renaming this chat",
               409,
@@ -294,44 +279,7 @@ export function createAiAgentPlugin(
           ),
         handler: async (context, input) => {
           const ownerId = owner(context);
-          const nowMs = Date.now();
-          const recent = (requests.get(ownerId) ?? []).filter(
-            (timestamp) => nowMs - timestamp < 60_000,
-          );
-          globalRequests = globalRequests.filter(
-            (timestamp) => nowMs - timestamp < 60_000,
-          );
-          if (recent.length >= context.config.requestsPerMinute)
-            throw new PluginRequestError(
-              "Too many agent requests. Please wait a minute and try again.",
-              429,
-            );
-          if (globalRequests.length >= maxRequestsPerMinuteGlobal)
-            throw new PluginRequestError(
-              "The agent has reached its request limit. Please try again later.",
-              429,
-            );
-          if (
-            [...active.values()].filter((run) => run.ownerId === ownerId)
-              .length >= 1
-          )
-            throw new PluginRequestError(
-              "An agent response is already running for this account",
-              429,
-            );
-          if (active.size >= maxConcurrentTurns)
-            throw new PluginRequestError(
-              "The agent is busy. Please try again shortly.",
-              429,
-            );
-          recent.push(nowMs);
-          globalRequests.push(nowMs);
-          while (requests.size >= 10_000) {
-            const oldest = requests.keys().next().value;
-            if (!oldest) break;
-            requests.delete(oldest);
-          }
-          requests.set(ownerId, recent);
+          turns.admit(ownerId, context.config.requestsPerMinute);
           const attachments = input.attachments ?? [];
           const conversation: Conversation = input.conversationId
             ? load(context, input.conversationId)
@@ -353,8 +301,7 @@ export function createAiAgentPlugin(
             context.config,
             input.modelKey ?? conversation.modelKey,
           );
-          const secrets = modelSecrets(context.config);
-          if (active.has(conversation.id))
+          if (turns.isRunning(conversation.id))
             throw new PluginRequestError("A response is already running", 409);
           const replyTo = resolveReply(conversation.messages, input.replyTo);
           validateAttachments(attachments);
@@ -414,286 +361,21 @@ export function createAiAgentPlugin(
             await context.access.require(id, "inspect");
           for (const id of new Set(conversation.accessedPluginIds))
             await requirePluginInspect(context, id);
-          if (active.has(conversation.id))
-            throw new PluginRequestError("A response is already running", 409);
-          conversation.accessedServiceIds = [
-            ...new Set([...conversation.accessedServiceIds, ...mentionedIds]),
-          ];
-          conversation.serviceIds = [];
-          conversation.modelKey = model.key;
-          const uploads = attachments.map((attachment) => ({
-            ...attachment,
-            id: crypto.randomUUID(),
-          }));
-          const now = new Date().toISOString();
-          conversation.messages.push({
-            id: crypto.randomUUID(),
-            role: "user",
-            text: input.message,
-            ...(replyTo ? { replyTo } : {}),
-            attachments: uploads.map(({ id, name, mediaType, size }) => ({
-              id,
-              name,
-              mediaType,
-              size,
-            })),
-            createdAt: now,
-          });
-          const assistant = {
-            id: crypto.randomUUID(),
-            role: "assistant" as const,
-            model: { provider: model.provider, id: model.id },
-            text: "",
-            attachments: [],
-            createdAt: now,
-          };
-          conversation.messages.push(assistant);
-          conversation.status = "running";
-          conversation.error = undefined;
-          save(context, conversation, uploads);
-          const controller = new AbortController();
-          const timeout = pausableTimeout(
-            context.config.timeoutSeconds * 1000,
-            () => controller.abort(new Error("Agent response timed out")),
-          );
-          const titleSignal = AbortSignal.any([
-            controller.signal,
-            AbortSignal.timeout(8_000),
-          ]);
-          const generateTitle = runtime.title?.bind(runtime);
-          const titleTask =
-            !input.conversationId && generateTitle
-              ? withAbortSignal(
-                  titleSignal,
-                  Promise.resolve().then(() =>
-                    generateTitle({
-                      model,
-                      message: input.message,
-                      attachmentNames: uploads.map(({ name }) => name),
-                      signal: titleSignal,
-                    }),
-                  ),
-                )
-                  .then((candidate) => {
-                    const title = generatedTitle(candidate);
-                    if (!title || titleSignal.aborted) return;
-                    conversation.title = title;
-                    save(context, conversation);
-                  })
-                  .catch(() => {
-                    // A title failure does not affect the user's answer.
-                  })
-              : Promise.resolve();
-          let calls = 0;
-          let streamSaveTimer: ReturnType<typeof setTimeout> | undefined;
-          const scheduleStreamSave = () => {
-            if (streamSaveTimer !== undefined) return;
-            streamSaveTimer = setTimeout(() => {
-              streamSaveTimer = undefined;
-              save(context, conversation);
-            }, 300);
-          };
-          const pendingTools = new Set<Promise<unknown>>();
-          const done = runtime
-            .turn({
-              context: { ...context, config: { ...context.config, model } },
+          return {
+            conversationId: turns.start(context, {
               conversation,
+              isNew: !input.conversationId,
+              ownerId,
+              model,
+              message: input.message,
+              replyTo,
+              uploads: attachments.map((attachment) => ({
+                ...attachment,
+                id: crypto.randomUUID(),
+              })),
               focusServiceIds: mentionedIds,
-              signal: controller.signal,
-              execute: (name, raw) => {
-                const pending = (async () => {
-                  controller.signal.throwIfAborted();
-                  if (
-                    !context.config.allowActionExecution &&
-                    (name === "execute_action" ||
-                      name === "execute_plugin_action")
-                  )
-                    throw new PluginRequestError(
-                      "Agent action execution is disabled",
-                      403,
-                    );
-                  if (++calls > context.config.maxToolCalls) {
-                    controller.abort(
-                      new Error("Agent tool call limit reached"),
-                    );
-                    throw new Error("Tool call limit reached");
-                  }
-                  const tool: Conversation["tools"][number] = {
-                    id: crypto.randomUUID(),
-                    messageId: assistant.id,
-                    name,
-                    input: boundOutput(raw, 24_000, secrets),
-                    status: "running",
-                  };
-                  conversation.tools.push(tool);
-                  save(context, conversation);
-                  try {
-                    if (
-                      name === "execute_action" ||
-                      name === "execute_plugin_action"
-                    ) {
-                      const target = await actionTarget(context, name, raw);
-                      if (
-                        needsApproval(approvalMode(context, ownerId), target)
-                      ) {
-                        // The card shows the bounded copy of the input. When that
-                        // copy was cut short the user could not see what they
-                        // approve, so nothing runs.
-                        if (isTruncatedEvidence(tool.input)) {
-                          tool.status = "declined";
-                          tool.output = {
-                            error:
-                              "This action's input is too large to show for approval, so it was not run. Ask for a smaller request.",
-                          };
-                          return tool.output;
-                        }
-                        tool.status = "waiting";
-                        tool.approval = { safe: target.safe };
-                        timeout.pause();
-                        const asked = pendingApprovals.wait(
-                          tool.id,
-                          { ownerId, conversationId: conversation.id },
-                          controller.signal,
-                        );
-                        save(context, conversation);
-                        const answer = await asked.finally(() =>
-                          timeout.resume(),
-                        );
-                        if (answer !== "once" && answer !== "always") {
-                          tool.status = "declined";
-                          tool.output = {
-                            error:
-                              answer === "decline"
-                                ? "The user declined this action. Nothing changed. Do not retry it."
-                                : "Nobody approved this action. Nothing changed.",
-                          };
-                          return tool.output;
-                        }
-                        tool.status = "running";
-                        save(context, conversation);
-                        controller.signal.throwIfAborted();
-                      }
-                    }
-                    const output = await withAbortSignal(
-                      controller.signal,
-                      executeTool(context, [], name, raw, controller.signal),
-                    );
-                    if (
-                      raw &&
-                      typeof raw === "object" &&
-                      "serviceId" in raw &&
-                      typeof raw.serviceId === "string"
-                    )
-                      conversation.accessedServiceIds.push(raw.serviceId);
-                    if (
-                      raw &&
-                      typeof raw === "object" &&
-                      "pluginId" in raw &&
-                      typeof raw.pluginId === "string"
-                    )
-                      conversation.accessedPluginIds.push(raw.pluginId);
-                    if (
-                      output &&
-                      typeof output === "object" &&
-                      "items" in output &&
-                      Array.isArray(output.items)
-                    ) {
-                      for (const item of output.items) {
-                        if (item && typeof item === "object") {
-                          if (
-                            name === "read_resources_batch" &&
-                            item.status !== "completed"
-                          )
-                            continue;
-                          const id =
-                            name === "list_services" ? item.id : item.serviceId;
-                          if (typeof id === "string")
-                            conversation.accessedServiceIds.push(id);
-                        }
-                      }
-                    }
-                    conversation.accessedServiceIds = [
-                      ...new Set(conversation.accessedServiceIds),
-                    ];
-                    if (
-                      name === "list_plugins" &&
-                      output &&
-                      typeof output === "object" &&
-                      "plugins" in output &&
-                      Array.isArray(output.plugins)
-                    )
-                      for (const plugin of output.plugins)
-                        if (
-                          plugin &&
-                          typeof plugin === "object" &&
-                          "id" in plugin &&
-                          typeof plugin.id === "string"
-                        )
-                          conversation.accessedPluginIds.push(plugin.id);
-                    conversation.accessedPluginIds = [
-                      ...new Set(conversation.accessedPluginIds),
-                    ];
-                    tool.output = boundOutput(
-                      output,
-                      24_000,
-                      secrets,
-                      context.config.sensitiveColumns,
-                    );
-                    controller.signal.throwIfAborted();
-                    tool.status = "completed";
-                    return tool.output;
-                  } catch (cause) {
-                    const error =
-                      cause instanceof PluginRequestError
-                        ? cause.message
-                        : "Resource unavailable or access denied";
-                    tool.status = "error";
-                    tool.output = {
-                      error,
-                    };
-                    throw new Error(error);
-                  } finally {
-                    save(context, conversation);
-                  }
-                })();
-                pendingTools.add(pending);
-                void pending.then(
-                  () => pendingTools.delete(pending),
-                  () => pendingTools.delete(pending),
-                );
-                return pending;
-              },
-              onText: (text) => {
-                assistant.text = text;
-                if (assistant.text.length > 250_000)
-                  controller.abort(
-                    new Error("Agent response exceeds size limit"),
-                  );
-                scheduleStreamSave();
-              },
-            })
-            .then(() => {
-              conversation.status = "idle";
-            })
-            .catch(() => {
-              conversation.status = "error";
-              conversation.error = controller.signal.aborted
-                ? "Response stopped or timed out."
-                : "The agent could not complete this response. Check the model, provider and API key.";
-              // Terminate any remaining provider activity before releasing the turn lock.
-              if (!controller.signal.aborted) controller.abort();
-            })
-            .then(async () => {
-              // Drain already-authorized callbacks before another turn can mutate this conversation.
-              await Promise.allSettled([...pendingTools, titleTask]);
-              if (streamSaveTimer !== undefined) clearTimeout(streamSaveTimer);
-              streamSaveTimer = undefined;
-              timeout.stop();
-              active.delete(conversation.id);
-              save(context, conversation);
-            });
-          active.set(conversation.id, { controller, done, ownerId });
-          return { conversationId: conversation.id };
+            }).conversationId,
+          };
         },
       });
       // Procedures are not actions, so the model cannot list or call these.
@@ -724,28 +406,18 @@ export function createAiAgentPlugin(
               try {
                 await context.access.require(args.serviceId, "execute");
               } catch (error) {
-                pendingApprovals.answer(
-                  input.conversationId,
-                  input.toolId,
-                  "decline",
-                );
+                turns.answer(input.conversationId, input.toolId, "decline");
                 throw error;
               }
           }
-          if (
-            !pendingApprovals.answer(
-              input.conversationId,
-              input.toolId,
-              input.decision,
-            )
-          )
+          if (!turns.answer(input.conversationId, input.toolId, input.decision))
             throw new PluginRequestError(
               "This action is no longer waiting for approval",
               409,
             );
           if (input.decision === "always") {
             setApprovalMode(context, "all");
-            pendingApprovals.release(owner(context));
+            turns.approvals.release(owner(context));
           }
           return { decided: true };
         },
@@ -757,7 +429,7 @@ export function createAiAgentPlugin(
         handler: (context, input) => {
           if (input.mode === "all") requireAutoMode(context);
           setApprovalMode(context, input.mode);
-          if (input.mode === "all") pendingApprovals.release(owner(context));
+          if (input.mode === "all") turns.approvals.release(owner(context));
           return approvalSummary(context);
         },
       });
@@ -767,16 +439,20 @@ export function createAiAgentPlugin(
         input: z.object({ conversationId: z.string() }),
         handler: (context, input) => {
           read(context, input.conversationId);
-          active
-            .get(input.conversationId)
-            ?.controller.abort(new Error("Stopped by user"));
+          turns.cancel(input.conversationId, "Stopped by user");
           return { stopped: true };
         },
       });
     },
+    start: (context) => {
+      const transports = chatTransports(context.config);
+      if (!transports.length) return;
+      chat = new ChatBridge(turns, context, transports);
+      chat.start();
+    },
     stop: async () => {
-      for (const run of active.values()) run.controller.abort();
-      await Promise.allSettled([...active.values()].map((run) => run.done));
+      await chat?.stop();
+      await turns.stop();
     },
   });
 }
