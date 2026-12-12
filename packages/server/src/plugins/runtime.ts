@@ -58,6 +58,7 @@ type RegisteredProcedure = RuntimePluginProcedure;
 
 type ActivePlugin = {
   definition: RuntimePluginDefinition;
+  packageName: string;
   browserPath?: string;
   browserSha256?: string;
 };
@@ -94,6 +95,7 @@ type Contributions = {
 
 type PluginLoadRequest = {
   id: string;
+  packageName: string;
   definition: RuntimePluginDefinition;
   prepared: PreparedPlugin;
   browserPath?: string;
@@ -626,6 +628,8 @@ export class PluginRuntime {
         }
         requests.push({
           id,
+          packageName:
+            built?.packageName ?? ("package" in source ? source.package : id),
           definition,
           prepared,
           browserPath,
@@ -948,6 +952,7 @@ export class PluginRuntime {
           )?.authorization;
         this.active.set(request.id, {
           definition: request.definition,
+          packageName: request.packageName,
           browserPath: request.browserPath,
           browserSha256: request.browserSha256,
         });
@@ -1059,6 +1064,11 @@ export class PluginRuntime {
         left.id.localeCompare(right.id),
     );
     return { plugins, pages, navigation, slots };
+  }
+
+  /** Package identities for plugins that actually started successfully. */
+  loadedPackageNames(): string[] {
+    return [...this.active.values()].map((plugin) => plugin.packageName);
   }
 
   async renderPage(

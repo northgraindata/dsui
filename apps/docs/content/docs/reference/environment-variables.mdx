@@ -30,8 +30,10 @@ DSUI reads these environment variables from the process that runs it. In Docker 
 | `DO_NOT_TRACK` | Not set | `1` or `true` turns telemetry off |
 | `DSUI_TELEMETRY_URL` | The DSUI relay | Address to send events to |
 | `DSUI_TELEMETRY_TOKEN` | Not set | Sent as a bearer token with each event |
+| `DSUI_TELEMETRY_INTERNAL` | `0` | Set to `1` for an internal, founder, or test installation so analytics can exclude it |
 | `DSUI_DEPLOYMENT` | Not set | Reported as `docker` or `managed`, and as `other` for any other value. The Docker image sets `docker` |
 | `CI` | Not set | When set to a value other than empty, `0`, or `false`, events are marked as coming from CI |
+| `DSUI_CI` | Not set | Explicit CI marker for containerized installs that do not inherit the host's `CI` variable |
 
 See [telemetry](/docs/reference/telemetry) for what DSUI sends.
 

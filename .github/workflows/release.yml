@@ -52,6 +52,9 @@ jobs:
             exit 1
           fi
 
+      - name: Generate telemetry integration allowlists
+        run: bun scripts/generate-telemetry-catalog.ts
+
       - name: Lint before release verification and packaging
         run: bun run lint
 
@@ -143,6 +146,9 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Generate telemetry integration allowlists
+        run: bun scripts/generate-telemetry-catalog.ts
 
       - name: Generate image tags and labels
         if: github.event_name == 'push'

@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
+import { z } from "zod";
 import { runAdapterHost } from "./adapter-host";
 import { loadAdapter } from "./adapters/loader";
 import { type AdapterLoadEvent, createRuntime, defaultDataDir } from "./app";
@@ -18,6 +19,7 @@ import {
   loadConfig,
   toAdapterSourceLocation,
 } from "./config";
+import { readSettings, writeSettings } from "./db/settings";
 import {
   countUsage,
   createTelemetry,
@@ -58,12 +60,20 @@ function openableUrl(hostname: string, port: number): string {
     hostname === "0.0.0.0" || hostname === "::" ? "localhost" : hostname;
   return `http://${host}:${port}`;
 }
-/** What each telemetry event reports: counts and fixed names, never configured values. */
+/** What each telemetry event reports: aggregate counts and allowlisted names. */
 function telemetrySnapshotOptions(
   runtime: ReturnType<typeof createRuntime>,
   getConfig: () => Awaited<ReturnType<typeof loadConfig>>,
 ) {
   const install = readInstall(runtime.database);
+  const reportCursorSchema = z.object({ at: z.string().datetime() });
+  let reportCursor = readSettings(
+    runtime.database.sqlite,
+    "telemetry",
+    "report-cursor",
+    reportCursorSchema,
+    { at: install.createdAt ?? new Date().toISOString() },
+  );
   return {
     installId: install.id,
     version: VERSION,
@@ -74,13 +84,38 @@ function telemetrySnapshotOptions(
           ...config.services.map((service) => service.adapter),
           ...runtime.database.listUiServices().map((row) => row.adapter),
         ],
-        pluginPackages: Object.values(config.plugins ?? {}).map((entry) =>
-          "package" in entry ? entry.package : "",
+        // Report the package identity attached to successfully loaded plugins,
+        // whether installed from a registry, Git, or a local directory.
+        pluginPackages: runtime.pluginRuntime.loadedPackageNames(),
+        usage: countUsage(
+          runtime.database,
+          reportCursor.value.at,
+          new Map([
+            ...config.services.map(
+              (service) => [service.id, service.adapter] as const,
+            ),
+            ...runtime.database
+              .listUiServices()
+              .map((row) => [row.id, row.adapter] as const),
+          ]),
         ),
-        usage: countUsage(runtime.database),
-        errors: runtime.errors.drain(),
+        errors: runtime.errors.snapshot(),
         installCreatedAt: install.createdAt,
       };
+    },
+    acknowledgeErrors: runtime.errors.acknowledge,
+    acknowledgeUsage: () => {
+      const next = { at: new Date().toISOString() };
+      if (
+        writeSettings(
+          runtime.database.sqlite,
+          "telemetry",
+          "report-cursor",
+          next,
+          reportCursor.revision,
+        )
+      )
+        reportCursor = { value: next, revision: reportCursor.revision + 1 };
     },
   };
 }

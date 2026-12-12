@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 FROM oven/bun:1.3.12@sha256:8956c7667fa17beb6e3c664115e66bdacfe502da5d99603626e74c197bdef160 AS build
 WORKDIR /src
-ARG DSUI_VERSION=0.1.0
+ARG DSUI_VERSION=0.1.0-dev
 ARG DSUI_WEB_BASE_PATH=/
 
 COPY package.json bun.lock tsconfig.json turbo.json biome.json ./
@@ -43,7 +43,7 @@ COPY --from=build --chown=65532:65532 /out/runtime/plugins /app/plugins
 COPY --from=build --chown=65532:65532 /app/sdk /app/sdk
 COPY --from=build --chown=65532:65532 /out/sdk-versions.json /app/sdk-versions.json
 
-ARG DSUI_VERSION=0.1.0
+ARG DSUI_VERSION=0.1.0-dev
 # Adapters are built from their source on start, which installs dependencies over
 # the network. Keep the package-manager cache on the data volume so a restart
 # reuses it instead of re-downloading every adapter's dependencies.
