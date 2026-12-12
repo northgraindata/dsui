@@ -133,6 +133,30 @@ export function SnowflakeAccessSwitch() {
   );
 }
 
+export function BigQuerySwitches() {
+  return (
+    <>
+      <StoredChoice
+        label="Connection"
+        storageKey="dsui-prototype-bigquery-access"
+        options={[
+          ["full", "Full access"],
+          ["own-jobs", "Own queries only"],
+          ["readonly", "Read-only"],
+        ]}
+      />
+      <StoredChoice
+        label="Billing"
+        storageKey="dsui-prototype-bigquery-pricing"
+        options={[
+          ["on-demand", "On demand"],
+          ["reservations", "Reservations"],
+        ]}
+      />
+    </>
+  );
+}
+
 export function PostgreSqlAccessSwitch() {
   return (
     <StoredChoice

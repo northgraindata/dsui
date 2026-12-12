@@ -406,3 +406,15 @@
 .dsui-wb-schema .dsui-wb-fields button {
   padding: 0 var(--spacing-inline);
 }
+
+.dsui-wb-estimate {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dsui-wb-estimate[data-ok="false"] {
+  color: var(--color-danger);
+}

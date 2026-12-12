@@ -3,13 +3,13 @@
   "pages": [
     "index",
     "airflow",
+    "bigquery",
     "dagster",
     "clickhouse",
     "duckdb",
     "dbt",
     "postgresql",
     "s3",
-    "shaper",
     "snowflake"
   ]
 }

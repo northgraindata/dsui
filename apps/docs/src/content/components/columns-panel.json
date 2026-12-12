@@ -6,11 +6,23 @@
       "description": "Resource returning columns, their types, badges, examples and optional compression"
     },
     "indexes": {
-      "description": "Optional resource returning the relation’s indexes"
+      "description": "Optional resource returning the relation\u2019s indexes"
     },
-    "summarize": { "description": "Action returning column summary rows" },
-    "input": { "description": "Input passed to the summary action" },
-    "storage": { "description": "Whether to offer the storage view" }
+    "summarize": {
+      "description": "Optional action returning column summary rows"
+    },
+    "input": {
+      "description": "Input passed to the summary action"
+    },
+    "storage": {
+      "description": "Whether to offer the storage view"
+    },
+    "summarizeNote": {
+      "description": "What summarizing costs, said beside the button"
+    },
+    "nested": {
+      "description": "Show names with dots as fields of the record column before the dot"
+    }
   },
   "example": "ColumnsPanel({ source: columns(), summarize: summarizeTable, input: { table: 'orders' }, storage: true })"
 }

@@ -1,0 +1,17 @@
+{
+  "name": "@northgraindata/dsui-adapter-bigquery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/adapter.ts"
+  },
+  "scripts": {
+    "test": "bun test src --pass-with-no-tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@northgraindata/dsui-adapter-sdk": "workspace:*",
+    "google-auth-library": "^10.4.0"
+  }
+}

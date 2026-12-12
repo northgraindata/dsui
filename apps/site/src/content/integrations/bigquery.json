@@ -1,0 +1,16 @@
+{
+  "name": "BigQuery",
+  "category": "databases",
+  "tier": "official",
+  "order": 4,
+  "tagline": "Follow queries and pipelines, and browse your datasets.",
+  "features": [
+    "SQL editor that says what a query will read",
+    "Scheduled queries, transfers and load jobs",
+    "Columns, lineage and history of a table"
+  ],
+  "logo": "/assets/logos/bigquery.svg",
+  "docs": "/integrations/bigquery",
+  "source": "https://github.com/northgraindata/dsui/tree/main/packages/adapter-bigquery",
+  "picker": true
+}

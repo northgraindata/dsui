@@ -4,6 +4,7 @@ import { redesigns as privateRedesigns } from "@private-prototypes";
 import type { ComponentType } from "react";
 import * as airflow from "../prototype/airflow/views";
 import * as assistant from "../prototype/assistant/views";
+import * as bigquery from "../prototype/bigquery/views";
 import * as clickhouse from "../prototype/clickhouse/views";
 import * as code from "../prototype/code/views";
 import * as dagster from "../prototype/dagster/views";
@@ -15,7 +16,6 @@ import * as home from "../prototype/home/views";
 import * as monitoring from "../prototype/monitoring/views";
 import * as postgresql from "../prototype/postgresql/views";
 import * as s3 from "../prototype/s3/views";
-import * as shaper from "../prototype/shaper/views";
 import * as snowflake from "../prototype/snowflake/views";
 import * as statusPages from "../prototype/status-pages/views";
 
@@ -247,14 +247,17 @@ const redesigns: Redesigned[] = [
     },
   },
   {
-    prefix: "/services/shaper",
-    Page: shaper.Page,
-    SideNav: shaper.SideNav,
-    // The current adapter's ids differ, so only the section carries over.
-    currentPageFor: (path) =>
-      `/${pathOf(path).split("/")[1] ?? ""}`.replace(/^\/(users|keys)$/, "/"),
+    prefix: "/services/bigquery",
+    Page: bigquery.Page,
+    SideNav: bigquery.SideNav,
+    currentPageFor: (pathname) => {
+      const path = pathname.slice("/services/bigquery".length) || "/";
+      return /^\/(queries|catalog|pipelines|sql|cost|settings)(\/|$)/.test(path)
+        ? path
+        : "/";
+    },
     redesignedPageFor: (pathname) =>
-      pathname.slice("/services/shaper".length) || "/",
+      pathname.slice("/services/bigquery".length) || "/",
   },
 ];
 
