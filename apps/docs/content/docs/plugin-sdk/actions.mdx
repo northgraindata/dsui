@@ -49,6 +49,36 @@ registry.action(shout);
 Run an action from your plugin with the plugin catalog, which takes the plugin's ID, the action's ID, and the input: `context.plugins.executeAction("my-plugin", "shout", { text: "quiet" })`. The AI assistant can run plugin actions in the same way, after the person approves.
 Set `safe: true` on an action that loses nothing and can be undone, so the assistant's **Allow safe** mode can run it without asking.
 
+## Show what an action would do
+
+Before the assistant runs an action, it asks a person to approve it.
+Add `preview` so they see the outcome instead of the raw input.
+It receives the same validated input and context as `run`, and must not change anything:
+
+```ts
+const openTicket = defineAction({
+  id: "open-ticket",
+  input: z.object({ project: z.string(), title: z.string() }),
+  permission: "execute",
+  preview: (input) => ({
+    title: "Open a ticket",
+    target: input.project,
+    details: [{ label: "Title", value: input.title }],
+  }),
+  run: (input, context) => createTicket(input, context),
+});
+```
+
+| Field | What it holds |
+| --- | --- |
+| `title` | The outcome in a few words, such as "Open a draft pull request" |
+| `target` | Where it happens, such as a repository or a DAG. Optional |
+| `details` | Short facts worth checking, each with a `label` and a `value`. Optional |
+| `changes` | Files the action would change, each with `path`, `status` (`added`, `modified`, or `deleted`), `added` and `removed` line counts, and a unified `diff`. Optional |
+
+A preview needs the same permission as running the action.
+Another plugin reads it with `context.plugins.previewAction(pluginId, actionId, input)`, which returns `null` for an action without one.
+
 ## Choose a permission
 
 Declare the lowest permission that allows the operation:

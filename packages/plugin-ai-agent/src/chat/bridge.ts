@@ -9,6 +9,7 @@ import type { TurnRunner } from "../agent/turn";
 import { MAX_CONVERSATION_ATTACHMENT_BYTES } from "../attachments/attachments";
 import { owner, save } from "../storage/database";
 import { findThread, linkThread } from "../storage/threads";
+import { approvalText, approvalTitle } from "./approval-text";
 import { chatUploads } from "./files";
 import { splitMessage } from "./format";
 import { conversationTitle } from "./title";
@@ -44,7 +45,7 @@ type Approval = {
   channelId: string;
   /** Filled once the message with the buttons is posted. */
   messageId: Promise<string>;
-  title: string;
+  title: Promise<string>;
   /** Shows the bot at work again once the person has decided. */
   resume: () => void;
 };
@@ -408,40 +409,57 @@ export class ChatBridge {
     tool: Tool,
     resume: () => void,
   ) {
-    const input = Object(tool.input) as Record<string, unknown>;
-    const title = `${input.actionId ?? tool.name} on ${input.serviceId ?? input.pluginId ?? "DSUI"}`;
-    const shown = `Approve **${title}**?\n\`\`\`json\n${JSON.stringify(input.input ?? {}, null, 2)}\n\`\`\``;
-    // Nobody approves input they cannot read in full.
-    const fits = shown.length <= transport.maxLength - 200;
     const value = (decision: string) =>
       `${decision}|${conversation.id}|${tool.id}`;
-    const messageId = transport.post(target, {
-      text: fits
-        ? shown
-        : `**${title}** has input too long to show here, so it can only be declined.`,
-      buttons: [
-        ...(fits
-          ? [
-              {
-                label: "Approve",
-                value: value("once"),
-                style: "primary" as const,
-              },
-            ]
-          : []),
-        { label: "Decline", value: value("decline"), style: "danger" },
-      ],
+    const asked = this.where(tool).then((where) => {
+      // Room is left for the buttons and the platform's own markup.
+      const { text, approvable } = approvalText(
+        tool,
+        where,
+        transport.maxLength - 200,
+      );
+      const messageId = transport.post(target, {
+        text,
+        buttons: [
+          ...(approvable
+            ? [
+                {
+                  label: "Approve",
+                  value: value("once"),
+                  style: "primary" as const,
+                },
+              ]
+            : []),
+          { label: "Decline", value: value("decline"), style: "danger" },
+        ],
+      });
+      return { messageId, title: approvalTitle(tool, where) };
     });
+    const messageId = asked.then((item) => item.messageId);
     this.approvals.set(tool.id, {
       transport,
       requesterId: message.userId,
       conversationId: conversation.id,
       channelId: target.channelId,
       messageId,
-      title,
+      title: asked.then((item) => item.title),
       resume,
     });
     this.track(messageId);
+  }
+
+  /** The name of the service or plugin an action belongs to. */
+  private async where(tool: Tool) {
+    const input = Object(tool.input) as Record<string, unknown>;
+    try {
+      if (typeof input.serviceId === "string")
+        return (await this.context.services.get(input.serviceId))?.name;
+      if (typeof input.pluginId === "string")
+        return (await this.context.plugins.get(input.pluginId))?.name;
+    } catch {
+      // A name is a courtesy; the question is still asked without it.
+    }
+    return undefined;
   }
 
   private press({ userId, value }: ButtonPress) {
@@ -467,7 +485,7 @@ export class ChatBridge {
     this.approvals.delete(toolId);
     const messageId = await approval.messageId;
     await approval.transport.update(approval.channelId, messageId, {
-      text: `${outcome}: **${approval.title}**`,
+      text: `${outcome}: **${await approval.title}**`,
     });
   }
 

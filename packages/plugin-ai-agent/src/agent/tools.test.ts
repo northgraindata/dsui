@@ -109,6 +109,7 @@ describe("generic service tools", () => {
         serviceId: "svc-1",
         actionId: "arbitrary-action",
         input: "confirm",
+        summary: "Runs the action.",
       },
       controller.signal,
     );
@@ -150,6 +151,7 @@ describe("generic plugin tools", () => {
       pluginId: "capability-plugin",
       actionId: "plugin-action",
       input: { arbitrary: { nested: true } },
+      summary: "Runs the action.",
     });
     expect(calls).toEqual([
       ["capability-plugin", "plugin-resource", { arbitrary: [1, "x"] }],
@@ -176,6 +178,7 @@ describe("generic plugin tools", () => {
       serviceId: "svc-1",
       actionId: "arbitrary-action",
       input: {},
+      summary: "Runs the action.",
     })) as { navigation?: { label: string; path: string; href: string }[] };
     expect(result.navigation).toEqual([
       {

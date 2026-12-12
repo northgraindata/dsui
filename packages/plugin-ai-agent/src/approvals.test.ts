@@ -12,12 +12,25 @@ type Procedure = {
   handler(context: unknown, input: unknown): unknown;
 };
 
-const wipe = { serviceId: "db", actionId: "wipe", input: {} };
-const analyze = { serviceId: "db", actionId: "analyze", input: {} };
+const wipe = {
+  serviceId: "db",
+  actionId: "wipe",
+  input: {},
+  summary: "Wipes the db service.",
+};
+const analyze = {
+  serviceId: "db",
+  actionId: "analyze",
+  input: {},
+  summary: "Analyzes the db service.",
+};
 
 /** A model that calls the given actions in order and keeps what came back. */
 function harness(
-  calls: { name: "execute_action"; input: unknown }[],
+  calls: {
+    name: "execute_action" | "execute_plugin_action";
+    input: unknown;
+  }[],
   options: { approvalTimeoutMs?: number; allowAutoMode?: boolean } = {},
 ) {
   const ran: string[] = [];
@@ -55,7 +68,29 @@ function harness(
         return { ok: true };
       },
     },
-    plugins: { list: async () => [] },
+    plugins: {
+      list: async () => [],
+      get: async (id: string) => ({ id, name: "Code repositories" }),
+      listActions: async () => [{ id: "open-draft-change", previews: true }],
+      previewAction: async () => ({
+        title: "Open a draft pull request",
+        target: "northgrain/analytics",
+        details: [{ label: "Into", value: "main" }],
+        changes: [
+          {
+            path: "models/orders.sql",
+            status: "modified",
+            added: 1,
+            removed: 1,
+            diff: "@@ -1,1 +1,1 @@\n-select 1\n+select 2",
+          },
+        ],
+      }),
+      executeAction: async (_: string, actionId: string) => {
+        ran.push(actionId);
+        return { ok: true };
+      },
+    },
   } as unknown as PluginContext<Config>;
   const procedures = new Map<string, Procedure>();
   const plugin = createAiAgentPlugin(runtime, options);
@@ -119,7 +154,10 @@ describe("action approvals", () => {
     const test = harness(one);
     const id = await test.send();
     const tool = await test.waiting(id);
-    expect(tool.approval).toEqual({ safe: false });
+    expect(tool.approval).toEqual({
+      safe: false,
+      summary: "Wipes the db service.",
+    });
     expect(test.ran).toEqual([]);
     await test.call("decide", {
       conversationId: id,
@@ -150,6 +188,32 @@ describe("action approvals", () => {
     expect(JSON.stringify(test.answers[0])).toContain("declined");
   });
 
+  it("shows what a plugin action would do, however large its input", async () => {
+    const test = harness([
+      {
+        name: "execute_plugin_action",
+        input: {
+          pluginId: "code-repository",
+          actionId: "open-draft-change",
+          input: { changes: [{ path: "a", content: "x".repeat(25_000) }] },
+          summary: "Fixes orders.",
+        },
+      },
+    ]);
+    const id = await test.send();
+    const tool = await test.waiting(id);
+    expect(tool.approval?.summary).toBe("Fixes orders.");
+    expect(tool.approval?.preview?.title).toBe("Open a draft pull request");
+    expect(tool.approval?.preview?.changes[0]?.diff).toContain("+select 2");
+    await test.call("decide", {
+      conversationId: id,
+      toolId: tool.id,
+      decision: "once",
+    });
+    await test.finished(id);
+    expect(test.ran).toEqual(["open-draft-change"]);
+  });
+
   it("refuses an action whose input is too large to show on the card", async () => {
     const test = harness([
       {
@@ -158,6 +222,7 @@ describe("action approvals", () => {
           serviceId: "db",
           actionId: "wipe",
           input: { pad: "x".repeat(25_000) },
+          summary: "Wipes the db service.",
         },
       },
     ]);

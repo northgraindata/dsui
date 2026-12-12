@@ -7,7 +7,7 @@
  * plugin such as auth decides its own authorization rather than inheriting it
  * from a service connection.
  */
-import type { z } from "zod";
+import { z } from "zod";
 import { InvalidDefinitionError } from "./shared/errors";
 
 /**
@@ -24,6 +24,43 @@ export type PluginActionReference = {
   readonly actionId: string;
   readonly input?: unknown;
 };
+
+/**
+ * What running an action would do, told to the person who approves it.
+ * It is worked out from the same input the action would run with, so what they
+ * read is what happens.
+ */
+export const actionPreviewSchema = z.object({
+  /** The outcome in a few words, such as "Open a draft pull request". */
+  title: z.string().trim().min(1).max(200),
+  /** Where it happens, such as a repository or a DAG. */
+  target: z.string().trim().min(1).max(200).optional(),
+  /** Short facts worth checking, such as a branch or a title. */
+  details: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1).max(60),
+        value: z.string().max(2_000),
+      }),
+    )
+    .max(20)
+    .default([]),
+  /** Files the action would change, each as a unified diff. */
+  changes: z
+    .array(
+      z.object({
+        path: z.string().min(1).max(512),
+        status: z.enum(["added", "modified", "deleted"]),
+        added: z.number().int().min(0),
+        removed: z.number().int().min(0),
+        diff: z.string(),
+      }),
+    )
+    .max(100)
+    .default([]),
+});
+export type ActionPreview = z.output<typeof actionPreviewSchema>;
+export type ActionPreviewInput = z.input<typeof actionPreviewSchema>;
 
 /** An action definition, keeping the caller's context type. */
 export type PluginActionDefinition<
@@ -42,6 +79,14 @@ export type PluginActionDefinition<
    * irreversible and asks before running it.
    */
   readonly safe?: boolean;
+  /**
+   * Describes what `run` would do with this input, without doing it. An
+   * assistant shows it to the person it asks before running the action.
+   */
+  readonly preview?: (
+    input: TInput,
+    context: TContext,
+  ) => ActionPreviewInput | Promise<ActionPreviewInput>;
   readonly run: (
     input: TInput,
     context: TContext,
@@ -55,6 +100,7 @@ export type PluginActionDefinition<
  * @param options.input - Schema validating the caller's input.
  * @param options.output - Schema validating what the handler returns.
  * @param options.permission - Access level required to invoke.
+ * @param options.preview - Describes what the handler would do, for approval.
  * @param options.run - The handler; receives validated input and the context.
  * @throws {@link InvalidDefinitionError} for an empty id.
  *
@@ -78,6 +124,10 @@ export function defineAction<
   output?: z.ZodType<TOutput, z.ZodTypeDef, any>;
   permission?: PluginActionPermission;
   safe?: boolean;
+  preview?: (
+    input: z.output<TInputSchema>,
+    context: TContext,
+  ) => ActionPreviewInput | Promise<ActionPreviewInput>;
   run: (
     input: z.output<TInputSchema>,
     context: TContext,
@@ -94,6 +144,7 @@ export function defineAction<
     // is `execute` rather than the read-only `inspect`.
     permission: options.permission ?? "execute",
     ...(options.safe ? { safe: true } : {}),
+    ...(options.preview ? { preview: options.preview } : {}),
     run: options.run,
   };
 }

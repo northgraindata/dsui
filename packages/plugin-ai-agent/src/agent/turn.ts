@@ -13,6 +13,7 @@ import {
   needsApproval,
   PendingApprovals,
   pausableTimeout,
+  shownPreview,
 } from "./approvals";
 import { failureMessage } from "./errors";
 import type { Config, Conversation } from "./model";
@@ -276,10 +277,12 @@ export class TurnRunner {
                   ? "safe"
                   : approvalMode(context, ownerId);
                 if (needsApproval(mode, target)) {
-                  // The card shows the bounded copy of the input. When that
-                  // copy was cut short the user could not see what they
-                  // approve, so nothing runs.
-                  if (isTruncatedEvidence(tool.input)) {
+                  const found = await target.preview();
+                  const preview = found && shownPreview(found, secrets);
+                  // Without a preview the person reads the bounded copy of
+                  // the input. When that copy was cut short they could not
+                  // see what they approve, so nothing runs.
+                  if (!preview && isTruncatedEvidence(tool.input)) {
                     tool.status = "declined";
                     tool.output = {
                       error:
@@ -288,7 +291,11 @@ export class TurnRunner {
                     return tool.output;
                   }
                   tool.status = "waiting";
-                  tool.approval = { safe: target.safe };
+                  tool.approval = {
+                    safe: target.safe,
+                    summary: target.summary,
+                    ...(preview ? { preview } : {}),
+                  };
                   timeout.pause();
                   const asked = this.approvals.wait(
                     tool.id,

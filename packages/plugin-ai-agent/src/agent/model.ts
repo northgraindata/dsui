@@ -1,4 +1,4 @@
-import { z } from "@northgraindata/dsui-plugin-sdk";
+import { actionPreviewSchema, z } from "@northgraindata/dsui-plugin-sdk";
 import { attachmentSchema, MAX_ATTACHMENTS } from "../attachments/attachments";
 import { messageReplySchema } from "../chat/replies";
 import { modelConnectionSchema, namedModelSchema } from "./model-config";
@@ -102,7 +102,7 @@ export const toolDescriptions = {
   list_actions:
     "List a service's declared actions and input schemas. Follow nextCursor for more.",
   execute_action:
-    "Execute a declared service action with its input. Requires execute permission.",
+    "Execute a declared service action with its input. Requires execute permission. A person may be asked first and reads your summary to decide.",
   list_plugin_resources:
     "List a plugin's declared resources and input schemas.",
   query_plugin_resource:
@@ -110,7 +110,7 @@ export const toolDescriptions = {
   list_plugin_actions:
     "List a plugin's declared actions, input schemas, and permissions.",
   execute_plugin_action:
-    "Execute a declared plugin action with its input. The host checks its declared permission.",
+    "Execute a declared plugin action with its input. The host checks its declared permission. A person may be asked first and reads your summary to decide.",
 };
 export const messageSchema = z.object({
   id: z.string(),
@@ -129,7 +129,15 @@ export const toolRunSchema = z.object({
   output: z.unknown().optional(),
   status: z.enum(["running", "waiting", "completed", "declined", "error"]),
   /** Set when a person was asked before the action ran. */
-  approval: z.object({ safe: z.boolean() }).optional(),
+  approval: z
+    .object({
+      safe: z.boolean(),
+      /** The assistant's own account of what the action does and why. */
+      summary: z.string().optional(),
+      /** What the action says it would do, when it can tell. */
+      preview: actionPreviewSchema.optional(),
+    })
+    .optional(),
 });
 export const conversationSchema = z.object({
   id: z.string(),

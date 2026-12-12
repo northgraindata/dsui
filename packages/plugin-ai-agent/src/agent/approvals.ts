@@ -1,7 +1,11 @@
 import type { PluginContext } from "@northgraindata/dsui-plugin-sdk";
-import { PluginRequestError } from "@northgraindata/dsui-plugin-sdk";
+import {
+  type ActionPreview,
+  actionPreviewSchema,
+  PluginRequestError,
+} from "@northgraindata/dsui-plugin-sdk";
 import type { Config } from "./model";
-import { toolInputSchemas } from "./tools";
+import { boundOutput, toolInputSchemas } from "./tools";
 
 /**
  * `ask`: every action waits. `safe`: only actions not declared safe wait.
@@ -15,6 +19,10 @@ export type Answer = Decision | "expired" | "stopped";
 export type ActionTarget = {
   /** False unless the action declares that it is safe. */
   safe: boolean;
+  /** The assistant's account of the action, for the person it asks. */
+  summary: string;
+  /** Works out what the action says it would do, when it can tell. */
+  preview(): Promise<ActionPreview | undefined>;
 };
 
 /** Looks the requested action up before anyone is asked about it. */
@@ -30,15 +38,51 @@ export async function actionTarget(
       (item) => item.id === actionId,
     );
     if (!action) throw new PluginRequestError("Action not found", 404);
-    return { safe: action.safe === true };
+    return {
+      safe: action.safe === true,
+      summary: toolInputSchemas.execute_action.parse(raw).summary,
+      preview: async () => undefined,
+    };
   }
-  const { pluginId, actionId } =
+  const { pluginId, actionId, input, summary } =
     toolInputSchemas.execute_plugin_action.parse(raw);
   const action = (await context.plugins.listActions(pluginId))?.find(
     (item) => item.id === actionId,
   );
   if (!action) throw new PluginRequestError("Plugin action not found", 404);
-  return { safe: action.safe === true };
+  return {
+    safe: action.safe === true,
+    summary,
+    preview: async () =>
+      action.previews
+        ? ((await context.plugins.previewAction?.(pluginId, actionId, input)) ??
+          undefined)
+        : undefined,
+  };
+}
+
+/** Diff text kept with a conversation; longer changes show file names only. */
+const MAX_SHOWN_DIFF = 200_000;
+
+/**
+ * The preview as it is stored and shown: secrets masked like any tool input,
+ * and diffs dropped once they would make the conversation too large to keep.
+ */
+export function shownPreview(
+  preview: ActionPreview,
+  secrets: readonly string[],
+): ActionPreview {
+  const masked = actionPreviewSchema.parse(
+    boundOutput(preview, Number.POSITIVE_INFINITY, secrets),
+  );
+  let room = MAX_SHOWN_DIFF;
+  return {
+    ...masked,
+    changes: masked.changes.map((change) => {
+      room -= change.diff.length;
+      return room >= 0 ? change : { ...change, diff: "" };
+    }),
+  };
 }
 
 export function needsApproval(mode: ApprovalMode, target: ActionTarget) {
