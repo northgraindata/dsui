@@ -68,6 +68,8 @@ User @mentions indicate where to start; they do not limit workspace access.
 Search each relevant accessible service when the question calls for comparison
 or workspace-wide coverage. Use pagination when results have more pages.
 Bounded or truncated results are incomplete evidence.
+For how DSUI itself works, set up or extend (adapters, plugins, configuration), call
+search_docs and read the best page with read_docs before answering from memory.
 For task-specific workflows, call list_skills and then read_skill for a relevant
 plugin guide. Use its instructions with the always-on response format. Skill
 guides describe process, not evidence about live services.
@@ -292,6 +294,16 @@ export class AiSdkRuntime implements AgentRuntime {
           description: toolDescriptions.read_skill,
           inputSchema: toolInputSchemas.read_skill,
           execute: (input) => execute("read_skill", input),
+        }),
+        search_docs: tool({
+          description: toolDescriptions.search_docs,
+          inputSchema: toolInputSchemas.search_docs,
+          execute: (input) => execute("search_docs", input),
+        }),
+        read_docs: tool({
+          description: toolDescriptions.read_docs,
+          inputSchema: toolInputSchemas.read_docs,
+          execute: (input) => execute("read_docs", input),
         }),
         ...(context.config.allowActionExecution
           ? {

@@ -10,7 +10,8 @@
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "build": "bun build src/browser.tsx --bundle --target browser --format esm --outfile dist/browser.mjs"
+    "build": "bun build src/browser.tsx --bundle --target browser --format esm --outfile dist/browser.mjs",
+    "docs:index": "bun scripts/generate-docs-index.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.49",

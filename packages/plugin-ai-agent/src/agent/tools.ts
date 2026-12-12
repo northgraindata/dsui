@@ -3,6 +3,7 @@ import {
   PluginRequestError,
   z,
 } from "@northgraindata/dsui-plugin-sdk";
+import { readDoc, searchDocs } from "./docs";
 import { failureMessage } from "./errors";
 import type { Config } from "./model";
 import { pluginSkillId, pluginSkills } from "./plugin-skills";
@@ -35,6 +36,11 @@ const resourceReadInput = serviceInput.extend({
 export const toolInputSchemas = {
   list_skills: z.object({}),
   read_skill: z.object({ id: z.string().min(1) }),
+  search_docs: z.object({
+    query: z.string().trim().min(1).max(200),
+    limit: z.number().int().min(1).max(20).default(8),
+  }),
+  read_docs: z.object({ path: z.string().min(1).max(200) }),
   list_plugins: z.object({}),
   list_services: z.object({
     cursor: z.string().optional(),
@@ -125,6 +131,17 @@ export async function executeTool(
           })),
         ],
       };
+    case "search_docs": {
+      const { query, limit } = toolInputSchemas.search_docs.parse(raw);
+      return { matches: searchDocs(query, limit) };
+    }
+    case "read_docs": {
+      const { path } = toolInputSchemas.read_docs.parse(raw);
+      const page = readDoc(path);
+      if (!page)
+        throw new PluginRequestError("Unknown documentation page", 404);
+      return page;
+    }
     case "read_skill": {
       const { id } = toolInputSchemas.read_skill.parse(raw);
       const builtIn = readSkill(id);
