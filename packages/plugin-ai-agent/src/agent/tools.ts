@@ -3,10 +3,25 @@ import {
   PluginRequestError,
   z,
 } from "@northgraindata/dsui-plugin-sdk";
+import { failureMessage } from "./errors";
 import type { Config } from "./model";
 import { pluginSkillId, pluginSkills } from "./plugin-skills";
 import { resourceNavigation } from "./resource-navigation";
 import { listSkills, readSkill } from "./skills";
+
+/**
+ * The input of a resource or action has no fixed shape, so a model sometimes
+ * sends the object as JSON text. Other strings pass through unchanged.
+ */
+const targetInput = z.preprocess((value) => {
+  if (typeof value !== "string" || !value.trimStart().startsWith("{"))
+    return value;
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return value;
+  }
+}, z.unknown().default({}));
 
 const serviceInput = z.object({ serviceId: z.string().min(1) });
 const discoveryInput = serviceInput.extend({
@@ -15,7 +30,7 @@ const discoveryInput = serviceInput.extend({
 });
 const resourceReadInput = serviceInput.extend({
   resourceId: z.string().min(1),
-  input: z.unknown().default({}),
+  input: targetInput,
 });
 export const toolInputSchemas = {
   list_skills: z.object({}),
@@ -38,19 +53,19 @@ export const toolInputSchemas = {
   query_resource: resourceReadInput,
   execute_action: serviceInput.extend({
     actionId: z.string().min(1),
-    input: z.unknown().default({}),
+    input: targetInput,
   }),
   list_plugin_resources: z.object({ pluginId: z.string().min(1) }),
   query_plugin_resource: z.object({
     pluginId: z.string().min(1),
     resourceId: z.string().min(1),
-    input: z.unknown().default({}),
+    input: targetInput,
   }),
   list_plugin_actions: z.object({ pluginId: z.string().min(1) }),
   execute_plugin_action: z.object({
     pluginId: z.string().min(1),
     actionId: z.string().min(1),
-    input: z.unknown().default({}),
+    input: targetInput,
   }),
   read_resources_batch: z.object({
     requests: z.array(resourceReadInput).min(1).max(5),
@@ -295,10 +310,7 @@ export async function executeTool(
               serviceId: request.serviceId,
               resourceId: request.resourceId,
               status: "error" as const,
-              error:
-                cause instanceof PluginRequestError
-                  ? cause.message
-                  : "Resource unavailable or access denied",
+              error: failureMessage(cause),
             };
           }
         }),

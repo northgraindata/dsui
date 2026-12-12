@@ -271,6 +271,9 @@ export class AiSdkRuntime implements AgentRuntime {
           : "") +
         (chat ? chatInstructions(chat) : ""),
       maxRetries: 1,
+      // Left unset, a provider reserves the model's whole output limit against
+      // the key's balance and refuses a request it could easily have served.
+      maxOutputTokens: 16_000,
       stopWhen: isStepCount(context.config.maxToolCalls + 1),
       prepareStep: ({ steps }) => ({
         toolChoice:

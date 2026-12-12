@@ -14,6 +14,7 @@ import {
   PendingApprovals,
   pausableTimeout,
 } from "./approvals";
+import { failureMessage } from "./errors";
 import type { Config, Conversation } from "./model";
 import { modelSecrets, type selectModel } from "./model-config";
 import {
@@ -269,7 +270,12 @@ export class TurnRunner {
                 name === "execute_plugin_action"
               ) {
                 const target = await actionTarget(context, name, raw);
-                if (needsApproval(approvalMode(context, ownerId), target)) {
+                // A chat has no mode switch, and a click for every harmless
+                // step would make longer work unusable there.
+                const mode = request.chat
+                  ? "safe"
+                  : approvalMode(context, ownerId);
+                if (needsApproval(mode, target)) {
                   // The card shows the bounded copy of the input. When that
                   // copy was cut short the user could not see what they
                   // approve, so nothing runs.
@@ -322,10 +328,8 @@ export class TurnRunner {
               tool.status = "completed";
               return tool.output;
             } catch (cause) {
-              const error =
-                cause instanceof PluginRequestError
-                  ? cause.message
-                  : "Resource unavailable or access denied";
+              const error = failureMessage(cause, secrets);
+              context.logger.warn(`The ${name} tool failed`, { error });
               tool.status = "error";
               tool.output = {
                 error,
@@ -353,11 +357,15 @@ export class TurnRunner {
       .then(() => {
         conversation.status = "idle";
       })
-      .catch(() => {
+      .catch((cause) => {
         conversation.status = "error";
-        conversation.error = controller.signal.aborted
-          ? "Response stopped or timed out."
-          : "The agent could not complete this response. Check the model, provider and API key.";
+        if (controller.signal.aborted) {
+          conversation.error = "Response stopped or timed out.";
+          return;
+        }
+        const error = failureMessage(cause, modelSecrets(context.config));
+        context.logger.error("An agent turn failed", { error });
+        conversation.error = `The agent could not complete this response: ${error}`;
         // Terminate any remaining provider activity before releasing the turn lock.
         if (!controller.signal.aborted) controller.abort();
       })

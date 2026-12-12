@@ -199,7 +199,8 @@ plugins:
 
 If DSUI can't connect, it logs `Could not connect slack` or `Could not connect discord` and starts without that bot.
 
-When an action needs approval, the bot posts **Approve** and **Decline** buttons.
+Actions that a plugin or adapter declares safe run without asking.
+When any other action needs approval, the bot posts **Approve** and **Decline** buttons.
 Only the person who asked can use them.
 If the input of an action is too long to show in one message, the bot offers only **Decline**.
 **Always allow** isn't available in chat.

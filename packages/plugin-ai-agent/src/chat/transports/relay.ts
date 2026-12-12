@@ -91,7 +91,7 @@ export class Relay {
   ) {}
 
   private async call(
-    path: "inbox" | "send",
+    path: "inbox" | "send" | "typing",
     payload: unknown,
     signal?: AbortSignal,
   ) {
@@ -149,6 +149,12 @@ export class Relay {
       },
       surroundings: async (message: IncomingMessage) =>
         message.surroundings ?? { earlier: [] },
+      // Slack gives bots no typing signal.
+      ...(name === "discord" && {
+        typing: async (channelId: string) => {
+          await this.call("typing", { provider: name, channelId });
+        },
+      }),
     };
   }
 

@@ -2,6 +2,7 @@ import {
   type PluginContext,
   PluginRequestError,
 } from "@northgraindata/dsui-plugin-sdk";
+import { isRequestError } from "../agent/errors";
 import type { Config, Conversation } from "../agent/model";
 import { selectModel } from "../agent/model-config";
 import type { TurnRunner } from "../agent/turn";
@@ -44,46 +45,87 @@ type Approval = {
   /** Filled once the message with the buttons is posted. */
   messageId: Promise<string>;
   title: string;
+  /** Shows the bot at work again once the person has decided. */
+  resume: () => void;
 };
 
 const STREAM_INTERVAL_MS = 1_500;
+/** Discord drops the typing signal after ten seconds. */
+const TYPING_INTERVAL_MS = 8_000;
 /** Platforms without threads keep one conversation per DM until it goes quiet. */
 const DIRECT_IDLE_MS = 30 * 60_000;
 
-/** One answer, shown by editing the same message while it is written. */
+/**
+ * One answer, shown by editing the same message while it is written. Until
+ * there is text the bot shows as typing, or posts a placeholder where it cannot.
+ */
 class Reply {
   private text = "";
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private typing: ReturnType<typeof setInterval> | undefined;
   private sending: Promise<unknown> = Promise.resolve();
+  private messageId: string | undefined;
 
   constructor(
     private readonly transport: ChatTransport,
     private readonly target: ReplyTarget,
-    private readonly messageId: string,
     private readonly interval: number,
+    private readonly posted: (messageId: string) => void,
   ) {}
 
+  async start() {
+    if (this.transport.typing) this.resume();
+    else await this.send("Thinking…");
+  }
+
+  resume() {
+    if (!this.transport.typing || this.typing !== undefined) return;
+    const signal = () =>
+      void this.transport
+        .typing?.(this.target.channelId)
+        .catch(() => undefined);
+    signal();
+    this.typing = setInterval(signal, TYPING_INTERVAL_MS);
+  }
+
+  /** While a person decides, the bot is not writing anything. */
+  pause() {
+    clearInterval(this.typing);
+    this.typing = undefined;
+  }
+
   stream(text: string) {
+    this.resume();
     this.text = text;
     if (this.timer !== undefined) return;
     this.timer = setTimeout(() => {
       this.timer = undefined;
       const [first = ""] = splitMessage(this.text, this.transport.maxLength);
-      this.edit(first);
+      if (first) this.edit(first);
     }, this.interval);
+  }
+
+  private async send(text: string) {
+    if (this.messageId !== undefined) {
+      await this.transport.update(this.target.channelId, this.messageId, {
+        text,
+      });
+      return;
+    }
+    this.messageId = await this.transport.post(this.target, { text });
+    this.posted(this.messageId);
   }
 
   private edit(text: string) {
     this.sending = this.sending
-      .then(() =>
-        this.transport.update(this.target.channelId, this.messageId, { text }),
-      )
+      .then(() => this.send(text))
       .catch(() => undefined);
   }
 
   /** Returns the ids of the messages added for a long answer. */
   async finish(text: string) {
     clearTimeout(this.timer);
+    this.pause();
     const [first = "", ...rest] = splitMessage(text, this.transport.maxLength);
     this.edit(first);
     await this.sending;
@@ -202,12 +244,11 @@ export class ChatBridge {
         conversationId: thread,
       }).catch(async (error) => {
         await transport.post(target, {
-          text:
-            error instanceof PluginRequestError
-              ? error.message
-              : "I could not answer that. Check the DSUI logs.",
+          text: isRequestError(error)
+            ? error.message
+            : "I could not answer that. Check the DSUI logs.",
         });
-        if (!(error instanceof PluginRequestError)) throw error;
+        if (!isRequestError(error)) throw error;
       }),
     );
   }
@@ -243,13 +284,22 @@ export class ChatBridge {
       });
     // Nothing left to answer.
     if (!(message.text || uploads.length)) return;
-    const placeholder = await transport.post(target, { text: "Thinking…" });
-    const reply = new Reply(
-      transport,
-      target,
-      placeholder,
-      this.streamInterval,
-    );
+    let conversationLink: string | undefined;
+    let messageId: string | undefined;
+    // A reply to the answer continues the conversation, whenever it is posted.
+    const link = () => {
+      if (conversationLink && messageId)
+        linkThread(
+          context,
+          `${transport.provider}:${message.channelId}:${messageId}`,
+          conversationLink,
+        );
+    };
+    const reply = new Reply(transport, target, this.streamInterval, (id) => {
+      messageId = id;
+      link();
+    });
+    await reply.start();
     try {
       // Nothing may be awaited between reading the conversation and starting.
       const existing = conversationId ? this.read(conversationId) : undefined;
@@ -299,7 +349,10 @@ export class ChatBridge {
         },
         {
           onText: (text) => reply.stream(text),
-          onWaiting: (tool, waiting) => this.ask(request, waiting, tool),
+          onWaiting: (tool, waiting) => {
+            reply.pause();
+            this.ask(request, waiting, tool, () => reply.resume());
+          },
           onSettled: (settled) =>
             this.track(this.settle(transport, key, reply, settled)),
         },
@@ -311,18 +364,15 @@ export class ChatBridge {
         `${transport.provider}:${message.channelId}:${message.messageId}`,
         conversation.id,
       );
-      linkThread(
-        context,
-        `${transport.provider}:${message.channelId}:${placeholder}`,
-        conversation.id,
-      );
+      conversationLink = conversation.id;
+      link();
     } catch (error) {
       await reply.finish(
-        error instanceof PluginRequestError
+        isRequestError(error)
           ? error.message
           : "I could not answer that. Check the DSUI logs.",
       );
-      if (!(error instanceof PluginRequestError)) throw error;
+      if (!isRequestError(error)) throw error;
     }
   }
 
@@ -347,7 +397,7 @@ export class ChatBridge {
     try {
       return this.turns.load(this.context, id);
     } catch (error) {
-      if (error instanceof PluginRequestError && error.status === 404) return;
+      if (isRequestError(error) && error.status === 404) return;
       throw error;
     }
   }
@@ -356,6 +406,7 @@ export class ChatBridge {
     { transport, message, target }: Request,
     conversation: Conversation,
     tool: Tool,
+    resume: () => void,
   ) {
     const input = Object(tool.input) as Record<string, unknown>;
     const title = `${input.actionId ?? tool.name} on ${input.serviceId ?? input.pluginId ?? "DSUI"}`;
@@ -388,6 +439,7 @@ export class ChatBridge {
       channelId: target.channelId,
       messageId,
       title,
+      resume,
     });
     this.track(messageId);
   }
@@ -402,6 +454,7 @@ export class ChatBridge {
     if (decision !== "once" && decision !== "decline") return;
     if (!this.turns.answer(approval.conversationId, toolId ?? "", decision))
       return "This action is no longer waiting for approval.";
+    approval.resume();
     this.track(
       this.close(toolId ?? "", decision === "once" ? "Approved" : "Declined"),
     );

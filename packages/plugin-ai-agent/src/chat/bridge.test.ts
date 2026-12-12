@@ -17,9 +17,11 @@ import type {
 function harness({
   chat = {},
   calls = [] as unknown[],
+  typing = false,
 }: {
   chat?: object;
   calls?: unknown[];
+  typing?: boolean;
 } = {}) {
   const ran: string[] = [];
   const roles: string[] = [];
@@ -27,6 +29,7 @@ function harness({
   const chats: unknown[] = [];
   const attached: string[] = [];
   const messages = new Map<string, OutgoingMessage>();
+  const typed: string[] = [];
   let handlers: ChatHandlers | undefined;
   const transport: ChatTransport = {
     provider: "slack",
@@ -35,6 +38,11 @@ function harness({
       handlers = next;
     },
     stop: async () => undefined,
+    ...(typing && {
+      typing: async (channelId: string) => {
+        typed.push(channelId);
+      },
+    }),
     surroundings: async () => ({
       channel: "alerts",
       earlier: [{ author: "an app", text: "orders_daily failed" }],
@@ -139,6 +147,7 @@ function harness({
     histories,
     chats,
     attached,
+    typed,
   };
 }
 
@@ -153,6 +162,17 @@ describe("chat bridge", () => {
     await chat.until(() => chat.histories.length === 2);
     expect(chat.histories[1]).toEqual(["first", "second"]);
     expect(chat.roles).toEqual(["viewer", "viewer"]);
+  });
+
+  it("types instead of posting a placeholder where it can", async () => {
+    const chat = harness({ typing: true });
+    await chat.say({ text: "first" });
+    await chat.until(() => chat.texts().includes("Done"));
+    expect(chat.typed[0]).toBe("C1");
+    expect(chat.texts()).toEqual(["Done"]);
+    await chat.say({ text: "second", replyToId: "bot-1", mentioned: false });
+    await chat.until(() => chat.histories.length === 2);
+    expect(chat.histories[1]).toEqual(["first", "second"]);
   });
 
   it("tells the agent where it answers and what was just said", async () => {

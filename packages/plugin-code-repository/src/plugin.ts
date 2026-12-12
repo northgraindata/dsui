@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  defineAction,
   defineComponent,
   defineJob,
   definePage,
@@ -40,6 +41,7 @@ import {
   localDirectory,
   localFolders,
 } from "./providers";
+import { draftChangeSchema, openDraftChange } from "./publish";
 
 async function requireService(
   context: Context,
@@ -221,6 +223,23 @@ export function createCodeRepositoryPlugin() {
       registry.resource(overview);
       registry.resource(fileTree);
       registry.resource(fileContents);
+      registry.action(
+        defineAction({
+          id: "open-draft-change",
+          input: locatorSchema.merge(draftChangeSchema),
+          permission: "execute",
+          run: async (input, context: Context) => {
+            const item = await requireConnection(context, input, "execute");
+            return openDraftChange(
+              context.config,
+              item,
+              input,
+              randomUUID().slice(0, 8),
+              AbortSignal.timeout(60_000),
+            );
+          },
+        }),
+      );
       registry.page(
         definePage({ path: "/overview", render: () => Screen({}) }),
         {
