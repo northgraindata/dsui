@@ -4,10 +4,9 @@ import { type NodesProps, type UiKit, uiKit } from "@northgraindata/dsui-ui";
 import type { ComponentType } from "react";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
-// biome-ignore lint/suspicious/noImportCycles: the node renderer resolves components through this registry, and only reads this import when a plugin draws nodes, so the cycle is safe
-import { PageNodeRenderer } from "../page/page-node-renderer";
 import type { RendererClient } from "../types/renderer-types";
 import type { ComponentProps } from "./component-registry";
+import { drawNode } from "./node-drawer";
 
 type ComponentBundle = {
   default?: Record<string, ComponentType<ComponentProps>>;
@@ -28,11 +27,11 @@ function Nodes({ client, nodes }: NodesProps) {
     React.Fragment,
     null,
     (nodes as readonly PageNode[]).map((node, index) =>
-      React.createElement(PageNodeRenderer, {
-        key: index,
-        client: client as RendererClient,
-        node,
-      }),
+      React.createElement(
+        React.Fragment,
+        { key: index },
+        drawNode(client as RendererClient, node),
+      ),
     ),
   );
 }
