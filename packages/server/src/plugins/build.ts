@@ -78,6 +78,8 @@ export interface BuiltPlugin {
    */
   browserBundlePath?: string;
   buildDir: string;
+  /** Name declared by the source package manifest, used for identity checks. */
+  packageName: string;
   /** The commit actually built, when the ref was a pinned SHA. */
   commit?: string;
 }
@@ -122,11 +124,12 @@ export async function buildPlugin(
     const manifest: PluginManifest = JSON.parse(
       await readFile(join(sourceDir, "package.json"), "utf8"),
     );
+    const packageName = String(manifest.name ?? id);
     if (manifest.dsui?.browser) {
       await readFile(browserBundlePath);
-      return { bundlePath, buildDir, browserBundlePath };
+      return { bundlePath, buildDir, browserBundlePath, packageName };
     }
-    return { bundlePath, buildDir };
+    return { bundlePath, buildDir, packageName };
   }
 
   options.onPhase?.("fetch");
@@ -268,6 +271,7 @@ export async function buildPlugin(
 
   return {
     bundlePath,
+    packageName: String(manifest.name ?? id),
     ...(manifest.dsui?.browser ? { browserBundlePath } : {}),
     buildDir,
     ...(commit ? { commit } : {}),

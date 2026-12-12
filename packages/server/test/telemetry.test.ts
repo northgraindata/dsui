@@ -18,7 +18,19 @@ import {
 const snapshot = () => ({
   serviceAdapters: ["postgresql", "postgresql", "acme-internal"],
   pluginPackages: ["@northgraindata/dsui-plugin-health", "acme-private-plugin"],
-  usage: { actionsExecuted: 3, pluginProcedures: 0, servicesCreated: 1 },
+  usage: {
+    usageSinceLastReport: {
+      actionsExecuted: 3,
+      pluginProcedures: 0,
+      pluginActionsExecuted: 0,
+      servicesCreated: 1,
+      resourceReads: 0,
+      aiTasksCompleted: 0,
+    },
+    activeUsers24h: 1,
+    usageByAdapter: {},
+    usageByPlugin: {},
+  },
   errors: {},
   installCreatedAt: undefined,
 });
@@ -31,10 +43,10 @@ test("any single opt-out disables telemetry", () => {
   expect(telemetryEnabled({}, { telemetry: { enabled: true } })).toBe(true);
 });
 
-test("community adapter ids are bucketed so they cannot identify an operator", () => {
+test("service counts preserve adapter ids so community adapters are visible", () => {
   expect(
     countServicesByAdapter(["postgresql", "postgresql", "acme-internal"]),
-  ).toEqual({ postgresql: 2, other: 1 });
+  ).toEqual({ postgresql: 2, "acme-internal": 1 });
 });
 
 test("install id is created once and stable across reads", () => {
@@ -65,8 +77,8 @@ test("sent payload matches the documented schema and holds no free text", async 
   expect(requests[0]?.url).toBe("https://relay.test/v1/telemetry");
   const event = telemetryEventSchema.parse(requests[0]?.body);
   expect(event.event).toBe("server_started");
-  expect(event.serviceCounts).toEqual({ postgresql: 2, other: 1 });
-  expect(JSON.stringify(event)).not.toContain("acme-internal");
+  expect(event.schemaVersion).toBe(2);
+  expect(event.serviceCounts).toEqual({ postgresql: 2, "acme-internal": 1 });
 });
 
 test("a failing relay never throws into the server", async () => {
@@ -82,6 +94,28 @@ test("a failing relay never throws into the server", async () => {
   expect(() => telemetry.start()).not.toThrow();
   await Bun.sleep(10);
   telemetry.stop();
+});
+
+test("error counters are acknowledged only when the relay forwarded the event", async () => {
+  const { createErrorCounter } = await import("../src/telemetry/errors");
+  const counter = createErrorCounter();
+  counter.record("unhandled_error");
+  const telemetry = createTelemetry({
+    installId: crypto.randomUUID(),
+    version: "1.2.3",
+    env: {},
+    snapshot: () => ({ ...snapshot(), errors: counter.snapshot() }),
+    acknowledgeErrors: counter.acknowledge,
+    fetch: (async () =>
+      new Response(null, {
+        status: 204,
+        headers: { "x-dsui-telemetry-forwarded": "true" },
+      })) as unknown as typeof fetch,
+  });
+  telemetry.start();
+  await Bun.sleep(10);
+  telemetry.stop();
+  expect(counter.snapshot()).toEqual({});
 });
 
 test("deployment kind falls back to other and managed carries the cloud token", async () => {
@@ -110,7 +144,7 @@ test("deployment kind falls back to other and managed carries the cloud token", 
   expect(seen).toEqual({ auth: "Bearer tok", deployment: "managed" });
 });
 
-test("plugins are reported by first-party name, everything else as other", () => {
+test("plugins are reported by allowlisted runtime id, others as other", () => {
   expect(
     countPluginKinds([
       "@northgraindata/dsui-plugin-health",
@@ -121,7 +155,7 @@ test("plugins are reported by first-party name, everything else as other", () =>
   ).toEqual({ health: 2, other: 2 });
 });
 
-test("pro plugins are reported by name too", () => {
+test("allowlisted pro plugins are reported by name too", () => {
   expect(
     countPluginKinds([
       "@northgraindata/dsui-plugin-auth-pro",
@@ -135,19 +169,39 @@ test("pro plugins are reported by name too", () => {
   });
 });
 
-test("usage counts audited actions from the last day under fixed names", () => {
+test("usage counts actions since the report cursor without exposing actors", () => {
   const database = new DsuiDatabase(":memory:");
   database.audit("local", "action.execute", "svc-1", { secret: "x" });
   database.audit("local", "action.execute", "svc-2");
   database.audit("local", "service.create", "svc-1");
+  database.audit("user-1", "plugin.action.execute", "health.clear-cache");
+  database.audit("user-1", "plugin.procedure.execute", "ai-agent.send");
+  database.audit("local", "resource.read", "svc-1");
   database.audit("local", "settings.update", "installation");
   database.sqlite
     .query("UPDATE audit_events SET at = ? WHERE action = 'service.create'")
     .run(new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString());
-  expect(countUsage(database)).toEqual({
-    actionsExecuted: 2,
-    pluginProcedures: 0,
-    servicesCreated: 0,
+  expect(
+    countUsage(
+      database,
+      new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      new Map([
+        ["svc-1", "postgresql"],
+        ["svc-2", "airflow"],
+      ]),
+    ),
+  ).toEqual({
+    usageSinceLastReport: {
+      actionsExecuted: 2,
+      pluginProcedures: 1,
+      pluginActionsExecuted: 1,
+      servicesCreated: 0,
+      resourceReads: 1,
+      aiTasksCompleted: 1,
+    },
+    activeUsers24h: 2,
+    usageByAdapter: { postgresql: 2, airflow: 1 },
+    usageByPlugin: { health: 1, "ai-agent": 1 },
   });
   database.close();
 });
@@ -160,7 +214,7 @@ test("install age counts whole days and tolerates a missing date", () => {
 
 test("CI runs are flagged so throwaway installs can be filtered out", async () => {
   const bodies: Array<{ ci: boolean }> = [];
-  for (const env of [{ CI: "true" }, {}]) {
+  for (const env of [{ CI: "true" }, { DSUI_CI: "1" }, {}]) {
     const telemetry = createTelemetry({
       installId: crypto.randomUUID(),
       version: "1.2.3",
@@ -175,7 +229,7 @@ test("CI runs are flagged so throwaway installs can be filtered out", async () =
     await Bun.sleep(10);
     telemetry.stop();
   }
-  expect(bodies.map((body) => body.ci)).toEqual([true, false]);
+  expect(bodies.map((body) => body.ci)).toEqual([true, true, false]);
 });
 
 test("every field the event can carry is documented, and nothing else is", async () => {
@@ -203,12 +257,14 @@ test("the error counter names built-in adapters, hides the rest, and forgets wha
   counter.record("action_failed", "postgresql");
   counter.record("adapter_load_failed", "acme-internal");
   counter.record("unhandled_error");
-  expect(counter.drain()).toEqual({
+  const reported = {
     "action_failed.postgresql": 2,
     "adapter_load_failed.other": 1,
     unhandled_error: 1,
-  });
-  expect(counter.drain()).toEqual({});
+  };
+  expect(counter.snapshot()).toEqual(reported);
+  counter.acknowledge(reported);
+  expect(counter.snapshot()).toEqual({});
 });
 
 test("a failed action or resource read counts, a refusal does not", async () => {
@@ -238,7 +294,7 @@ test("a failed action or resource read counts, a refusal does not", async () => 
       await runtime.app.request(`/api/v1/services/svc/${path}`, {
         method: "POST",
       });
-    expect(runtime.errors.drain()).toEqual({
+    expect(runtime.errors.snapshot()).toEqual({
       action_failed: 1,
       resource_query_failed: 1,
     });

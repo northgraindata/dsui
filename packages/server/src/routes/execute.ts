@@ -58,6 +58,9 @@ export function registerExecuteRoutes(
         context.req.param("resourceId"),
         body.input,
       );
+      deps.audit(principal.id, "resource.read", context.req.param("id"), {
+        resource: context.req.param("resourceId"),
+      });
       return context.json(result);
     } catch (error) {
       if (error instanceof AdapterExecutionError)

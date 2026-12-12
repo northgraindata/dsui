@@ -388,6 +388,11 @@ export function registerPluginRoutes(
         const data = await deps.runtime.withPrincipal(principal, () =>
           Promise.resolve(resource.invoke(input)),
         );
+        deps.audit(
+          principal.id,
+          "plugin.resource.read",
+          `${pluginId}.${resourceId}`,
+        );
         return context.json({ data });
       } catch (error) {
         const failure = publicPluginFailure(error, "Plugin resource failed");

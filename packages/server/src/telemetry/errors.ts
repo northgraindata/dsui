@@ -10,8 +10,10 @@ export type ErrorCategory =
 export type ErrorCounter = {
   /** Counts one fault; a built-in adapter is named, any other is "other". */
   record(category: ErrorCategory, adapterId?: string): void;
-  /** Counts since the last call, which are then forgotten. */
-  drain(): Record<string, number>;
+  /** Current aggregate, without clearing it before a report is accepted. */
+  snapshot(): Record<string, number>;
+  /** Removes only the counts included in a successfully accepted report. */
+  acknowledge(reported: Record<string, number>): void;
 };
 
 /**
@@ -20,7 +22,7 @@ export type ErrorCounter = {
  * often something failed leaves the process.
  */
 export function createErrorCounter(): ErrorCounter {
-  let counts = new Map<string, number>();
+  const counts = new Map<string, number>();
   return {
     record(category, adapterId) {
       const key = adapterId
@@ -28,10 +30,15 @@ export function createErrorCounter(): ErrorCounter {
         : category;
       counts.set(key, (counts.get(key) ?? 0) + 1);
     },
-    drain() {
-      const drained = Object.fromEntries(counts);
-      counts = new Map();
-      return drained;
+    snapshot() {
+      return Object.fromEntries(counts);
+    },
+    acknowledge(reported) {
+      for (const [key, count] of Object.entries(reported)) {
+        const remaining = (counts.get(key) ?? 0) - count;
+        if (remaining > 0) counts.set(key, remaining);
+        else counts.delete(key);
+      }
     },
   };
 }
