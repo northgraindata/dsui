@@ -34,6 +34,10 @@ function toolActivity(tool: ToolRun, services: readonly Service[]) {
     }
     case "list_services":
       return "Finding connected services";
+    case "show_card":
+      return "Drawing a card";
+    case "read_attachment":
+      return `Reading ${textField(args, "name") ?? "a file"}`;
     case "get_service_health":
       return `Checking service health${scope}`;
     case "list_events":
@@ -89,6 +93,8 @@ export function stepOf(tool: ToolRun, services: readonly Service[]) {
     sentence(textField(args, key) ?? fallback);
   const titles: Record<string, string> = {
     list_services: "Looked up connected services",
+    show_card: `Drew ${textField(args, "title") ?? "a card"}`,
+    read_attachment: `Read ${textField(args, "name") ?? "a file"}`,
     list_plugins: "Looked up installed plugins",
     list_actions: `Looked up what can be done${on}`,
     list_resources: `Looked up what can be read${on}`,

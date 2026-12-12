@@ -3,7 +3,9 @@ import {
   PluginRequestError,
 } from "@northgraindata/dsui-plugin-sdk";
 import type { DraftAttachment } from "../attachments/attachments";
+import { type ChatOrigin, withOrigin } from "../chat/origin";
 import type { MessageReply } from "../chat/replies";
+import { actionKey } from "../chat/task";
 import { generatedTitle } from "../chat/title";
 import { approvalMode, read, save } from "../storage/database";
 import type { AgentRuntime, ChatContext } from "./agent";
@@ -14,6 +16,7 @@ import {
   PendingApprovals,
   pausableTimeout,
 } from "./approvals";
+import { readAttachment } from "./attachment-tool";
 import { failureMessage } from "./errors";
 import type { Config, Conversation } from "./model";
 import { modelSecrets, type selectModel } from "./model-config";
@@ -38,6 +41,9 @@ export type TurnRequest = {
   uploads: readonly DraftAttachment[];
   focusServiceIds: string[];
   chat?: ChatContext;
+  origin?: ChatOrigin;
+  /** Actions that run without asking, agreed before the turn. */
+  approved?: ReadonlySet<string>;
 };
 
 /** Lets a surface other than the web drawer follow a turn. */
@@ -271,11 +277,21 @@ export class TurnRunner {
               ) {
                 const target = await actionTarget(context, name, raw);
                 // A chat has no mode switch, and a click for every harmless
-                // step would make longer work unusable there.
+                // step would make longer work unusable there. A task carries
+                // its own list of what was agreed, which full access must
+                // not widen.
+                const { fullAccess, allowAutoMode } = context.config;
+                const inChat =
+                  fullAccess && allowAutoMode && !request.approved
+                    ? "all"
+                    : "safe";
                 const mode = request.chat
-                  ? "safe"
+                  ? inChat
                   : approvalMode(context, ownerId);
-                if (needsApproval(mode, target)) {
+                if (
+                  needsApproval(mode, target) &&
+                  !request.approved?.has(actionKey(raw))
+                ) {
                   // The card shows the bounded copy of the input. When that
                   // copy was cut short the user could not see what they
                   // approve, so nothing runs.
@@ -315,7 +331,12 @@ export class TurnRunner {
               }
               const output = await withAbortSignal(
                 controller.signal,
-                executeTool(context, [], name, raw, controller.signal),
+                withOrigin(request.origin, async () =>
+                  // Only the turn knows which conversation's files these are.
+                  name === "read_attachment"
+                    ? readAttachment(context, conversation, raw)
+                    : executeTool(context, [], name, raw, controller.signal),
+                ),
               );
               recordAccess(conversation, name, raw, output);
               tool.output = boundOutput(

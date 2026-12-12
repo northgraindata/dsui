@@ -42,6 +42,11 @@ export const configSchema = z.object({
   allowActionExecution: z.boolean().default(true),
   /** False keeps everyone from turning on "Always allow". */
   allowAutoMode: z.boolean().default(true),
+  /**
+   * Nothing waits for approval: the default in the web app, and what a chat
+   * does. Tasks nobody typed still run only what was agreed for them.
+   */
+  fullAccess: z.boolean().default(false),
   requestsPerMinute: z.number().int().min(1).max(60).default(5),
   sensitiveColumns: z
     .array(z.string().min(1))
@@ -78,6 +83,7 @@ export const toolNames = [
   "query_plugin_resource",
   "list_plugin_actions",
   "execute_plugin_action",
+  "show_card",
 ] as const;
 export function availableToolNames(allowActionExecution: boolean) {
   return toolNames.filter(
@@ -87,6 +93,10 @@ export function availableToolNames(allowActionExecution: boolean) {
   );
 }
 export const toolDescriptions = {
+  read_attachment:
+    "Read more of an attached text file or spreadsheet: a range of lines, or the lines containing a text. Pass next as from to go on.",
+  show_card:
+    "Show numbers you already read as a DSUI-styled picture under your answer: a chart (comparison or trend), a KPI (one to four key numbers with their change), lineage (what feeds what, what broke or a change reaches) or data quality (a measure against its usual range). Use only values from tool results.",
   list_skills: "List plugin-provided task guides and when to use them.",
   read_skill: "Read one plugin-provided Markdown task guide by its exact ID.",
   search_docs:

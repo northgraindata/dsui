@@ -55,6 +55,7 @@ describe("chat relay", () => {
     await transport.start({
       onMessage: (item) => received.push(item),
       onButton: () => undefined,
+      onJoined: () => undefined,
     });
     for (let i = 0; i < 100 && calls.length < 3; i++) await Bun.sleep(5);
     await transport.stop();

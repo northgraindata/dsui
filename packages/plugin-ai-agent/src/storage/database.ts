@@ -52,7 +52,8 @@ export function approvalMode(
     )
     .get(ownerId)?.mode;
   // Anything unreadable, or no longer allowed, falls back to asking.
-  const mode = approvalModes.find((item) => item === stored) ?? "ask";
+  const preset = context.config.fullAccess ? "all" : "ask";
+  const mode = approvalModes.find((item) => item === stored) ?? preset;
   return mode === "all" && !context.config.allowAutoMode ? "ask" : mode;
 }
 export function setApprovalMode(

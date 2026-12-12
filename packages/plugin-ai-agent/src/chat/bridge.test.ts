@@ -4,30 +4,46 @@ import type { PluginContext } from "@northgraindata/dsui-plugin-sdk";
 import type { AgentRuntime } from "../agent/agent";
 import { type Config, configSchema } from "../agent/model";
 import { TurnRunner } from "../agent/turn";
+import { exampleCards } from "../cards/examples";
 import { ChatBridge } from "./bridge";
 import { slackText, splitMessage } from "./format";
-import { slackMessage } from "./transports/slack";
+import { currentOrigin } from "./origin";
+import { greetingChannels } from "./transports/discord";
+import { joinedChannel, slackMessage } from "./transports/slack";
 import type {
   ChatHandlers,
+  ChatImage,
   ChatTransport,
   IncomingMessage,
   OutgoingMessage,
 } from "./transports/types";
+import { WELCOME } from "./welcome";
 
 function harness({
   chat = {},
   calls = [] as unknown[],
+  cards = [] as unknown[],
   typing = false,
+  answer = "Done",
+  reads = [] as unknown[],
+  settings = {},
 }: {
   chat?: object;
   calls?: unknown[];
+  cards?: unknown[];
   typing?: boolean;
+  answer?: string;
+  reads?: unknown[];
+  settings?: object;
 } = {}) {
+  const images: { thread: string; image: ChatImage; after: number }[] = [];
   const ran: string[] = [];
+  const origins: unknown[] = [];
   const roles: string[] = [];
   const histories: string[][] = [];
   const chats: unknown[] = [];
   const attached: string[] = [];
+  const read: unknown[] = [];
   const messages = new Map<string, OutgoingMessage>();
   const typed: string[] = [];
   let handlers: ChatHandlers | undefined;
@@ -55,6 +71,14 @@ function harness({
     update: async (_channel, id, message) => {
       messages.set(id, message);
     },
+    postImages: async (target, posted) => {
+      for (const image of posted)
+        images.push({
+          thread: target.threadId ?? target.messageId ?? "",
+          image,
+          after: messages.size,
+        });
+    },
   };
   const runtime: AgentRuntime = {
     async turn({ conversation, execute, onText, chat }) {
@@ -69,7 +93,11 @@ function harness({
         ),
       );
       for (const call of calls) await execute("execute_action", call);
-      onText("Done");
+      for (const range of reads)
+        read.push(await execute("read_attachment", range));
+      for (const card of cards)
+        await execute("show_card", card).catch(() => undefined);
+      onText(answer);
     },
   };
   const db = new Database(":memory:");
@@ -77,9 +105,10 @@ function harness({
   const context = {
     pluginId: "ai-agent",
     config: configSchema.parse({
-      model: { provider: "openai", id: "test", apiKey: "k" },
+      model: { provider: "openai", id: "test", apiKey: "sk-test-0123456789" },
       requestsPerMinute: 60,
       chat,
+      ...settings,
     }),
     storage: { openDatabase: () => db },
     logger: {
@@ -102,6 +131,7 @@ function harness({
       listActions: async () => [{ id: "wipe" }],
       executeAction: async (_: string, actionId: string) => {
         ran.push(actionId);
+        origins.push(currentOrigin());
         return { ok: true };
       },
     },
@@ -132,22 +162,29 @@ function harness({
     throw new Error("Never reached the expected state");
   };
   const texts = () => [...messages.values()].map((message) => message.text);
+  const posted = () => [...messages.values()];
   const button = () =>
     [...messages.values()].find((message) => message.buttons)?.buttons;
   const press = (userId: string, value: string) =>
     handlers?.onButton({ userId, value });
   return {
+    bridge,
+    origins,
     say,
     until,
     texts,
+    posted,
     button,
     press,
+    read,
+    join: (channelIds: string[]) => handlers?.onJoined(channelIds),
     ran,
     roles,
     histories,
     chats,
     attached,
     typed,
+    images,
   };
 }
 
@@ -162,6 +199,23 @@ describe("chat bridge", () => {
     await chat.until(() => chat.histories.length === 2);
     expect(chat.histories[1]).toEqual(["first", "second"]);
     expect(chat.roles).toEqual(["viewer", "viewer"]);
+  });
+
+  it("posts the answer's cards as pictures after its text", async () => {
+    const chat = harness({
+      cards: [exampleCards["chart-bars"], { type: "chart", title: "broken" }],
+    });
+    await chat.say({ text: "revenue by country?" });
+    await chat.until(() => chat.images.length > 0);
+    expect(chat.texts()).toEqual(["Done"]);
+    // The card that did not validate is not drawn.
+    expect(chat.images).toHaveLength(1);
+    const [posted] = chat.images;
+    expect(posted?.thread).toBe("m1");
+    expect(posted?.after).toBe(1);
+    expect(posted?.image.name).toBe("dsui-chart-1.png");
+    expect(posted?.image.alt).toContain("Revenue last week");
+    expect(posted?.image.data.subarray(1, 4).toString()).toBe("PNG");
   });
 
   it("types instead of posting a placeholder where it can", async () => {
@@ -208,14 +262,40 @@ describe("chat bridge", () => {
       text: "",
       files: [
         file("orders.csv", "text/csv", "id\n1"),
-        file("report.xlsx", "application/vnd.ms-excel", "x"),
+        file("report.xls", "application/vnd.ms-excel", "x"),
         file("shot.png", "image/png", "not a png"),
       ],
     });
     await chat.until(() => chat.texts().includes("Done"));
     expect(chat.attached).toEqual(["orders.csv"]);
-    expect(chat.texts()[0]).toContain("report.xlsx: this file type");
+    expect(chat.texts()[0]).toContain("report.xls: this file type");
     expect(chat.texts()[0]).toContain("shot.png: it could not be read");
+  });
+
+  it("lets the agent read any part of an attached file", async () => {
+    const rows = Array.from({ length: 5_000 }, (_, at) => `${at},x`).join("\n");
+    const chat = harness({
+      reads: [{ name: "big.csv", from: 4_999, lines: 5 }],
+    });
+    await chat.say({
+      text: "check",
+      files: [
+        {
+          name: "big.csv",
+          mimeType: "text/csv",
+          size: rows.length,
+          load: async () => Buffer.from(rows),
+        },
+      ],
+    });
+    await chat.until(() => chat.texts().includes("Done"));
+    expect(chat.read).toEqual([
+      {
+        name: "big.csv",
+        totalLines: 5_000,
+        text: "4999: 4998,x\n5000: 4999,x",
+      },
+    ]);
   });
 
   it("leaves no placeholder when there is nothing to answer", async () => {
@@ -268,6 +348,13 @@ describe("chat bridge", () => {
     expect(chat.press("U1", approve)).toContain("no longer waiting");
   });
 
+  it("asks for nothing with full access", async () => {
+    const chat = harness({ calls: [wipe], settings: { fullAccess: true } });
+    await chat.say({});
+    await chat.until(() => chat.ran.includes("wipe"));
+    expect(chat.button()).toBeUndefined();
+  });
+
   it("does not run a declined action", async () => {
     const chat = harness({ calls: [wipe] });
     await chat.say({});
@@ -284,6 +371,117 @@ describe("chat bridge", () => {
     await chat.say({});
     await chat.until(() => Boolean(chat.button()));
     expect(chat.button()?.map((item) => item.label)).toEqual(["Decline"]);
+  });
+});
+
+describe("being added", () => {
+  it("says hello once, where it is allowed to", async () => {
+    const chat = harness({ chat: { allowedChannels: ["C2"] } });
+    chat.join(["C1", "C2", "C3"]);
+    await chat.bridge.idle();
+    expect(chat.posted()).toEqual([{ text: WELCOME }]);
+  });
+
+  it("knows its own invitation from someone else's", () => {
+    const event = { type: "member_joined_channel", channel: "C1", user: "B1" };
+    expect(joinedChannel(event, "B1")).toBe("C1");
+    expect(joinedChannel(event, "B2")).toBeUndefined();
+  });
+
+  it("greets a server it just joined, not one it reconnects to", () => {
+    const guild = {
+      joined_at: "2026-01-01T12:00:00Z",
+      system_channel_id: "S",
+      channels: [
+        { id: "voice", type: 2 },
+        { id: "general", type: 0 },
+      ],
+    };
+    const now = Date.parse(guild.joined_at);
+    expect(greetingChannels(guild, now + 1_000)).toEqual(["S", "general"]);
+    expect(greetingChannels(guild, now + 3_600_000)).toEqual([]);
+  });
+});
+
+describe("tasks nobody typed", () => {
+  const task = (approved: string[] = []) => ({
+    provider: "slack" as const,
+    channelId: "C1",
+    userId: "U1",
+    title: "Morning check",
+    prompt: "Check the revenue DAG",
+    ref: "run-1",
+    approved,
+  });
+
+  it("stays quiet when there is nothing to report", async () => {
+    const chat = harness({ answer: "NOTHING_TO_REPORT" });
+    expect(await chat.bridge.runTask(task())).toEqual({
+      outcome: "quiet",
+      text: "",
+    });
+    expect(chat.texts()).toEqual([]);
+  });
+
+  it("mentions the person only when someone has to look", async () => {
+    const chat = harness({ answer: "NEEDS_ATTENTION: the fix did not work" });
+    const { outcome } = await chat.bridge.runTask(task());
+    expect(outcome).toBe("attention");
+    expect(chat.posted()).toEqual([
+      { text: "**Morning check**\nthe fix did not work", mention: "U1" },
+    ]);
+  });
+
+  it("runs what was agreed without a button, and tells plugins where from", async () => {
+    const chat = harness({ calls: [wipe] });
+    await chat.bridge.runTask(task(["service:db/wipe"]));
+    expect(chat.ran).toEqual(["wipe"]);
+    expect(chat.button()).toBeUndefined();
+    expect(chat.origins).toEqual([
+      {
+        provider: "slack",
+        channelId: "C1",
+        userId: "U1",
+        role: "viewer",
+        ref: "run-1",
+      },
+    ]);
+  });
+
+  it("keeps a task to what was agreed, even with full access", async () => {
+    const chat = harness({ calls: [wipe], settings: { fullAccess: true } });
+    const running = chat.bridge.runTask(task());
+    await chat.until(() => Boolean(chat.button()));
+    chat.press("U1", chat.button()?.[1]?.value ?? "");
+    await running;
+    expect(chat.ran).toEqual([]);
+  });
+
+  it("does not take a plugin's name for a service's", async () => {
+    const chat = harness({ calls: [wipe] });
+    const running = chat.bridge.runTask(task(["plugin:db/wipe"]));
+    await chat.until(() => Boolean(chat.button()));
+    chat.press("U1", chat.button()?.[1]?.value ?? "");
+    await running;
+    expect(chat.ran).toEqual([]);
+  });
+
+  it("asks for anything else, and only the person who set it up may answer", async () => {
+    const chat = harness({ calls: [wipe] });
+    const running = chat.bridge.runTask(task());
+    await chat.until(() => Boolean(chat.button()));
+    const approve = chat.button()?.[0]?.value ?? "";
+    expect(chat.press("U2", approve)).toContain("Only the person");
+    chat.press("U1", approve);
+    await running;
+    expect(chat.ran).toEqual(["wipe"]);
+  });
+
+  it("refuses a channel the bot may not post in", async () => {
+    const chat = harness({ chat: { allowedChannels: ["C2"] } });
+    await expect(chat.bridge.runTask(task())).rejects.toMatchObject({
+      status: 403,
+    });
   });
 });
 

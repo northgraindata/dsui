@@ -1,6 +1,7 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, test } from "bun:test";
 import type { PluginContext } from "@northgraindata/dsui-plugin-sdk";
 import { type Config, configSchema } from "./model";
+import { ruleInstructions, standingSkills } from "./plugin-skills";
 import { executeTool, toolInputSchemas } from "./tools";
 
 function harness() {
@@ -251,5 +252,45 @@ describe("tool input", () => {
     expect(parse(undefined)).toEqual({});
     expect(parse("select 1")).toBe("select 1");
     expect(parse("{not json")).toBe("{not json");
+  });
+});
+
+describe("team rules kept by a plugin", () => {
+  const withRules = (rules: string[]) => {
+    const { context } = harness();
+    const plugins = context.plugins as unknown as Record<string, unknown>;
+    plugins.listResources = async () => [{ id: "agent-rules" }];
+    plugins.queryResource = async () => ({ rules });
+    return context;
+  };
+
+  it("puts every rule in front of the agent", async () => {
+    const text = await ruleInstructions(
+      withRules(["Open a Linear issue for every change."]),
+    );
+    expect(text).toContain("- Open a Linear issue for every change.");
+    expect(text).toContain("capability-plugin add-rule");
+  });
+
+  it("says how to add the first one", async () => {
+    const text = await ruleInstructions(withRules([]));
+    expect(text).toContain("add-rule");
+    expect(text).not.toContain("The team's rules");
+  });
+});
+
+describe("guides a plugin keeps always on", () => {
+  test("adds only those, whole", async () => {
+    const { context } = harness();
+    const plugins = context.plugins as unknown as Record<string, unknown>;
+    const guide = { title: "T", description: "D" };
+    plugins.listResources = async () => [{ id: "agent-skills" }];
+    plugins.queryResource = async () => ({
+      skills: [
+        { ...guide, id: "a", instructions: "Keep notes.", always: true },
+        { ...guide, id: "b", instructions: "Only when asked." },
+      ],
+    });
+    expect(await standingSkills(context)).toBe("\nKeep notes.");
   });
 });

@@ -2,7 +2,9 @@ import { z } from "@northgraindata/dsui-plugin-sdk";
 
 export const MAX_ATTACHMENTS = 5;
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
-export const MAX_TEXT_BYTES = 256 * 1024;
+export const MAX_TEXT_BYTES = MAX_FILE_BYTES;
+/** More of a text file than this is read on request, not sent with the question. */
+export const INLINE_TEXT_BYTES = 64 * 1024;
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const MAX_CONVERSATION_ATTACHMENT_BYTES = 50 * 1024 * 1024;
 export const attachmentMediaTypes = [

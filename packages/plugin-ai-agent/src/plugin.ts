@@ -1,6 +1,8 @@
 import {
+  defineAction,
   defineComponent,
   definePlugin,
+  defineResource,
   defineSlot,
   type PluginContext,
   PluginRequestError,
@@ -24,9 +26,12 @@ import {
   MAX_CONVERSATION_ATTACHMENT_BYTES,
 } from "./attachments/attachments";
 import { validateAttachments } from "./attachments/validation";
+import { cardOf, drawCard } from "./cards/cards";
 import { ChatBridge } from "./chat/bridge";
 import { mentionServices, serviceMentions } from "./chat/mentions";
+import { currentOrigin } from "./chat/origin";
 import { replyInputSchema, resolveReply } from "./chat/replies";
+import { taskSchema, updateSchema } from "./chat/task";
 import { conversationTitle } from "./chat/title";
 import { DiscordTransport } from "./chat/transports/discord";
 import { Relay } from "./chat/transports/relay";
@@ -137,6 +142,47 @@ export function createAiAgentPlugin(
           slot: "overlay",
           presentation: { mode: "drawer", label: "AI assistant", width: 560 },
           render: () => drawer(),
+        }),
+      );
+      // Where the running turn was asked from. Null outside Slack and Discord.
+      registry.resource(
+        defineResource({
+          id: "current-chat",
+          input: z.object({}),
+          query: () => currentOrigin() ?? null,
+        }),
+      );
+      const bridge = () => {
+        // The model sees these actions too, and must not start turns or post.
+        if (currentOrigin())
+          throw new PluginRequestError(
+            "Plugins run this on a schedule; answer in this thread instead",
+            403,
+          );
+        if (!chat)
+          throw new PluginRequestError(
+            "Connect Slack or Discord to the AI assistant first",
+            409,
+          );
+        return chat;
+      };
+      registry.action(
+        defineAction({
+          id: "run-task",
+          input: taskSchema,
+          permission: "execute",
+          run: (task) => bridge().runTask(task),
+        }),
+      );
+      registry.action(
+        defineAction({
+          id: "post-update",
+          input: updateSchema,
+          permission: "execute",
+          run: async (update) => {
+            await bridge().postUpdate(update);
+            return { posted: true };
+          },
         }),
       );
       registry.procedure({
@@ -256,6 +302,27 @@ export function createAiAgentPlugin(
               input.attachmentId,
             ),
           };
+        },
+      });
+      registry.procedure({
+        id: "card",
+        permission: "inspect",
+        input: z.object({
+          conversationId: z.string(),
+          toolId: z.string().uuid(),
+        }),
+        handler: async (context, input) => {
+          const conversation = load(context, input.conversationId);
+          for (const id of new Set(conversation.accessedServiceIds))
+            await context.access.require(id, "inspect");
+          for (const id of new Set(conversation.accessedPluginIds))
+            await requirePluginInspect(context, id);
+          const tool = conversation.tools.find(
+            (item) => item.id === input.toolId,
+          );
+          const card = tool && cardOf(tool);
+          if (!card) throw new PluginRequestError("Card not found", 404);
+          return { data: (await drawCard(context, card)).toString("base64") };
         },
       });
       registry.procedure({

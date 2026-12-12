@@ -48,7 +48,7 @@ export function validateAttachments(uploads: readonly AttachmentUpload[]) {
     if (isTextAttachment(upload.mediaType)) {
       if (data.length > MAX_TEXT_BYTES)
         throw new PluginRequestError(
-          `Text files must be at most 256 KB: ${upload.name}`,
+          `Text files must be at most 5 MB: ${upload.name}`,
           422,
         );
       try {
