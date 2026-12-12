@@ -12,6 +12,6 @@
   },
   "dependencies": {
     "@northgraindata/dsui-adapter-sdk": "workspace:*",
-    "snowflake-sdk": "^3.4.0"
+    "snowflake-sdk": "^3.4.1"
   }
 }
