@@ -13,7 +13,7 @@
   "dependencies": {
     "@northgraindata/dsui-adapter-sdk": "workspace:*",
     "@northgraindata/dsui-ui": "workspace:*",
-    "@tanstack/react-virtual": "^3.14.11",
+    "@tanstack/react-virtual": "^3.14.32",
     "liveline": "^0.0.7",
     "modern-monaco": "^0.4.2"
   },
@@ -22,8 +22,8 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "typescript": "^5.9.2"
   }
 }

@@ -26,7 +26,7 @@
   "dependencies": {
     "@northgraindata/dsui-ui": "workspace:*",
     "@number-flow/react": "^0.6.2",
-    "@tanstack/react-virtual": "^3.14.11",
+    "@tanstack/react-virtual": "^3.14.32",
     "modern-monaco": "^0.4.2",
     "zod": "^3.24.2"
   },
@@ -35,8 +35,8 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0"
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
   },
   "publishConfig": {
     "access": "public"
