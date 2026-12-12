@@ -31,6 +31,7 @@ export type {
   MenuItem,
   MenuProps,
   ModalProps,
+  NodesProps,
   Notify,
   NotifyOptions,
   PageHeadingProps,

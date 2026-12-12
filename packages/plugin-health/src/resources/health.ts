@@ -6,7 +6,9 @@
  * changes how hard monitored systems are contacted.
  */
 import {
+  Card,
   defineResource,
+  Gauge,
   type PluginContext,
   PluginRequestError,
   poll,
@@ -135,10 +137,48 @@ export const statusHistory = defineResource({
   },
 });
 
+/**
+ * The overall health, as page nodes a page can embed (see `dsui-embed` in
+ * Knowledge). It reads the same summary as the health page, so an embed and the
+ * page never disagree.
+ */
+export const summaryNodes = defineResource({
+  id: "summary-nodes",
+  input: z.object({}).optional(),
+  refresh: poll("30s"),
+  query: async (_input, context: HealthContext) => {
+    const summary = await serviceHealth.query({}, context);
+    const { healthy, warning, unavailable, unknown } = summary.counts;
+    const total = healthy + warning + unavailable + unknown;
+    let tone: "unavailable" | "warning" | "healthy" = "healthy";
+    if (warning > 0) tone = "warning";
+    if (unavailable > 0) tone = "unavailable";
+    return {
+      nodes: [
+        Card({
+          variant: "metric",
+          title: "Service health",
+          description: total
+            ? `${healthy} of ${total} services healthy`
+            : "No services connected",
+          badge: unavailable ? `${unavailable} unavailable` : undefined,
+          badgeTone: total ? tone : "info",
+          content: Gauge({
+            value: total ? Math.round((healthy / total) * 100) : 0,
+            tone: total ? tone : "muted",
+            label: `${healthy} of ${total} services healthy`,
+          }),
+        }),
+      ],
+    };
+  },
+});
+
 export const resources = [
   statusHistory,
   serviceHealth,
   serviceDetail,
   suppressions,
   report,
+  summaryNodes,
 ] as const;
