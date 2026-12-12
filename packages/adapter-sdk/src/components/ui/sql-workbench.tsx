@@ -1,5 +1,5 @@
 import { Button, Menu, Modal, notify, Tooltip } from "@northgraindata/dsui-ui";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   SqlWorkbenchProps,
   WorkbenchRelation,
@@ -268,6 +268,45 @@ function Results({
 const message = (cause: unknown) =>
   cause instanceof Error ? cause.message : "Query failed";
 
+/** What the tool says about the statement, once the typing pauses. */
+function Estimate({
+  client,
+  action,
+  sql,
+}: {
+  client: Client;
+  action: string;
+  sql: string;
+}) {
+  const [said, setSaid] = useState<{ text: string; ok: boolean }>();
+  useEffect(() => {
+    setSaid(undefined);
+    if (!sql.trim()) return;
+    let current = true;
+    const timer = setTimeout(async () => {
+      const response = await client.executeAction({
+        actionId: action,
+        input: { sql },
+      });
+      if (!current) return;
+      setSaid(
+        response.status === "success"
+          ? (response.data as { text: string; ok: boolean })
+          : { text: response.message ?? "Could not check", ok: false },
+      );
+    }, 600);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [client, action, sql]);
+  return said ? (
+    <span className="dsui-wb-estimate" data-ok={said.ok} role="status">
+      {said.text}
+    </span>
+  ) : null;
+}
+
 /** The statement a reader left, kept for their return to the page. */
 function useStatement(key: string, start: string, preferStart: boolean) {
   const read = () => {
@@ -411,6 +450,13 @@ function Workbench({
             Run
             <kbd>⌘↵</kbd>
           </Button>
+          {props.estimate ? (
+            <Estimate
+              client={client}
+              action={actionId(props.estimate)}
+              sql={sql}
+            />
+          ) : null}
           {props.explain ? (
             <Button
               variant="ghost"

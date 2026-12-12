@@ -110,20 +110,6 @@ Open points for both adapters are in [airflow-clickhouse.md](airflow-clickhouse.
 | `/` | todo |  |
 | `/buckets/:bucket` | todo |  |
 
-## Shaper
-
-| Page | Status | Notes |
-| --- | --- | --- |
-| `/` | todo |  |
-| `/dashboards` | todo |  |
-| `/dashboards/new` | todo |  |
-| `/dashboards/:id` | todo |  |
-| `/dashboards/:id/edit` | todo |  |
-| `/tasks` | todo |  |
-| `/tasks/new` | todo |  |
-| `/tasks/:id/edit` | todo |  |
-| `/query` | todo |  |
-
 ## Snowflake
 
 | Page | Status | Notes |
