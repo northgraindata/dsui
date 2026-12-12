@@ -35,6 +35,7 @@ import {
   route,
 } from "./model";
 import { safePath } from "./paths";
+import { previewDraftChange } from "./preview";
 import {
   branches,
   fetchSnapshot,
@@ -228,6 +229,12 @@ export function createCodeRepositoryPlugin() {
           id: "open-draft-change",
           input: locatorSchema.merge(draftChangeSchema),
           permission: "execute",
+          preview: async (input, context: Context) =>
+            previewDraftChange(
+              database(context),
+              await requireConnection(context, input, "execute"),
+              input,
+            ),
           run: async (input, context: Context) => {
             const item = await requireConnection(context, input, "execute");
             return openDraftChange(

@@ -45,7 +45,12 @@ export { PluginRequestError } from "./shared/errors";
 // exactly as an adapter does, rather than taking a second dependency on zod.
 export { z };
 
-import type { PluginActionDefinition, PluginActionPermission } from "./action";
+import {
+  type ActionPreview,
+  actionPreviewSchema,
+  type PluginActionDefinition,
+  type PluginActionPermission,
+} from "./action";
 import {
   type AnyPluginPage,
   definePage,
@@ -399,6 +404,8 @@ export type PluginActionSummary = {
   readonly id: string;
   readonly permission: PluginPermission;
   readonly safe?: boolean;
+  /** True when the action can describe what it would do before it runs. */
+  readonly previews?: boolean;
   readonly inputSchema?: unknown;
 };
 export type PluginResourceSummary = {
@@ -421,6 +428,15 @@ export interface PluginCapabilityCatalog {
     input: unknown,
     options?: PluginInvocationOptions,
   ): Promise<unknown>;
+  /**
+   * What the action would do with this input, without running it. Null when
+   * the action cannot tell. Needs the same permission as running it.
+   */
+  previewAction?(
+    id: string,
+    actionId: string,
+    input: unknown,
+  ): Promise<ActionPreview | null>;
 }
 
 export type PluginReadinessStatus = "ready" | "disabled" | "unavailable";
@@ -655,6 +671,7 @@ export type RuntimePluginAction = {
   readonly permission: PluginActionPermission;
   readonly invoke: (input: unknown) => Promise<unknown>;
   readonly safe?: boolean;
+  readonly preview?: (input: unknown) => Promise<ActionPreview>;
 };
 
 /**
@@ -1024,6 +1041,19 @@ export function definePlugin<TConfig>(
                 ...(action.output ? { output: action.output } : {}),
                 permission: action.permission,
                 ...(action.safe ? { safe: true } : {}),
+                ...(action.preview
+                  ? {
+                      preview: async (input: unknown) => {
+                        const parsed =
+                          action.input == null
+                            ? input
+                            : action.input.parse(input);
+                        return actionPreviewSchema.parse(
+                          await action.preview?.(parsed, context),
+                        );
+                      },
+                    }
+                  : {}),
                 invoke: async (input) => {
                   const parsed =
                     action.input == null ? input : action.input.parse(input);
@@ -1129,6 +1159,9 @@ export function definePlugin<TConfig>(
 // The defineX family, mirroring the adapter SDK so a plugin author uses one
 // vocabulary across both tiers.
 export {
+  type ActionPreview,
+  type ActionPreviewInput,
+  actionPreviewSchema,
   defineAction,
   type PluginActionDefinition,
   type PluginActionPermission,
