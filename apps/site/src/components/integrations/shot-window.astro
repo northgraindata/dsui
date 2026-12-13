@@ -24,7 +24,9 @@ const { logo, shots } = Astro.props;
     </div>
   </div>
   <div class="screens">
-    {shots.map((shot, index) => (
+    {shots.map((shot, index) => index === 0 && Astro.slots.has("preview") ? (
+      <div class="preview" data-shot={index} data-active="true"><slot name="preview" /></div>
+    ) : (
       <img
         data-shot={index}
         data-active={index === 0 ? "true" : "false"}
@@ -46,12 +48,18 @@ const { logo, shots } = Astro.props;
   .brand { display: flex; flex: 0 0 20.4%; align-items: center; gap: 8px; padding-left: 20px; font-size: 14px; font-weight: 600; border-right: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); }
   .tabs { display: flex; min-width: 0; flex: 1; align-items: flex-end; gap: 4px; overflow-x: auto; padding: 0 12px; scrollbar-width: none; }
   button { display: inline-flex; min-width: 112px; height: 40px; flex: 0 1 180px; align-items: center; gap: 9px; padding: 0 14px; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; font-size: 13px; white-space: nowrap; color: var(--ds-color-copy-subtle); cursor: pointer; }
+  .shot-window:has(.preview) button { min-width: max-content; }
   button img { width: 16px; height: 16px; flex: none; object-fit: contain; }
   button[aria-pressed="true"] { color: var(--ds-color-foreground); background: var(--ds-color-surface); border-color: color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); }
   button:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: -3px; }
   .screens { display: grid; aspect-ratio: 2000 / 1153; }
-  .screens img { grid-area: 1 / 1; display: block; width: 100%; transition: opacity 220ms ease; }
-  .screens img[data-active="false"] { visibility: hidden; opacity: 0; transition: opacity 220ms ease, visibility 0s 220ms; }
+  .screens > img, .preview { grid-area: 1 / 1; display: block; width: 100%; transition: opacity 220ms ease; }
+  .screens > [data-active="false"] { visibility: hidden; opacity: 0; transition: opacity 220ms ease, visibility 0s 220ms; }
+  @media (max-width: 1060px) {
+    .screens:has(.preview[data-active="true"]) { aspect-ratio: auto; }
+    .screens:has(.preview) > img[data-active="false"] { display: none; }
+    .preview[data-active="false"] { display: none; }
+  }
   @media (max-width: 640px) {
     .brand { display: none; }
     .tabs { gap: 2px; padding: 0 4px; }
@@ -59,17 +67,17 @@ const { logo, shots } = Astro.props;
     button { min-width: max-content; flex: 1 0 0; justify-content: center; gap: 6px; padding: 0 8px; }
     /* A whole desktop screen is unreadable here, so show its content area. */
     .screens { aspect-ratio: 1 / 1; overflow: hidden; }
-    .screens img { height: 100%; object-fit: cover; object-position: 49% top; }
+    .screens > img { height: 100%; object-fit: cover; object-position: 49% top; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .screens img, .screens img[data-active="false"] { transition: none; }
+    .screens > [data-shot] { transition: none; }
   }
 </style>
 
 <script>
   document.querySelectorAll<HTMLElement>("[data-shot-window]").forEach((root) => {
     const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-shot-tab]")];
-    const shots = [...root.querySelectorAll<HTMLImageElement>("[data-shot]")];
+    const shots = [...root.querySelectorAll<HTMLElement>("[data-shot]")];
     for (const tab of tabs) {
       tab.addEventListener("click", () => {
         for (const other of tabs) {
