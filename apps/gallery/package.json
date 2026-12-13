@@ -18,17 +18,17 @@
     "@northgraindata/dsui-renderer": "workspace:*",
     "@northgraindata/dsui-ui": "workspace:*",
     "@northgraindata/dsui-ui-fixtures": "workspace:*",
-    "@tailwindcss/vite": "^4.1.13",
+    "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^5.0.2",
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwindcss": "^4.1.13",
     "vite": "^7.1.7"
   },
   "devDependencies": {
-    "@playwright/test": "^1.56.0",
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
+    "@playwright/test": "^1.65.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "typescript": "^5.9.2"
   }
 }

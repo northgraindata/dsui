@@ -14,9 +14,9 @@
     "docs:index": "bun scripts/generate-docs-index.ts"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.49",
-    "@ai-sdk/gateway": "4.0.104",
-    "@ai-sdk/openai": "^4.0.60",
+    "@ai-sdk/anthropic": "^4.0.119",
+    "@ai-sdk/gateway": "4.0.166",
+    "@ai-sdk/openai": "^4.0.133",
     "@discordjs/rest": "^2.6.3",
     "@discordjs/ws": "^2.0.4",
     "@northgraindata/dsui-plugin-sdk": "workspace:*",
@@ -24,7 +24,7 @@
     "@resvg/resvg-js": "2.6.2",
     "@slack/socket-mode": "^3.2.0",
     "@slack/web-api": "^8.7.0",
-    "ai": "7.0.128",
+    "ai": "7.1.4",
     "discord-api-types": "^0.38.62",
     "fflate": "^0.8.4",
     "read-excel-file": "^9.3.26",
@@ -32,10 +32,10 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@types/react": "^19.1.0",
-    "@types/react-dom": "^19.1.0",
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "dsui": {
     "entry": "src/plugin.ts",
