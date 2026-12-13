@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { z } from "zod";
 import type {
   ChatHandlers,
+  ChatImage,
   ChatProvider,
   ChatTransport,
   IncomingMessage,
@@ -91,7 +92,7 @@ export class Relay {
   ) {}
 
   private async call(
-    path: "inbox" | "send" | "typing",
+    path: "inbox" | "send" | "typing" | "images",
     payload: unknown,
     signal?: AbortSignal,
   ) {
@@ -139,6 +140,19 @@ export class Relay {
       post: async (target: ReplyTarget, message: OutgoingMessage) =>
         sent.parse(await this.call("send", { provider: name, target, message }))
           .messageId,
+      // The relay posts them with its bot; one that cannot is told by its answer.
+      postImages: async (target: ReplyTarget, images: readonly ChatImage[]) => {
+        if (!images.length) return;
+        await this.call("images", {
+          provider: name,
+          target,
+          images: images.map(({ name: file, alt, data }) => ({
+            name: file,
+            alt,
+            data: data.toString("base64"),
+          })),
+        });
+      },
       update: async (channelId, messageId, message) => {
         await this.call("send", {
           provider: name,

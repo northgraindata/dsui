@@ -30,6 +30,14 @@ const tree = z.object({
   tree: z.array(z.object({ path: z.string(), mode: z.string() })),
 });
 
+type Publish = {
+  config: Config;
+  item: Connection;
+  input: DraftChange;
+  branchSuffix: string;
+  signal: AbortSignal;
+};
+
 /**
  * Opens a draft pull request with the given files. It only ever creates a new
  * branch and a draft, so nothing reaches the base branch without a person.
@@ -41,9 +49,47 @@ export async function openDraftChange(
   branchSuffix: string,
   signal: AbortSignal,
 ): Promise<{ url: string; number: number; branch: string }> {
+  const { api: _, ...opened } = await publish(
+    { config, item, input, branchSuffix, signal },
+    true,
+  );
+  return opened;
+}
+
+/**
+ * Puts the files on the base branch through a pull request, merged at once.
+ * For work someone agreed may merge itself; branch protection still applies.
+ */
+export async function mergeChange(
+  config: Config,
+  item: Connection,
+  input: DraftChange,
+  branchSuffix: string,
+  signal: AbortSignal,
+): Promise<{ url: string; number: number; sha: string }> {
+  const { api, url, number } = await publish(
+    { config, item, input, branchSuffix, signal },
+    false,
+  );
+  const merged = z
+    .object({ sha: z.string() })
+    .parse(
+      await api(
+        `/pulls/${number}/merge`,
+        { merge_method: "squash", commit_title: input.title },
+        "PUT",
+      ),
+    );
+  return { url, number, sha: merged.sha };
+}
+
+async function publish(
+  { config, item, input, branchSuffix, signal }: Publish,
+  draft: boolean,
+) {
   if (item.provider !== "github")
     throw new PluginRequestError(
-      "Draft pull requests are only supported for GitHub repositories",
+      "Pull requests are only supported for GitHub repositories",
     );
   const source = await remote(config, item, signal);
   if (!source.token)
@@ -51,10 +97,14 @@ export async function openDraftChange(
       "Add a GitHub token that can write to this repository",
     );
   let token = source.token;
-  const api = async (path: string, body?: unknown): Promise<unknown> => {
+  const api = async (
+    path: string,
+    body?: unknown,
+    method = body === undefined ? "GET" : "POST",
+  ): Promise<unknown> => {
     const send = () =>
       fetch(`${source.base}${path}`, {
-        method: body === undefined ? "GET" : "POST",
+        method,
         signal,
         redirect: "error",
         headers: {
@@ -125,8 +175,8 @@ export async function openDraftChange(
       body: input.body,
       head: branch,
       base: item.branch,
-      draft: true,
+      draft,
     }),
   );
-  return { url: opened.html_url, number: opened.number, branch };
+  return { api, url: opened.html_url, number: opened.number, branch };
 }

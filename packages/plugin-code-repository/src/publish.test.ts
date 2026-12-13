@@ -1,6 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { type Connection, configSchema, connectionSchema } from "./model";
-import { draftChangeSchema, openDraftChange } from "./publish";
+import { draftChangeSchema, mergeChange, openDraftChange } from "./publish";
 
 const version = "a".repeat(40);
 const item: Connection = {
@@ -25,7 +25,7 @@ const change = draftChangeSchema.parse({
   version,
   changes: [{ path: "models/orders_daily.sql", content: "select 1" }],
 });
-const sent: { path: string; body: any }[] = [];
+const sent: { path: string; method: string; body: any }[] = [];
 let restore: () => void = () => undefined;
 afterEach(() => {
   restore();
@@ -41,7 +41,11 @@ function github(head: string) {
           "",
         );
         if (init?.body)
-          sent.push({ path, body: JSON.parse(String(init.body)) });
+          sent.push({
+            path,
+            method: init.method ?? "GET",
+            body: JSON.parse(String(init.body)),
+          });
         if (path.startsWith("/git/ref/heads/"))
           return Response.json({ object: { sha: head } });
         if (path.startsWith("/git/trees/"))
@@ -82,4 +86,22 @@ test("refuses repositories it cannot publish to", async () => {
   await expect(open({ ...item, provider: "local" })).rejects.toThrow(
     "only supported for GitHub",
   );
+});
+
+test("merges its pull request at once when asked to", async () => {
+  github(version);
+  const merged = await mergeChange(
+    config,
+    item,
+    change,
+    "1234",
+    AbortSignal.timeout(5_000),
+  );
+  expect(merged).toMatchObject({ number: 1, sha: "b".repeat(40) });
+  expect(sent.find((call) => call.path === "/pulls")?.body.draft).toBe(false);
+  expect(sent.at(-1)).toMatchObject({
+    path: "/pulls/1/merge",
+    method: "PUT",
+    body: { merge_method: "squash" },
+  });
 });

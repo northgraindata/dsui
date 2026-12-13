@@ -63,6 +63,8 @@ function harness(
     {
       slot: () => undefined,
       procedure: (item: Procedure) => procedures.set(item.id, item),
+      resource: () => undefined,
+      action: () => undefined,
     } as never,
     context.config,
   );

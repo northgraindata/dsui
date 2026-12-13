@@ -7,10 +7,14 @@ import type { Config, Conversation } from "../agent/model";
 import { selectModel } from "../agent/model-config";
 import type { TurnRunner } from "../agent/turn";
 import { MAX_CONVERSATION_ATTACHMENT_BYTES } from "../attachments/attachments";
+import { drawCards } from "../cards/cards";
 import { owner, save } from "../storage/database";
 import { findThread, linkThread } from "../storage/threads";
 import { chatUploads } from "./files";
-import { splitMessage } from "./format";
+import type { ChatOrigin } from "./origin";
+import { Reply } from "./reply";
+import type { Task, Update } from "./task";
+import { type Asker, postUpdate, runTask, type TaskHost } from "./tasks";
 import { conversationTitle } from "./title";
 import type {
   ButtonPress,
@@ -20,6 +24,7 @@ import type {
   ReplyTarget,
   Surroundings,
 } from "./transports/types";
+import { WELCOME } from "./welcome";
 
 type Tool = Conversation["tools"][number];
 
@@ -50,91 +55,8 @@ type Approval = {
 };
 
 const STREAM_INTERVAL_MS = 1_500;
-/** Discord drops the typing signal after ten seconds. */
-const TYPING_INTERVAL_MS = 8_000;
 /** Platforms without threads keep one conversation per DM until it goes quiet. */
 const DIRECT_IDLE_MS = 30 * 60_000;
-
-/**
- * One answer, shown by editing the same message while it is written. Until
- * there is text the bot shows as typing, or posts a placeholder where it cannot.
- */
-class Reply {
-  private text = "";
-  private timer: ReturnType<typeof setTimeout> | undefined;
-  private typing: ReturnType<typeof setInterval> | undefined;
-  private sending: Promise<unknown> = Promise.resolve();
-  private messageId: string | undefined;
-
-  constructor(
-    private readonly transport: ChatTransport,
-    private readonly target: ReplyTarget,
-    private readonly interval: number,
-    private readonly posted: (messageId: string) => void,
-  ) {}
-
-  async start() {
-    if (this.transport.typing) this.resume();
-    else await this.send("Thinking…");
-  }
-
-  resume() {
-    if (!this.transport.typing || this.typing !== undefined) return;
-    const signal = () =>
-      void this.transport
-        .typing?.(this.target.channelId)
-        .catch(() => undefined);
-    signal();
-    this.typing = setInterval(signal, TYPING_INTERVAL_MS);
-  }
-
-  /** While a person decides, the bot is not writing anything. */
-  pause() {
-    clearInterval(this.typing);
-    this.typing = undefined;
-  }
-
-  stream(text: string) {
-    this.resume();
-    this.text = text;
-    if (this.timer !== undefined) return;
-    this.timer = setTimeout(() => {
-      this.timer = undefined;
-      const [first = ""] = splitMessage(this.text, this.transport.maxLength);
-      if (first) this.edit(first);
-    }, this.interval);
-  }
-
-  private async send(text: string) {
-    if (this.messageId !== undefined) {
-      await this.transport.update(this.target.channelId, this.messageId, {
-        text,
-      });
-      return;
-    }
-    this.messageId = await this.transport.post(this.target, { text });
-    this.posted(this.messageId);
-  }
-
-  private edit(text: string) {
-    this.sending = this.sending
-      .then(() => this.send(text))
-      .catch(() => undefined);
-  }
-
-  /** Returns the ids of the messages added for a long answer. */
-  async finish(text: string) {
-    clearTimeout(this.timer);
-    this.pause();
-    const [first = "", ...rest] = splitMessage(text, this.transport.maxLength);
-    this.edit(first);
-    await this.sending;
-    const added: string[] = [];
-    for (const part of rest)
-      added.push(await this.transport.post(this.target, { text: part }));
-    return added;
-  }
-}
 
 /** Answers chat messages with agent turns, one conversation per thread. */
 export class ChatBridge {
@@ -157,6 +79,8 @@ export class ChatBridge {
         .start({
           onMessage: (message) => this.track(this.receive(transport, message)),
           onButton: (press) => this.press(press),
+          onJoined: (channelIds) =>
+            this.track(this.greet(transport, channelIds)),
         })
         .then(() => {
           this.statuses.set(transport.provider, {
@@ -179,6 +103,49 @@ export class ChatBridge {
 
   status() {
     return [...this.statuses.values()];
+  }
+
+  /** Says hello in the first channel that takes it. */
+  private async greet(transport: ChatTransport, channelIds: readonly string[]) {
+    const { allowedChannels } = this.context.config.chat;
+    for (const channelId of channelIds) {
+      if (allowedChannels.length && !allowedChannels.includes(channelId))
+        continue;
+      try {
+        await transport.post({ channelId }, { text: WELCOME });
+        return;
+      } catch (error) {
+        this.context.logger.warn("Could not say hello in a channel", {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+  }
+
+  /**
+   * Runs a turn nobody typed and posts its answer, or nothing when there is
+   * nothing to report. It acts with the bot's role, whoever calls.
+   */
+  runTask(task: Task) {
+    return runTask(this.taskHost(), task);
+  }
+
+  /** A message that needs no thinking, such as what became of a merge. */
+  postUpdate(update: Update) {
+    return postUpdate(this.taskHost(), update);
+  }
+
+  private taskHost(): TaskHost {
+    return {
+      context: this.context,
+      turns: this.turns,
+      transports: this.transports,
+      ask: (asker, waiting, tool) =>
+        this.ask(asker, waiting, tool, () => undefined),
+      closeApprovals: (conversation) => this.closeApprovals(conversation),
+      postCards: (transport, target, conversation) =>
+        this.postCards(transport, target, conversation),
+    };
   }
 
   /** Resolves once everything received so far is handled. */
@@ -332,6 +299,12 @@ export class ChatBridge {
           message: message.text.slice(0, 16_000),
           uploads,
           focusServiceIds: [],
+          origin: {
+            provider: transport.provider,
+            channelId: message.channelId,
+            userId: message.userId,
+            role: context.config.chat.role,
+          } satisfies ChatOrigin,
           chat: {
             provider: transport.provider,
             channel: message.direct ? undefined : around.channel,
@@ -351,10 +324,15 @@ export class ChatBridge {
           onText: (text) => reply.stream(text),
           onWaiting: (tool, waiting) => {
             reply.pause();
-            this.ask(request, waiting, tool, () => reply.resume());
+            this.ask(
+              { transport, userId: message.userId, target },
+              waiting,
+              tool,
+              () => reply.resume(),
+            );
           },
           onSettled: (settled) =>
-            this.track(this.settle(transport, key, reply, settled)),
+            this.track(this.settle(request, reply, settled)),
         },
       );
       linkThread(context, key, conversation.id);
@@ -403,7 +381,7 @@ export class ChatBridge {
   }
 
   private ask(
-    { transport, message, target }: Request,
+    { transport, userId, target }: Asker,
     conversation: Conversation,
     tool: Tool,
     resume: () => void,
@@ -434,7 +412,7 @@ export class ChatBridge {
     });
     this.approvals.set(tool.id, {
       transport,
-      requesterId: message.userId,
+      requesterId: userId,
       conversationId: conversation.id,
       channelId: target.channelId,
       messageId,
@@ -471,12 +449,33 @@ export class ChatBridge {
     });
   }
 
-  private async settle(
+  /** The answer stands on its own text, so a card that cannot be posted is only logged. */
+  private async postCards(
     transport: ChatTransport,
-    key: string,
-    reply: Reply,
+    target: ReplyTarget,
     conversation: Conversation,
   ) {
+    const answer = conversation.messages.at(-1);
+    if (answer?.role !== "assistant") return;
+    const cards = await drawCards(this.context, conversation, answer.id);
+    if (!cards.length) return;
+    try {
+      await transport.postImages(
+        target,
+        cards.map(({ name, alt, png }) => ({ name, alt, data: png })),
+      );
+    } catch (error) {
+      this.context.logger.warn(
+        `Could not post cards to ${transport.provider}`,
+        {
+          error: error instanceof Error ? error.message : String(error),
+        },
+      );
+    }
+  }
+
+  /** Takes the buttons off what was never answered in chat. */
+  private async closeApprovals(conversation: Conversation) {
     for (const [toolId, approval] of this.approvals)
       if (approval.conversationId === conversation.id) {
         // It may have been answered in the web app instead.
@@ -486,12 +485,21 @@ export class ChatBridge {
           tool?.status === "declined" ? "Not approved" : "Approved",
         );
       }
+  }
+
+  private async settle(
+    { transport, key, target }: Request,
+    reply: Reply,
+    conversation: Conversation,
+  ) {
+    await this.closeApprovals(conversation);
     const answer = conversation.messages.at(-1)?.text.trim();
     const added = await reply.finish(
       conversation.status === "error"
         ? [answer, conversation.error].filter(Boolean).join("\n\n")
         : answer || "I have no answer for that.",
     );
+    await this.postCards(transport, target, conversation);
     const channelId = conversation.source?.channelId;
     for (const messageId of added)
       linkThread(

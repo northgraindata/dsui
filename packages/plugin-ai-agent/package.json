@@ -21,10 +21,14 @@
     "@discordjs/ws": "^2.0.4",
     "@northgraindata/dsui-plugin-sdk": "workspace:*",
     "@northgraindata/dsui-ui": "workspace:*",
+    "@resvg/resvg-js": "2.6.2",
     "@slack/socket-mode": "^3.2.0",
     "@slack/web-api": "^8.7.0",
     "ai": "7.0.128",
     "discord-api-types": "^0.38.62",
+    "fflate": "^0.8.4",
+    "read-excel-file": "^9.3.26",
+    "satori": "0.64.3",
     "zod": "^3.25.76"
   },
   "devDependencies": {

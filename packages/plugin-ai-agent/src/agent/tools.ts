@@ -3,6 +3,8 @@ import {
   PluginRequestError,
   z,
 } from "@northgraindata/dsui-plugin-sdk";
+import { PAGE_LINES } from "../attachments/paging";
+import { cardSchema } from "../cards/schema";
 import { readDoc, searchDocs } from "./docs";
 import { failureMessage } from "./errors";
 import type { Config } from "./model";
@@ -34,6 +36,13 @@ const resourceReadInput = serviceInput.extend({
   input: targetInput,
 });
 export const toolInputSchemas = {
+  read_attachment: z.object({
+    name: z.string().min(1).max(255),
+    from: z.number().int().min(1).default(1),
+    lines: z.number().int().min(1).max(PAGE_LINES).default(200),
+    search: z.string().min(1).max(200).optional(),
+  }),
+  show_card: cardSchema,
   list_skills: z.object({}),
   read_skill: z.object({ id: z.string().min(1) }),
   search_docs: z.object({
@@ -119,6 +128,12 @@ export async function executeTool(
     return service;
   };
   switch (name) {
+    case "show_card":
+      toolInputSchemas.show_card.parse(raw);
+      return {
+        shown: true,
+        note: "The card is posted with your answer. Keep the key numbers in your text, and do not repeat the card's data as a list or table.",
+      };
     case "list_skills":
       toolInputSchemas.list_skills.parse(raw);
       return {

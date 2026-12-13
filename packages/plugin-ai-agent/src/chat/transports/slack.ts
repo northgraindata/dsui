@@ -4,6 +4,7 @@ import { z } from "zod";
 import { slackText } from "../format";
 import type {
   ChatHandlers,
+  ChatImage,
   ChatTransport,
   EarlierMessage,
   IncomingMessage,
@@ -32,6 +33,19 @@ const messageEvent = z.object({
     )
     .default([]),
 });
+const joinPayload = z.object({
+  type: z.literal("member_joined_channel"),
+  channel: z.string(),
+  user: z.string(),
+});
+
+/** The channel the bot itself was just invited to. */
+export function joinedChannel(event: unknown, botUserId: string) {
+  const joined = joinPayload.safeParse(event);
+  if (joined.success && joined.data.user === botUserId)
+    return joined.data.channel;
+}
+
 const buttonPayload = z.object({
   type: z.literal("block_actions"),
   user: z.object({ id: z.string() }),
@@ -177,6 +191,8 @@ export class SlackTransport implements ChatTransport {
       }) => {
         await event.ack();
         if (event.type === "events_api") {
+          const joined = joinedChannel(event.body.event, botUserId);
+          if (joined) handlers.onJoined([joined]);
           const message = slackMessage(
             event.body.event,
             botUserId,
@@ -241,7 +257,8 @@ export class SlackTransport implements ChatTransport {
   }
 
   async post(target: ReplyTarget, message: OutgoingMessage) {
-    const text = slackText(message.text);
+    const said = slackText(message.text);
+    const text = message.mention ? `<@${message.mention}> ${said}` : said;
     const sent = await this.web.chat.postMessage({
       channel: target.channelId,
       thread_ts: target.threadId ?? target.messageId,
@@ -251,6 +268,24 @@ export class SlackTransport implements ChatTransport {
     });
     if (!sent.ts) throw new Error("Slack did not confirm the message");
     return sent.ts;
+  }
+
+  /** Needs the files:write scope. */
+  async postImages(target: ReplyTarget, images: readonly ChatImage[]) {
+    const thread = target.threadId ?? target.messageId;
+    for (const image of images) {
+      const file = {
+        channel_id: target.channelId,
+        file: image.data,
+        filename: image.name,
+        title: image.alt.slice(0, 250),
+        alt_text: image.alt.slice(0, 1_000),
+      };
+      // The upload types want a thread either given or left out, not undefined.
+      await this.web.files.uploadV2(
+        thread ? { ...file, thread_ts: thread } : file,
+      );
+    }
   }
 
   async update(channelId: string, ts: string, message: OutgoingMessage) {

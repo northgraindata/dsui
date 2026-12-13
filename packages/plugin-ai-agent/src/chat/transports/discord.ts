@@ -1,10 +1,13 @@
 import { REST } from "@discordjs/rest";
 import { WebSocketManager, WebSocketShardEvents } from "@discordjs/ws";
 import {
+  type APIInteraction,
   type APIMessage,
   ButtonStyle,
+  ChannelType,
   ComponentType,
   GatewayDispatchEvents,
+  type GatewayDispatchPayload,
   GatewayIntentBits,
   type GatewayMessageCreateDispatchData,
   InteractionResponseType,
@@ -15,6 +18,7 @@ import {
 import { discordText } from "../format";
 import type {
   ChatHandlers,
+  ChatImage,
   ChatTransport,
   EarlierMessage,
   IncomingMessage,
@@ -77,10 +81,25 @@ export function discordEarlier(
   };
 }
 
-function body({ text, buttons }: OutgoingMessage) {
+/** A reply to the question, where there was one. */
+const reference = ({ messageId }: ReplyTarget) =>
+  messageId
+    ? {
+        message_reference: {
+          message_id: messageId,
+          fail_if_not_exists: false,
+        },
+      }
+    : {};
+
+function body({ text, buttons, mention }: OutgoingMessage) {
   return {
-    content: discordText(text),
-    allowed_mentions: { parse: [], replied_user: false },
+    content: mention ? `<@${mention}> ${discordText(text)}` : discordText(text),
+    allowed_mentions: {
+      parse: [],
+      replied_user: false,
+      ...(mention ? { users: [mention] } : {}),
+    },
     components: buttons?.length
       ? [
           {
@@ -126,36 +145,43 @@ export class DiscordTransport implements ChatTransport {
   async start(handlers: ChatHandlers) {
     const me = (await this.rest.get(Routes.user())) as { id: string };
     this.botUserId = me.id;
+    // Servers the bot was already in; Discord replays each one on connecting.
+    const known = new Set<string>();
     this.gateway.on(WebSocketShardEvents.Dispatch, (payload) => {
+      const joined = joinedServer(payload, known);
+      if (joined.length) return handlers.onJoined(joined);
       if (payload.t === GatewayDispatchEvents.MessageCreate) {
         const message = discordMessage(payload.d, me.id);
         if (message) handlers.onMessage(message);
         return;
       }
-      if (payload.t !== GatewayDispatchEvents.InteractionCreate) return;
-      const interaction = payload.d;
-      if (interaction.type !== InteractionType.MessageComponent) return;
-      const userId = (interaction.member?.user ?? interaction.user)?.id;
-      if (!userId) return;
-      const notice = handlers.onButton({
-        userId,
-        value: interaction.data.custom_id,
-      });
-      void this.rest
-        .post(Routes.interactionCallback(interaction.id, interaction.token), {
-          auth: false,
-          body: notice
-            ? {
-                type: InteractionResponseType.ChannelMessageWithSource,
-                data: { content: notice, flags: MessageFlags.Ephemeral },
-              }
-            : { type: InteractionResponseType.DeferredMessageUpdate },
-        })
-        .catch(() => undefined);
+      if (payload.t === GatewayDispatchEvents.InteractionCreate)
+        this.pressed(payload.d, handlers);
     });
     // The gateway reconnects on its own; an unheard error would end the process.
     this.gateway.on(WebSocketShardEvents.Error, () => undefined);
     await this.gateway.connect();
+  }
+
+  private pressed(interaction: APIInteraction, handlers: ChatHandlers) {
+    if (interaction.type !== InteractionType.MessageComponent) return;
+    const userId = (interaction.member?.user ?? interaction.user)?.id;
+    if (!userId) return;
+    const notice = handlers.onButton({
+      userId,
+      value: interaction.data.custom_id,
+    });
+    void this.rest
+      .post(Routes.interactionCallback(interaction.id, interaction.token), {
+        auth: false,
+        body: notice
+          ? {
+              type: InteractionResponseType.ChannelMessageWithSource,
+              data: { content: notice, flags: MessageFlags.Ephemeral },
+            }
+          : { type: InteractionResponseType.DeferredMessageUpdate },
+      })
+      .catch(() => undefined);
   }
 
   async stop() {
@@ -187,14 +213,32 @@ export class DiscordTransport implements ChatTransport {
       {
         body: {
           ...body(message),
-          message_reference: {
-            message_id: target.messageId,
-            fail_if_not_exists: false,
-          },
+          ...reference(target),
         },
       },
     )) as { id: string };
     return sent.id;
+  }
+
+  /** One message with every picture, as a reply to the question. */
+  async postImages(target: ReplyTarget, images: readonly ChatImage[]) {
+    if (!images.length) return;
+    await this.rest.post(Routes.channelMessages(target.channelId), {
+      body: {
+        allowed_mentions: { parse: [], replied_user: false },
+        ...reference(target),
+        attachments: images.map((image, id) => ({
+          id,
+          filename: image.name,
+          description: image.alt.slice(0, 1_024),
+        })),
+      },
+      files: images.map((image) => ({
+        name: image.name,
+        data: image.data,
+        contentType: "image/png",
+      })),
+    });
   }
 
   async update(channelId: string, messageId: string, message: OutgoingMessage) {
@@ -202,4 +246,37 @@ export class DiscordTransport implements ChatTransport {
       body: body(message),
     });
   }
+}
+
+/** A guild joined longer ago than this is not news. */
+const JUST_JOINED_MS = 5 * 60_000;
+
+/** Where to say hello in a server: its system channel, then its text channels. */
+export function greetingChannels(
+  guild: {
+    joined_at?: string;
+    system_channel_id?: string | null;
+    channels?: readonly { id: string; type: number; position?: number }[];
+  },
+  now: number,
+) {
+  if (!(guild.joined_at && now - Date.parse(guild.joined_at) < JUST_JOINED_MS))
+    return [];
+  const text = (guild.channels ?? [])
+    .filter((channel) => channel.type === ChannelType.GuildText)
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+    .map((channel) => channel.id);
+  return [...new Set([guild.system_channel_id, ...text])].filter(
+    (id): id is string => Boolean(id),
+  );
+}
+
+/** The channels of a server this event shows the bot was just added to. */
+function joinedServer(payload: GatewayDispatchPayload, known: Set<string>) {
+  if (payload.t === GatewayDispatchEvents.Ready)
+    for (const guild of payload.d.guilds) known.add(guild.id);
+  if (payload.t !== GatewayDispatchEvents.GuildCreate) return [];
+  if (known.has(payload.d.id)) return [];
+  known.add(payload.d.id);
+  return greetingChannels(payload.d, Date.now());
 }

@@ -41,7 +41,7 @@ import {
   localDirectory,
   localFolders,
 } from "./providers";
-import { draftChangeSchema, openDraftChange } from "./publish";
+import { draftChangeSchema, mergeChange, openDraftChange } from "./publish";
 
 async function requireService(
   context: Context,
@@ -237,6 +237,29 @@ export function createCodeRepositoryPlugin() {
               randomUUID().slice(0, 8),
               AbortSignal.timeout(60_000),
             );
+          },
+        }),
+      );
+      registry.action(
+        defineAction({
+          id: "merge-change",
+          input: locatorSchema.merge(draftChangeSchema),
+          permission: "execute",
+          run: async (input, context: Context) => {
+            const item = await requireConnection(context, input, "execute");
+            const merged = await mergeChange(
+              context.config,
+              item,
+              input,
+              randomUUID().slice(0, 8),
+              AbortSignal.timeout(60_000),
+            );
+            // The copy DSUI reads is now behind the branch.
+            await context.jobs.enqueue("sync", {
+              connectionId: item.id,
+              revision: item.revision,
+            });
+            return merged;
           },
         }),
       );

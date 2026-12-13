@@ -10,6 +10,7 @@ import {
   MessageAttachment,
   useAttachmentDraft,
 } from "./attachment-ui";
+import { cardsIn, MessageCards } from "./card-ui";
 import { ChatHistory } from "./chat-history";
 import {
   type ChatTab,
@@ -333,6 +334,13 @@ function ChatSession({
         .object({ data: z.string() })
         .parse(await call("attachment", { conversationId, attachmentId })).data;
     },
+    [call],
+  );
+  const loadCard = useCallback(
+    async (conversationId: string, toolId: string) =>
+      z
+        .object({ data: z.string() })
+        .parse(await call("card", { conversationId, toolId })).data,
     [call],
   );
   const load = useCallback(
@@ -682,6 +690,13 @@ function ChatSession({
                       ))}
                   {message.text && (
                     <MessageText text={message.text} services={services} />
+                  )}
+                  {conversation && (
+                    <MessageCards
+                      conversationId={conversation.id}
+                      cards={cardsIn(conversation.tools, message.id)}
+                      load={loadCard}
+                    />
                   )}
                   {message.id === activeMessageId && (
                     <span
