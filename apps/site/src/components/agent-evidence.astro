@@ -1,0 +1,160 @@
+---
+export type Evidence = "comparison" | "lineage" | "build";
+
+interface Props {
+  kind: Evidence;
+}
+
+const { kind } = Astro.props;
+const countries = [
+  ["XK", "Kosovo", null],
+  ["SS", "South Sudan", null],
+  ["CZ", "Czechia", "Czech Republic"],
+  ["TR", "Türkiye", "Turkey"],
+  ["MK", "North Macedonia", "Macedonia"],
+];
+const readers = [
+  "stg_orders",
+  "fct_orders",
+  "dim_customers",
+  "finance_report.py",
+];
+const tests = [
+  "orders_daily_by_country",
+  "not_null_order_date",
+  "not_null_country",
+  "unique_date_country",
+];
+---
+
+{kind === "comparison" && (
+  <div class="comparison">
+    <table aria-label="Country names that differ between the file and Snowflake">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th><span class="excel" aria-hidden="true">X</span> Excel</th>
+          <th><img width="14" height="14" src="/assets/logos/snowflake.svg" alt="" /> Snowflake</th>
+        </tr>
+      </thead>
+      <tbody>
+        {countries.map(([code, file, table]) => (
+          <tr data-item data-state="done">
+            <th scope="row">{code}</th>
+            <td>{file}</td>
+            <td><span class:list={{ missing: !table }}>{table ?? "Missing"}</span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+
+{kind === "lineage" && (
+  <figure class="tree" aria-label="Downstream readers of raw.orders.legacy_customer_id">
+    <figcaption>
+      <b><img src="/assets/logos/snowflake.svg" alt="" width="15" height="15" />raw.orders</b>
+      <span>legacy_<wbr/>customer_id</span>
+    </figcaption>
+    <ul>
+      {readers.map((name,i) => (
+        <li data-item data-state="done">
+          <svg aria-hidden="true" viewBox="0 0 100 160" preserveAspectRatio="none">
+            <path d={`M0 80 C58 80 38 ${20 + i * 40} 100 ${20 + i * 40}`} fill="none" pathLength="1" />
+          </svg>
+          <span>
+            {name.endsWith(".py") ? <b>py</b> : <img src="/assets/logos/dbt.png" width="13" height="13" alt="dbt" />}
+            {name}
+          </span>
+        </li>
+      ))}
+    </ul>
+  </figure>
+)}
+
+{kind === "build" && (
+  <div class="terminal" aria-label="dbt build output">
+    <p><span aria-hidden="true">$</span> dbt build -s orders_daily_by_country</p>
+    {tests.map((name,i) => (
+      <div data-item data-state="done">
+        <span>{i+1}/4</span>
+        <span>{name}</span>
+        <b>{i === 0 ? "OK" : "PASS"}</b>
+      </div>
+    ))}
+  </div>
+)}
+
+<style>
+  .comparison,.tree,.terminal { grid-column:1/-1; min-width:0; }
+  .comparison { overflow:hidden; border:1px solid #93c5fd30; border-radius:9px; font-size:12px; }
+  table { width:100%; table-layout:fixed; text-align:left; }
+  th,td { padding:6px 10px; font-weight:400; overflow-wrap:anywhere; }
+  th:first-child { width:17%; }
+  thead { background:#93c5fd12; color:var(--ds-color-copy); }
+  thead img,.excel { display:inline-block; vertical-align:middle; margin-right:4px; }
+  .excel { width:14px; height:14px; border-radius:3px; background:#108753; text-align:center; font:bold 10px/14px sans-serif; color:white; }
+  tbody th { color:var(--ds-color-copy-subtle); font-family:monospace; }
+  tbody tr { border-top:1px solid #93c5fd1c; }
+  tr[data-state="running"] { background:linear-gradient(90deg,transparent,#3b82f63b,transparent) 100% 0 / 220% 100%; }
+  tr:not([data-state="done"]) td:last-child span { visibility:hidden; }
+  td:last-child { color:var(--ds-orange-400); }
+  .missing { color:var(--ds-rose-300); }
+
+  .tree { align-self:center; display:grid; grid-template-columns:37% 19% 44%; align-items:center; background:radial-gradient(#93c5fd26 .8px,transparent 1px) center / 12px 12px; font:12px/1.35 monospace; }
+  figcaption,li span { border:1px solid #93c5fd40; border-radius:8px; background:var(--ds-navy-900); }
+  figcaption b,li span { display:flex; gap:7px; padding:7px 9px; align-items:center; }
+  figcaption span { display:block; border-top:1px solid #93c5fd25; padding:8px; font-size:11px; color:var(--ds-blue-200); overflow-wrap:anywhere; }
+  ul { position:relative; grid-column:3; }
+  li { height:40px; display:flex; align-items:center; }
+  li svg { position:absolute; inset:0 100% 0 auto; width:43.18%; height:100%; pointer-events:none; stroke:var(--ds-blue-400); stroke-width:1.6; }
+  li path { vector-effect:non-scaling-stroke; stroke-dasharray:1; }
+  li span { width:100%; min-width:0; }
+  li:last-child svg { stroke:var(--ds-orange-400); }
+  li:last-child span { border-color:#fb923c88; background:#231c21; }
+  li b { color:var(--ds-orange-400); }
+  li[data-state="waiting"] { opacity:.15; }
+  li[data-state="waiting"] svg { visibility:hidden; }
+
+  .terminal { padding:14px 16px; border-radius:9px; border:1px solid #93c5fd30; background:#01040e; font:12px/1.8 monospace; overflow-wrap:anywhere; }
+  .terminal p { margin-bottom:8px; }
+  .terminal p span { color:var(--ds-blue-300); }
+  .terminal div { display:grid; grid-template-columns:auto minmax(0,1fr) 4ch; gap:12px; color:var(--ds-color-copy); }
+  .terminal div span:first-child { color:var(--ds-color-copy-muted); }
+  .terminal b { color:var(--ds-teal-200); text-align:right; }
+  .terminal [data-state="waiting"] { visibility:hidden; }
+  .terminal [data-state="running"] b { font-size:0; }
+  .terminal [data-state="running"] b::after { content:"▋"; color:var(--ds-blue-300); font-size:12px; }
+
+  @media (prefers-reduced-motion:no-preference) {
+    tr[data-state="running"] { animation:scan .32s linear; }
+    li[data-state="running"] path { animation:draw .32s ease-out; }
+    li[data-state="running"] span { animation:appear .24s .13s both; }
+    .terminal [data-state="running"] span:nth-child(2) { animation:type .3s steps(20); }
+  }
+  @keyframes scan { from { background-position:100% 0; } to { background-position:0 0; } }
+  @keyframes draw { from { stroke-dashoffset:1; } }
+  @keyframes appear { from { opacity:.15; transform:translateX(-4px); } }
+  @keyframes type { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
+  @container (max-width:390px) {
+    .tree { font-size:10px; grid-template-columns:37% 13% 50%; }
+    li svg { width:26%; }
+    figcaption span { font-size:10px; }
+    figcaption b,li span { padding:6px 4px; gap:4px; }
+    th,td { padding:6px 4px; }
+    .comparison { font-size:11px; }
+    .terminal { padding:10px; font-size:11px; }
+  }
+  @container (max-width:290px) {
+    .tree { display:block; }
+    figcaption { margin-bottom:8px; }
+    figcaption b,li span { font-size:12px; }
+    li { padding-left:22px; }
+    li svg { display:none; }
+    li { position:relative; }
+    li::before { content:""; position:absolute; top:-20px; bottom:50%; left:0; width:22px; border:solid var(--ds-blue-400); border-width:0 0 1px 1px; border-radius:0 0 0 5px; }
+    li:first-child::before { top:-8px; }
+    .tree ul { margin-left:8px; }
+    .comparison thead img,.excel { display:none; }
+  }
+</style>

@@ -1,0 +1,698 @@
+---
+/**
+ * Why the engineer is worth paying for. Each example plays as the Slack thread
+ * the bot really writes: a placeholder, an approval with what it changes, then
+ * the answer in place of the placeholder. Beside it, the steps it took light up
+ * one by one while it works, each with the plugin it used and what it found.
+ */
+import "@fontsource/lato/400.css";
+import "@fontsource/lato/700.css";
+import "@fontsource/lato/900.css";
+
+import AgentEvidence, { type Evidence } from "./agent-evidence.astro";
+
+type Step = {
+  icon: string;
+  name: string;
+  did: string;
+  found: string;
+  afterApproval?: boolean;
+  evidence?: Evidence;
+  monitors?: { name: string; detail: string; status?: "failed" }[];
+};
+/** What the bot asks before it does something, as it writes it. */
+type Approval = {
+  /** What it wants to do; a pull request unless said. */
+  action?: string;
+  summary: string;
+  sql?: string;
+  title?: string;
+  files?: { path: string; note: string; diff?: string }[];
+};
+type Job = {
+  tab: string;
+  /** A person asks in a thread. */
+  ask?: string;
+  /** A file sent with the question. */
+  file?: { name: string; kind: string };
+  /** Or someone set up a recurring job the day before, and DSUI posts on its own. */
+  setup?: { ask: string; title: string; lines: string[]; done: string };
+  channel: string;
+  /** Shown while it works. */
+  working: string;
+  answer: string;
+  /** A card it drew for the answer, posted under it as Slack shows a picture. */
+  card?: { src: string; alt: string; height: number };
+  approval?: Approval;
+  steps: Step[];
+};
+
+const icon = {
+  monitors: "/assets/data-monitors-icon.webp",
+  timeline: "/assets/timeline-icon.webp",
+  ontology: "/assets/ontology-icon.webp",
+  incidents: "/assets/incidents-icon.webp",
+  code: "/assets/code-repositories-icon.webp",
+  dsui: "/branding/logo-icon.svg",
+  airflow: "/assets/logos/airflow.svg",
+  snowflake: "/assets/logos/snowflake.svg",
+  dbt: "/assets/logos/dbt.png",
+};
+
+const people = {
+  joachim: { name: "Joachim Hodana", photo: "/assets/joachim-hodana.jpg" },
+  bartek: { name: "Bartek Kluska", photo: "/assets/bartek.webp" },
+};
+
+const mention = (name: string) => `<span class="s-mention">@${name}</span>`;
+
+const jobs: Job[] = [
+  {
+    tab: "Just ask",
+    ask: "how did revenue do last week vs the week before, by country?",
+    channel: "data-team",
+    working: "Thinking…",
+    answer:
+      "Revenue last week was <b>$412,380</b>, up 5% on the week before.<br>• Germany <b>$128,400</b>, up 14%<br>• Poland <b>$96,210</b>, up 3%<br>• United Kingdom <b>$88,950</b>, down 4%<br>• Everywhere else <b>$98,820</b>, up 5%<br><br>Germany grew on the spring campaign that started Monday. The numbers come from <code>fct_revenue</code>, the table the finance dashboard reads, and it is complete through yesterday.",
+    card: {
+      src: "/assets/cards/revenue-by-country.webp",
+      alt: "Bar chart of revenue by country, last week against the week before",
+      height: 501,
+    },
+    steps: [
+      {
+        icon: icon.ontology,
+        name: "Ontology",
+        did: "Found the table finance counts revenue from",
+        found: "finance dashboard ← fct_revenue",
+      },
+      {
+        icon: icon.monitors,
+        name: "Data monitors",
+        did: "Checked the data is fresh before trusting it",
+        found: "fct_revenue complete through 23:59",
+      },
+      {
+        icon: icon.snowflake,
+        name: "Snowflake",
+        did: "Ran the query for both weeks",
+        found: "2 weeks × 31 countries, 0.8 s",
+      },
+      {
+        icon: icon.timeline,
+        name: "Timeline",
+        did: "Looked for what explains the change",
+        found: "spring_de campaign started Monday",
+      },
+    ],
+  },
+  {
+    tab: "On its own",
+    channel: "data-alerts",
+    setup: {
+      ask: "check every monitor each morning at 8. Fix what you can and merge it yourself. Report the rest and tag whoever is on call.",
+      title: "Create a recurring job",
+      lines: [
+        "Every day at 8:00 I check all data monitors.",
+        "If I can fix a failure, I merge the fix once a check passes and verify it. If it does not work, I revert it.",
+        "Whatever still needs a person goes in a morning report to the on-call.",
+      ],
+      done: "Done. The first check is tomorrow at 8:00.",
+    },
+    working: "Checking every monitor…",
+    answer: `${mention("Joachim Hodana")} you are on call.<br><b>Morning report:</b> 12 monitors, 10 passed, 2 failed.<br><br>✅ <b>daily_revenue is fixed.</b> #212 counted refunded orders twice. I merged <b>#215</b> and ran the DAG again. It passed.<br><br>🔴 <b>raw.payments needs you.</b> It has 41% fewer rows than a usual Friday: the provider's export stopped at 02:00. A code change will not bring them back.`,
+    steps: [
+      {
+        icon: icon.monitors,
+        name: "Data monitors",
+        did: "Morning check",
+        found: "10 passed, 2 failed",
+        monitors: [
+          { name: "raw.orders", detail: "freshness" },
+          { name: "raw.payments", detail: "volume", status: "failed" },
+          { name: "raw.customers", detail: "freshness" },
+          { name: "stg_orders", detail: "not null" },
+          { name: "stg_payments", detail: "schema" },
+          { name: "fct_orders", detail: "freshness" },
+          { name: "fct_revenue", detail: "volume" },
+          { name: "daily_revenue", detail: "DAG run", status: "failed" },
+          { name: "daily_orders", detail: "DAG run" },
+          { name: "sync_crm", detail: "DAG run" },
+          { name: "finance_report", detail: "DAG run" },
+          { name: "orders_kpi", detail: "value" },
+        ],
+      },
+      {
+        icon: icon.code,
+        name: "daily_revenue",
+        did: "Fixed, merged and verified",
+        found: "#215 merged, DAG run passed",
+      },
+      {
+        icon: icon.incidents,
+        name: "raw.payments",
+        did: "Asked the on-call",
+        found: "Tagged Joachim, export stopped 02:00",
+      },
+    ],
+  },
+  {
+    tab: "Check a file",
+    ask: "compare this Excel with our dbt country lookup table. It is somewhere in Snowflake.",
+    file: { name: "finance_countries.xlsx", kind: "Excel spreadsheet" },
+    channel: "data-team",
+    working: "Thinking…",
+    answer:
+      "The table is <code>analytics.ref.country_lookup</code>, built by the seed <code>seeds/country_lookup.csv</code>. Your file has <b>249</b> countries, the table <b>247</b>.<br><br>• <b>2 missing from the table:</b> XK Kosovo, SS South Sudan<br>• <b>3 named differently:</b> Czechia, Türkiye and North Macedonia still have their old names in the table<br>• Everything else matches, including the regions<br><br>Want me to update the seed in a pull request?",
+    approval: {
+      action: "Run a query in Snowflake",
+      summary:
+        "Reads the lookup table to compare it with your file. It changes nothing.",
+      sql: "select country_code, country_name, region\nfrom analytics.ref.country_lookup\norder by country_code",
+    },
+    steps: [
+      {
+        icon: icon.dsui,
+        name: "Your file",
+        did: "Read every sheet",
+        found: "finance_countries.xlsx, 249 rows",
+      },
+      {
+        icon: icon.code,
+        name: "Code repositories",
+        did: "Searched your project for the lookup",
+        found: "seeds/country_lookup.csv",
+      },
+      {
+        icon: icon.dbt,
+        name: "dbt",
+        did: "Read where it builds that seed",
+        found: "analytics.ref.country_lookup",
+      },
+      {
+        icon: icon.snowflake,
+        name: "Snowflake",
+        afterApproval: true,
+        did: "Read the table after approval",
+        found: "247 rows",
+      },
+      {
+        icon: icon.dsui,
+        name: "DSUI",
+        did: "Compared the two by country code",
+        found: "2 missing, 3 renamed",
+        evidence: "comparison",
+      },
+    ],
+  },
+  {
+    tab: "Before a change",
+    ask: "can I drop legacy_customer_id from raw.orders?",
+    channel: "data-team",
+    working: "Thinking…",
+    answer:
+      "Not yet. Three dbt models and <code>finance_report.py</code> read it. The script is outside dbt, so dbt would not warn you.<br><br>The last change to this column broke the finance report in March. Want me to prepare one pull request that updates all four?",
+    steps: [
+      {
+        icon: icon.ontology,
+        name: "Ontology",
+        did: "Listed everything that reads the column",
+        found: "3 dbt models, 1 Python script",
+        evidence: "lineage",
+      },
+      {
+        icon: icon.code,
+        name: "Code repositories",
+        did: "Read the script dbt cannot see",
+        found: "finance_report.py, lines 41 to 58",
+      },
+      {
+        icon: icon.snowflake,
+        name: "Snowflake",
+        did: "Checked who queried it this month",
+        found: "212 queries from the finance role",
+      },
+      {
+        icon: icon.incidents,
+        name: "Incidents",
+        did: "Looked for the last time this went wrong",
+        found: "A change here broke finance reports in March",
+      },
+    ],
+  },
+  {
+    tab: "New work",
+    ask: "finance needs daily orders by country, can you build it?",
+    channel: "data-team",
+    working: "Thinking…",
+    answer:
+      "Done. <code>orders_daily_by_country</code> follows the models next to it and <code>dbt build</code> passes on a copy of the repository. Yesterday has 412 rows.<br><br>Draft pull request <b>#131</b> is ready for review, with a freshness test that matches its sources.",
+    approval: {
+      summary:
+        "Adds orders_daily_by_country with one row per day and country, built from stg_orders and stg_customers, plus a freshness test. You get a draft pull request to review; nothing is merged.",
+      title: "Add orders_daily_by_country",
+      files: [
+        {
+          path: "models/marts/orders_daily_by_country.sql",
+          note: "new file, +21 −0",
+        },
+        { path: "models/marts/_marts.yml", note: "+14 −0" },
+      ],
+    },
+    steps: [
+      {
+        icon: icon.snowflake,
+        name: "Snowflake",
+        did: "Read the real columns and types",
+        found: "orders and customers, 23 columns",
+      },
+      {
+        icon: icon.code,
+        name: "Code repositories",
+        did: "Learned how your team writes models",
+        found: "Naming, tests and folder layout",
+      },
+      {
+        icon: icon.monitors,
+        name: "Data monitors",
+        did: "Set the freshness test from real arrivals",
+        found: "orders lands by 02:30 every day",
+      },
+      {
+        icon: icon.dbt,
+        name: "dbt",
+        did: "Built the model on a copy of your repository",
+        found: "1 model built, 3 tests passed",
+        evidence: "build",
+      },
+    ],
+  },
+];
+
+/** The person who asks, taking turns between the examples. */
+const asker = (index: number) => (index % 2 ? people.joachim : people.bartek);
+---
+
+<section id="examples" class="context px-6 py-24 sm:py-32" aria-labelledby="context-title">
+  <div class="inner">
+    <p data-eyebrow="examples">Why it is different</p>
+    <h2 id="context-title">A coding agent sees your repository. <span>Yours sees your whole stack.</span></h2>
+    <p class="lead">Ask in Slack like you would ask a colleague, or let it check on its own. It works through your monitors, lineage, run history, incidents and code, then answers with the evidence.</p>
+
+    <div class="tabs" role="tablist" aria-label="Examples">
+      {jobs.map((job, index) => (
+        <button type="button" role="tab" id={`job-tab-${index}`} aria-controls={`job-${index}`} aria-selected={index === 0 ? "true" : "false"} tabindex={index === 0 ? 0 : -1} data-job-tab={index}>{job.tab}</button>
+      ))}
+    </div>
+
+    {jobs.map((job, index) => (
+      <div class="job" role="tabpanel" id={`job-${index}`} aria-labelledby={`job-tab-${index}`} data-job={index} data-standing={job.setup ? "" : undefined} data-beat="9" hidden={index !== 0}>
+        <div class="slack" aria-label="A Slack thread with DSUI">
+          <header class="s-header">
+            {job.ask ? (
+              <div><p class="s-title">Thread</p><p class="s-channel"># {job.channel}</p></div>
+            ) : (
+              <div><p class="s-title"># {job.channel}</p><p class="s-channel">Where your data team hears from DSUI</p></div>
+            )}
+            <span class="s-channel">{job.setup ? "Concept demo" : "Example"}</span>
+          </header>
+          <div class="s-scroll">
+            {job.ask && (
+              <>
+                <div class="s-msg">
+                  <img class="s-avatar s-person" src={asker(index).photo} alt="" width="36" height="36" />
+                  <div class="s-content">
+                    <p class="s-meta"><b>{asker(index).name}</b><time>9:52 AM</time></p>
+                    <p class="s-text"><span class="s-mention">@DSUI</span> {job.ask}</p>
+                    {job.file && (
+                      <p class="s-file">
+                        <span class="s-file-icon" aria-hidden="true">X</span>
+                        <span><b>{job.file.name}</b><span>{job.file.kind}</span></span>
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <p class="s-replies" data-at="1"><span>{job.approval ? "2 replies" : "1 reply"}</span></p>
+              </>
+            )}
+            {job.setup && (
+              <>
+                <p class="s-day"><span>Yesterday</span></p>
+                <div class="s-msg">
+                  <img class="s-avatar s-person" src={people.bartek.photo} alt="" width="36" height="36" />
+                  <div class="s-content">
+                    <p class="s-meta"><b>{people.bartek.name}</b><time>4:40 PM</time></p>
+                    <p class="s-text"><span class="s-mention">@DSUI</span> {job.setup.ask}</p>
+                  </div>
+                </div>
+                <div class="s-msg" data-at="1">
+                  <img class="s-avatar" src={icon.dsui} alt="" width="36" height="36" />
+                  <div class="s-content">
+                    <p class="s-meta"><b>DSUI</b><span class="s-app">APP</span><time>4:40 PM</time></p>
+                    <div data-until="3">
+                      <p class="s-text"><b>{job.setup.title}</b>?</p>
+                      {job.setup.lines.map((line) => <p class="s-text">{line}</p>)}
+                    </div>
+                    <p class="s-actions" data-until="3" aria-hidden="true"><span class="s-button s-primary" data-press="2">Approve</span><span class="s-button s-danger">Decline</span></p>
+                    <p class="s-text" data-at="3">Approved: <b>{job.setup.title}</b> <span class="s-edited">(edited)</span></p>
+                    <p class="s-text" data-at="3">{job.setup.done}</p>
+                  </div>
+                </div>
+                <p class="s-day" data-at="4"><span>Today</span></p>
+              </>
+            )}
+            <div class="s-msg" data-at={job.setup ? 4 : 1}>
+              <img class="s-avatar" src={icon.dsui} alt="" width="36" height="36" />
+              <div class="s-content">
+                <p class="s-meta"><b>DSUI</b><span class="s-app">APP</span><time>{job.ask ? "9:52 AM" : "8:06 AM"}</time></p>
+                <p class="s-text" data-until="5">{job.working}</p>
+                <p class="s-text" data-at="5" set:html={job.setup ? job.answer : `${job.answer} <span class="s-edited">(edited)</span>`} />
+                {job.card && (
+                  <img class="s-card" data-at="5" src={job.card.src} alt={job.card.alt} width="1200" height={job.card.height} />
+                )}
+              </div>
+            </div>
+            {job.approval && (
+              <div class="s-msg s-follow" data-at="2">
+                <span class="s-avatar s-gap" aria-hidden="true"></span>
+                <div class="s-content">
+                  <div data-until="4">
+                    <p class="s-text"><b>{job.approval.action ?? "Open a draft pull request in northgrain/analytics"}</b>?</p>
+                    <p class="s-text">{job.approval.summary}</p>
+                    {job.approval.sql && <pre class="s-pre">{job.approval.sql}</pre>}
+                    {job.approval.title && <p class="s-text">Title: {job.approval.title}<br />Into: main</p>}
+                    {job.approval.files?.map((file) => (
+                      <>
+                        <p class="s-text"><code>{file.path}</code> {file.note}</p>
+                        {file.diff && <pre class="s-pre">{file.diff}</pre>}
+                      </>
+                    ))}
+                  </div>
+                  <p class="s-actions" data-until="4" aria-hidden="true"><span class="s-button s-primary" data-press="3">Approve</span><span class="s-button s-danger">Decline</span></p>
+                  <p class="s-text" data-at="4">Approved: <b>{job.approval.action ?? "Open a draft pull request in northgrain/analytics"}</b> <span class="s-edited">(edited)</span></p>
+                </div>
+              </div>
+            )}
+          </div>
+          <p class="s-composer" aria-hidden="true">{job.ask ? "Reply…" : `Message #${job.channel}`}</p>
+        </div>
+
+        <div class="steps">
+          <p class="steps-title">How it got there</p>
+          <ol>
+            {job.steps.map((step) => (
+              <li class="step" data-detail={step.evidence ?? (step.monitors ? "monitors" : undefined)} data-step data-state="done" data-after-approval={step.afterApproval ? "" : undefined}>
+                <img src={step.icon} alt="" width="28" height="28" />
+                <div>
+                  <p class="did"><b>{step.name}</b> <span>{step.did}</span></p>
+                  <p class="found">
+                    {step.monitors && <span class="progress"><span data-count>{step.monitors.length}</span> of {step.monitors.length} monitors checked</span>}
+                    <span class="result">{step.found}</span>
+                  </p>
+                </div>
+                <span class="state" aria-hidden="true"></span>
+                {step.evidence && <AgentEvidence kind={step.evidence} />}
+                {step.monitors && (
+                  <ul class="board" aria-label="Data monitors">
+                    {step.monitors.map((item) => (
+                      <li data-item data-state="done" data-status={item.status}>
+                        <span class="dot" aria-hidden="true"></span>
+                        <span class="item-name">{item.name}</span>
+                        <span class="item-detail">{item.detail}
+                          {item.status === "failed" && <span class="sr-only">, failed</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+          <div class="steps-end" data-at="5">
+            <div class="cta">
+              <p class="cta-title">Now ask it yourself.</p>
+              <p class="cta-text">Open the live demo and explore a working data stack.</p>
+              <a class="try inline-flex h-11 items-center justify-center rounded-xl bg-action-primary px-6 text-sm font-semibold text-foreground shadow-action-primary hover:shadow-action-primary-hover focus-visible:ring-2 focus-visible:ring-brand-muted focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none" href="https://dsui.northgraindata.com/demo">Try the live demo <span class="ml-2 text-brand-softest" aria-hidden="true">→</span></a>
+            </div>
+            <button type="button" class="next" data-next-job>See next: {jobs[(index + 1) % jobs.length]?.tab} →</button>
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-job-tab]")];
+  const panels = [...document.querySelectorAll<HTMLElement>("[data-job]")];
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // How long the thread rests on each beat: asked, working, approval, pressed, approved, answered.
+  const pauses = [700, 0, 2600, 600, 900];
+  const STEP_MS = 850;
+  let timer = 0;
+  let visible = false;
+
+  const standingPauses = [1500, 3200, 600, 1800];
+
+  function setStep(step: HTMLElement, state: "waiting" | "running" | "done", checked = 0) {
+    step.dataset.state = state;
+    const items = step.querySelectorAll<HTMLElement>("[data-item]");
+    const count = step.querySelector("[data-count]");
+    if (!items.length) return;
+    const completed = state === "done" ? items.length : checked;
+    if (count) count.textContent = String(completed);
+    items.forEach((item, index) => {
+      if (index < completed) item.dataset.state = "done";
+      else if (index === completed && state === "running") item.dataset.state = "running";
+      else item.dataset.state = "waiting";
+    });
+  }
+
+  const render = (panel: HTMLElement, beat: number) => {
+    panel.dataset.beat = String(beat);
+    for (const element of panel.querySelectorAll<HTMLElement>("[data-at],[data-until],[data-press]")) {
+      const at = Number(element.dataset.at ?? 0);
+      const until = Number(element.dataset.until ?? Number.POSITIVE_INFINITY);
+      element.hidden = beat < at || beat >= until;
+      if (element.dataset.press) element.classList.toggle("pressed", beat >= Number(element.dataset.press));
+    }
+    // Like Slack, the thread keeps its newest message in view.
+    const scroll = panel.querySelector<HTMLElement>(".s-scroll");
+    if (scroll) scroll.scrollTop = still ? 0 : scroll.scrollHeight;
+  };
+  const play = (panel: HTMLElement) => {
+    window.clearTimeout(timer);
+    const steps = [...panel.querySelectorAll<HTMLElement>("[data-step]")];
+    const standing = "standing" in panel.dataset;
+    const withApproval = Boolean(panel.querySelector(".s-follow"));
+    // A scheduled check begins after setup. A query may need approval midway.
+    const gate = steps.findIndex((step) => step.hasAttribute("data-after-approval"));
+    const split = standing ? 0 : gate < 0 ? steps.length : gate;
+    const finish = () => {
+      render(panel, 5);
+      panel.dataset.played = "true";
+    };
+    if (still) {
+      steps.forEach((step) => setStep(step, "done"));
+      finish();
+      return;
+    }
+    delete panel.dataset.played;
+    steps.forEach((step) => setStep(step, "waiting"));
+    render(panel, 0);
+    if (!visible) return;
+
+    const runSteps = (from: number, to: number, next: () => void) => {
+      const advance = (index: number, checked = 0) => {
+        const step = steps[index];
+        if (!step || index >= to) return next();
+        const size = step.querySelectorAll("[data-item]").length;
+        setStep(step, "running", checked);
+        // Keep a long monitor scan brisk and make short comparisons readable.
+        const delay = size ? Math.min(440, 2040 / size) : STEP_MS;
+        timer = window.setTimeout(() => {
+          if (checked + 1 < size) return advance(index, checked + 1);
+          setStep(step, "done");
+          advance(index + 1);
+        }, delay);
+      };
+      advance(from);
+    };
+
+    const pausesForJob = standing ? standingPauses : pauses;
+    const show = (beat: number) => {
+      render(panel, beat);
+      const next = () => show(beat + 1);
+      if (beat === 1 && !standing) return runSteps(0, split, withApproval ? next : finish);
+      if (beat === 4 && split < steps.length) return runSteps(split, steps.length, finish);
+      timer = window.setTimeout(beat === 4 ? finish : next, pausesForJob[beat] ?? 1000);
+    };
+    timer = window.setTimeout(() => show(1), pausesForJob[0]);
+  };
+  const active = () => panels.find((panel) => !panel.hidden);
+
+  const select = (chosen: HTMLButtonElement) => {
+    for (const tab of tabs) {
+      const on = tab === chosen;
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+    }
+    for (const panel of panels) panel.hidden = panel.dataset.job !== chosen.dataset.jobTab;
+    const panel = active();
+    if (panel) play(panel);
+  };
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-next-job]"))
+    button.addEventListener("click", () => {
+      const current = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+      const next = tabs[(current + 1) % tabs.length];
+      if (next) select(next);
+    });
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener("click", () => select(tab));
+    tab.addEventListener("keydown", (event) => {
+      const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      const next = tabs[(index + step + tabs.length) % tabs.length];
+      if (!next) return;
+      select(next);
+      next.focus();
+    });
+  }
+  const section = document.querySelector("#examples");
+  if (section)
+    new IntersectionObserver(([entry]) => {
+      visible = Boolean(entry?.isIntersecting);
+      const panel = active();
+      // Scrolling away and back must not start a finished example again.
+      if (panel && !panel.dataset.played) play(panel);
+    // The middle of the screen, not a share of the section: on a phone the
+    // section is taller than any share of it that would ever be on screen.
+    }, { rootMargin: "-25% 0px" }).observe(section);
+</script>
+
+<style>
+  .context { background: var(--ds-color-canvas); color: var(--ds-color-foreground); scroll-margin-top: 100px; }
+  .inner { max-width: 1152px; margin-inline: auto; }
+  h2 { max-width: 880px; margin-top: 20px; font-size: clamp(34px, 4.6vw, 58px); font-weight: 600; line-height: 1.08; letter-spacing: -.05em; text-wrap: balance; }
+  h2 > span { color: var(--ds-color-copy-subtle); }
+  .lead { max-width: 620px; margin-top: 20px; font-size: 17px; line-height: 1.7; color: var(--ds-color-copy-subtle); text-wrap: pretty; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 48px; }
+  .tabs button { height: 40px; padding: 0 16px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 18%, transparent); border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--ds-color-copy-subtle); transition: color .15s, background .15s, border-color .15s; }
+  .tabs button:hover { color: var(--ds-color-foreground); }
+  .tabs button[aria-selected="true"] { border-color: transparent; background: var(--ds-color-brand-strong); color: var(--ds-color-foreground); }
+  .tabs button:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; }
+
+  .job { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; margin-top: 20px; }
+  .job[hidden] { display: none; }
+  [hidden] { display: none !important; }
+
+  /* Slack's dark theme, as its desktop app draws a thread. */
+  .slack { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 720px; overflow: hidden; border: 1px solid #35373b; border-radius: 10px; background: #1a1d21; color: #d1d2d3; font-family: Lato, "Slack-Lato", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.46668; -webkit-font-smoothing: antialiased; }
+  .s-header { display: flex; align-items: center; justify-content: space-between; height: 49px; padding: 0 12px 0 16px; border-bottom: 1px solid #35373b; }
+  .s-title { font-size: 18px; font-weight: 900; line-height: 1.2; color: #f8f8f8; }
+  .s-channel { font-size: 13px; line-height: 1.2; color: #ababad; }
+  .s-scroll { display: flex; flex-direction: column; justify-content: flex-start; overflow-y: auto; padding: 8px 0 12px; }
+  .s-msg { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; padding: 8px 20px; }
+  .s-follow { padding-top: 2px; }
+  .s-avatar { width: 36px; height: 36px; border-radius: 6px; }
+  .s-person { object-fit: cover; }
+  .s-gap { height: 0; }
+  .s-content { min-width: 0; }
+  .s-meta { display: flex; align-items: baseline; gap: 6px; line-height: 1.2; }
+  .s-meta b { font-size: 15px; font-weight: 900; color: #f8f8f8; }
+  .s-meta time { font-size: 12px; color: #ababad; }
+  .s-app { padding: 0 3px; border-radius: 2px; background: rgba(232, 232, 232, .13); font-size: 10px; font-weight: 700; line-height: 14px; color: #ababad; }
+  .s-text { margin-top: 2px; overflow-wrap: anywhere; }
+  .s-text b { font-weight: 700; color: #f8f8f8; }
+  .s-text :global(code) { padding: 2px 3px 1px; border: 1px solid rgba(232, 232, 232, .13); border-radius: 3px; background: rgba(232, 232, 232, .04); font-family: Monaco, Menlo, Consolas, "Courier New", monospace; font-size: 12px; color: #e8912d; }
+  .s-text :global(.s-mention), .s-mention { padding: 0 2px 1px; border-radius: 3px; background: rgba(29, 155, 209, .1); color: #1d9bd1; }
+  .s-edited { font-size: 13px; color: #ababad; }
+  .s-card { width: 100%; max-width: 560px; height: auto; margin-top: 8px; border: 1px solid #35373b; border-radius: 8px; }
+  .s-file { display: inline-flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 14px 10px 10px; border: 1px solid #35373b; border-radius: 10px; }
+  .s-file-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: #107c41; font-size: 16px; font-weight: 900; color: #fff; }
+  .s-file b { display: block; font-size: 14px; line-height: 1.3; }
+  .s-file span span { display: block; font-size: 12px; line-height: 1.3; color: #ababad; }
+  .s-replies { display: flex; align-items: center; gap: 12px; padding: 4px 20px; font-size: 13px; color: #ababad; }
+  .s-day { display: flex; align-items: center; justify-content: center; gap: 0; padding: 6px 20px; }
+  .s-day::before, .s-day::after { content: ""; flex: 1; height: 1px; background: #35373b; }
+  .s-day span { padding: 2px 12px; border: 1px solid #35373b; border-radius: 999px; font-size: 13px; font-weight: 700; color: #d1d2d3; }
+  .s-replies::after { content: ""; flex: 1; height: 1px; background: #35373b; }
+  .s-pre { margin-top: 4px; padding: 8px; border: 1px solid rgba(232, 232, 232, .13); border-radius: 4px; background: rgba(232, 232, 232, .04); font-family: Monaco, Menlo, Consolas, "Courier New", monospace; font-size: 12px; line-height: 1.5; white-space: pre-wrap; color: #d1d2d3; }
+  .s-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .s-button { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 4px; font-size: 13px; font-weight: 900; color: #fff; transition: transform .12s, box-shadow .2s, filter .2s; }
+  .s-primary { background: #007a5a; }
+  .s-danger { background: #e01e5a; }
+  .s-button.pressed { transform: scale(.95); filter: brightness(1.15); box-shadow: 0 0 0 2px #1a1d21, 0 0 0 4px #1d9bd1; }
+  .s-composer { margin: 0 20px 20px; padding: 10px 12px; border: 1px solid #565856; border-radius: 8px; font-size: 15px; color: #868686; }
+  .s-msg[data-at]:not([hidden]), .s-text:not([hidden]), .s-pre:not([hidden]), .s-actions:not([hidden]), .s-card:not([hidden]) { animation: arrive .35s ease-out; }
+  @keyframes arrive { from { opacity: 0; } }
+
+  .steps { container-type: inline-size; display: flex; flex-direction: column; padding: 18px 20px 20px; border: 1px solid color-mix(in srgb, var(--ds-color-copy) 14%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--ds-color-brand) 3%, var(--ds-color-canvas)); }
+  .steps-title { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ds-color-brand-muted); }
+  .progress { font-variant-numeric: tabular-nums; color: var(--ds-color-brand-muted); }
+  .step[data-state="done"] .progress, .step[data-detail="monitors"]:not([data-state="done"]) .result { display: none; }
+  .step[data-state="waiting"] .progress { color: inherit; }
+  .board { grid-column: 1 / -1; align-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .board li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--ds-color-copy) 12%, transparent); border-radius: 8px; line-height: 1.35; transition: opacity .2s, border-color .2s, background .2s; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; background: #2eb67d; }
+  .item-name { overflow: hidden; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; color: var(--ds-color-foreground); }
+  .item-detail { font-size: 11px; color: var(--ds-color-copy-muted); }
+  .board li[data-status="failed"] { border-color: color-mix(in srgb, #e01e5a 55%, transparent); background: color-mix(in srgb, #e01e5a 10%, transparent); }
+  .board li[data-status="failed"] .dot { background: #e01e5a; }
+  .board li[data-state="waiting"] { opacity: .52; }
+  .board li[data-state="waiting"], .board li[data-state="running"] { border-color: color-mix(in srgb, var(--ds-color-copy) 12%, transparent); background: none; }
+  .board li[data-state="waiting"] .dot { background: var(--ds-color-copy-muted); }
+  .board li[data-state="running"] .dot { background: var(--ds-color-brand-muted); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-color-brand-muted) 30%, transparent); }
+  .steps ol { position: relative; display: grid; margin-top: 10px; }
+  .step { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) 16px; gap: 12px; align-items: start; padding: 12px 0; font-size: 13.5px; line-height: 1.5; transition: opacity .3s; }
+  /* The line that joins one step to the next. */
+  .step:not([data-detail], :last-child)::before { content: ""; position: absolute; left: 13.5px; top: 44px; bottom: -8px; width: 1px; background: color-mix(in srgb, var(--ds-color-brand-muted) 22%, transparent); }
+  .step[data-detail]:not(:last-child)::before { content:""; position:absolute; left:13.5px; bottom:-8px; height:14px; width:1px; background:#93c5fd38; }
+  .step > img { width: 28px; height: 28px; border-radius: 8px; object-fit: contain; }
+  .did b { margin-right: 3px; font-weight: 600; color: var(--ds-color-foreground); }
+  .did span { color: var(--ds-color-copy); }
+  .found { overflow-wrap: anywhere; margin-top: 4px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; color: var(--ds-color-copy-muted); }
+  .state { width: 16px; height: 16px; margin-top: 6px; border-radius: 999px; }
+  .step[data-state="waiting"]:not([data-detail="monitors"]) { opacity: .48; }
+  .step:not([data-state="done"]) .found:not(:has(.progress)) { visibility: hidden; }
+  .step[data-state="running"] .state { border: 2px solid color-mix(in srgb, var(--ds-color-brand-muted) 30%, transparent); border-top-color: var(--ds-color-brand-muted); animation: spin .8s linear infinite; }
+  .step[data-state="done"] .state { background: var(--ds-color-brand-strong) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-5'/%3E%3C/svg%3E") center / 12px no-repeat; }
+  .step[data-state="done"] .found { animation: arrive .35s ease-out; }
+  /* The card takes whatever height the steps leave free. */
+  .steps-end { display: flex; flex: 1; flex-direction: column; gap: 12px; padding-top: 16px; animation: arrive .5s ease-out; }
+  .cta { position: relative; isolation: isolate; display: flex; flex: 1; min-height: 220px; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; padding: 24px 20px 22px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 24%, transparent); border-radius: 12px; text-align: center; }
+  .cta::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 38%, var(--ds-color-canvas) 74%), url("/assets/footer-ascii-blue.webp") center -44px / auto 100% no-repeat; }
+  .cta-title { font-size: 22px; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; }
+  .cta-text { max-width: 300px; margin: 6px 0 16px; font-size: 13.5px; line-height: 1.55; color: var(--ds-color-copy); text-wrap: balance; }
+  /* Reserve the controls so completing a step never moves the diagram. */
+  .steps ol:has([data-detail]) { flex: 1; }
+  .step[data-detail] { grid-template-rows:auto 1fr; }
+  .steps:has([data-detail]) .steps-end[hidden] { display:flex !important; visibility:hidden; }
+  .steps:has([data-detail]) .steps-end { flex:0; margin-top:auto; flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap; border-top:1px solid #93c5fd24; }
+  .steps:has([data-detail]) .cta { flex:none; padding:0; min-height:0; background:none; border:none; overflow:visible; }
+  .steps:has([data-detail]) :is(.cta-title,.cta-text), .steps:has([data-detail]) .cta::before { display:none; }
+  .steps:has([data-detail]) .try { height:36px; padding-inline:14px; font-size:13px; }
+  .next { align-self: center; font-size: 13px; color: var(--ds-color-copy-subtle); transition: color .15s; }
+  .next:hover { color: var(--ds-color-foreground); }
+  .next:focus-visible { outline: 2px solid var(--ds-color-brand-muted); outline-offset: 2px; border-radius: 4px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 860px) {
+    .job { grid-template-columns: 1fr; }
+    .lead { font-size: 15px; }
+    .slack { min-height: 640px; height: auto; grid-template-rows: auto 1fr auto; font-size: 14px; }
+    .s-msg { padding-inline: 14px; }
+  }
+  /* On a phone the name needs the whole width, so the kind goes under it. */
+  @container (max-width: 425px) {
+    .board li { grid-template-columns: 8px minmax(0, 1fr); }
+    .item-detail { grid-column: 2; }
+  }
+  @container (max-width: 310px) {
+    .board { grid-template-columns: 1fr; }
+    .board li { grid-template-columns: 8px minmax(0, 1fr) auto; }
+    .item-detail { grid-column: 3; }
+  }
+  @media (prefers-reduced-motion: reduce) { .step, .board li { transition: none; } .s-msg, .s-text, .s-pre, .s-actions, .s-card, .steps-end, .step .found { animation: none !important; } .step[data-state="running"] .state { animation: none; } }
+</style>

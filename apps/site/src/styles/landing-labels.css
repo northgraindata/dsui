@@ -1,0 +1,40 @@
+/* Pricing and footer labels keep their existing style outside the landings. */
+main.landing p[data-eyebrow] {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  font:
+    500 14px / 1.45 Inter,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: -0.012em;
+  color: var(--ds-blue-100);
+  text-wrap: balance;
+}
+
+main.landing p[data-eyebrow]::before {
+  content: "";
+  flex: none;
+  width: 19px;
+  height: 15px;
+  margin-inline: 3px;
+  border-radius: 1px;
+  transform: skewX(-23deg);
+  background: linear-gradient(
+    90deg,
+    var(--ds-blue-600) 0 21%,
+    transparent 21% 39%,
+    var(--ds-blue-400) 39% 60%,
+    transparent 60% 79%,
+    var(--ds-sky-200) 79%
+  );
+}
+
+@media (max-width: 470px) {
+  main.landing p[data-eyebrow="product"] {
+    text-align: left;
+    font-size: 12px;
+    text-wrap: pretty;
+  }
+}

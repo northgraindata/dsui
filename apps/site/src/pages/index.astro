@@ -1,25 +1,21 @@
 ---
-import AgentSkills from "@/components/agent-skills.astro";
-import CloudCta from "@/components/cloud-cta.astro";
+import "@/styles/landing-labels.css";
+import AgentExamples from "@/components/agent-examples.astro";
+import AgentPlugins from "@/components/agent-plugins.astro";
+import AgentWalkthrough from "@/components/agent-walkthrough.astro";
 import Faq from "@/components/faq.astro";
-import FeatureIcon from "@/components/feature-icon.astro";
 import Footer from "@/components/footer.astro";
 import ShotWindow from "@/components/integrations/shot-window.astro";
-import Mission from "@/components/mission.astro";
 import OnePlatform from "@/components/one-platform.astro";
-import PluginEcosystem from "@/components/plugin-ecosystem.astro";
 import Pricing from "@/components/pricing.astro";
 import SiteNav from "@/components/site-nav.astro";
 import TalkAvatar from "@/components/talk-avatar.astro";
 import IntegrationsSection from "@/components/ui/integrations-3.astro";
 import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
-import WhyDsui from "@/components/why-dsui.astro";
 import Base from "@/layouts/Base.astro";
-import { docsBaseUrl } from "@/lib/docs-url";
 import { talkUrl } from "@/lib/talk-url";
 
-const title =
-  "DSUI (Data Stack UI) — Open-source AI-native control plane for your data stack";
+const title = "DSUI (Data Stack UI) - An AI data engineer for your stack";
 const description =
   "Open-source workspace for Airflow, dbt, Snowflake, PostgreSQL, DuckDB, and ClickHouse. Explore your stack, run operations, and diagnose issues with AI.";
 
@@ -39,9 +35,13 @@ const structuredData = {
   },
 };
 
-const gettingStartedUrl = `${docsBaseUrl}/getting-started/quickstart`;
-/** A fixed set for the hero. Plugins join it once their redesign ships. */
 const heroShots = [
+  {
+    label: "AI engineer",
+    logo: "/branding/logo-icon.svg",
+    src: "/assets/hero-agent/base.webp",
+    alt: "The AI engineer investigates a failing Airflow DAG",
+  },
   {
     label: "Airflow",
     logo: "/assets/logos/airflow.svg",
@@ -83,7 +83,12 @@ const faq = [
   {
     question: "What is DSUI?",
     answer:
-      "DSUI, short for Data Stack UI, is a workspace for the tools in your data stack. It connects to them and shows their workflows in one place. It does not replace them.",
+      "DSUI (Data Stack UI) connects tools like Airflow, dbt and Snowflake in one workspace. You can inspect jobs, run queries and ask the built-in AI assistant to investigate across services.",
+  },
+  {
+    question: "Who controls what the agent can do in Slack?",
+    answer:
+      "You choose which channels the bot answers in. With an authentication plugin, you also set a shared role for the bot. Without one, the bot has full access. When an action requires approval, only the person who asked can approve it.",
   },
   {
     question: "Is DSUI open source?",
@@ -114,7 +119,7 @@ const faq = [
 
 <Base title={title} description={description}>
   <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
-  <main class="min-h-screen bg-canvas text-foreground">
+  <main class="landing min-h-screen bg-canvas text-foreground">
     <SiteNav />
     <section
       id="product"
@@ -126,33 +131,20 @@ const faq = [
       >
         <ShaderBackground class="pointer-events-none absolute inset-0 size-full" />
       </div>
-      <div class="relative z-10 w-full max-w-6xl py-32 text-center sm:py-40">
+      <div class="relative z-10 w-full max-w-6xl pt-32 sm:pt-40 text-center">
         <div class="mx-auto max-w-4xl">
-          <a
-            class="mb-6 inline-flex h-9 items-center gap-2 rounded-full border border-foreground/10 bg-canvas/60 px-3.5 text-sm text-copy backdrop-blur transition-colors hover:text-foreground md:hidden"
-            href="https://github.com/northgraindata/dsui"
-            aria-label="DSUI on GitHub"
-          >
-            <svg class="size-4" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2C6.477 2 2 6.589 2 12.253c0 4.53 2.865 8.37 6.839 9.727.5.096.682-.22.682-.49 0-.24-.009-1.04-.014-1.886-2.782.62-3.369-1.215-3.369-1.215-.455-1.184-1.11-1.5-1.11-1.5-.908-.637.069-.624.069-.624 1.005.073 1.533 1.058 1.533 1.058.892 1.566 2.341 1.114 2.912.852.091-.665.349-1.114.635-1.37-2.22-.26-4.555-1.14-4.555-5.07 0-1.12.39-2.035 1.03-2.753-.104-.26-.446-1.306.098-2.724 0 0 .84-.276 2.75 1.052A9.35 9.35 0 0 1 12 6.93a9.35 9.35 0 0 1 2.504.348c1.91-1.328 2.748-1.052 2.748-1.052.546 1.418.202 2.464.1 2.724.64.718 1.028 1.633 1.028 2.753 0 3.94-2.339 4.807-4.566 5.063.36.32.68.95.68 1.915 0 1.383-.012 2.498-.012 2.838 0 .272.18.59.688.49A10.27 10.27 0 0 0 22 12.253C22 6.589 17.523 2 12 2Z"></path>
-            </svg>
-            <span data-github-stars class="star-count font-mono text-xs tabular-nums"></span>
-            <svg class="size-3.5 text-brand-muted" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-              <path d="m12 2.7 2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.14l-5.66 2.97 1.08-6.3-4.57-4.46 6.32-.92L12 2.7Z"></path>
-            </svg>
-          </a>
-          <p class="mb-5 text-xs font-medium uppercase tracking-widest text-brand-muted">
+          <p data-eyebrow="product" class="mb-5">
             The AI-native control plane for your data stack
           </p>
           <h1
             class="text-balance text-5xl font-semibold tracking-tighter sm:text-7xl"
           >
-            The data platform big companies pay a fortune for. <span class="text-copy-subtle">Without the fortune.</span>
+            <span class="text-copy-subtle">Meet your</span> AI&nbsp;data engineer.
           </h1>
           <p
             class="mx-auto mt-6 max-w-2xl text-pretty text-sm leading-6 text-copy sm:text-base sm:leading-7"
           >
-            Keep your <span class="tool"><img src="/assets/logos/dbt.png" alt="" width="16" height="16" />dbt</span>, <span class="tool"><img src="/assets/logos/airflow.svg" alt="" width="16" height="16" />Airflow</span> and <span class="tool"><img src="/assets/logos/snowflake.svg" alt="" width="16" height="16" />warehouse</span>. Connect them with a URL and a key, and get incidents, data monitors, status pages and AI diagnostics in one place.
+            DSUI connects your warehouse, pipelines and code. Ask questions in Slack, catch breaking changes before you ship and review fixes your agent prepares.
           </p>
           <div
             class="mx-auto mt-8 flex w-full max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row"
@@ -166,11 +158,11 @@ const faq = [
               ></a
             >
             <a
-              class="hero-action hero-action--external inline-flex h-12 w-full items-center justify-center rounded-xl border border-brand-muted/15 bg-action-secondary px-6 text-sm font-semibold text-copy shadow-action-secondary hover:border-brand-muted/35 hover:shadow-action-secondary-hover focus-visible:ring-2 focus-visible:ring-brand-muted focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none sm:w-auto"
-              href={gettingStartedUrl}
-              >Get Started <span
+              class="hero-action inline-flex h-12 w-full items-center justify-center rounded-xl border border-brand-muted/15 bg-action-secondary px-6 text-sm font-semibold text-copy shadow-action-secondary hover:border-brand-muted/35 hover:shadow-action-secondary-hover focus-visible:ring-2 focus-visible:ring-brand-muted focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none sm:w-auto"
+              href="#examples"
+              >See examples <span
                 class="hero-action-icon ml-2 text-brand-muted"
-                aria-hidden="true">↗</span
+                aria-hidden="true">↓</span
               ></a
             >
           </div>
@@ -183,28 +175,17 @@ const faq = [
           >
         </div>
 
-        <div
-          class="mx-auto mt-14 w-full text-left"
-          style="-webkit-mask-image: var(--ds-mask-preview); mask-image: var(--ds-mask-preview);"
-        >
-          <ShotWindow shots={heroShots} />
+        <div class="product-preview mx-auto mt-14 w-full text-left">
+          <ShotWindow shots={heroShots}>
+            <AgentWalkthrough slot="preview" />
+          </ShotWindow>
         </div>
-          <ol class="hero-steps mx-auto mt-12 grid max-w-3xl gap-4 text-left text-sm sm:grid-cols-3">
-            <li><FeatureIcon name="server" /><p><b>Keep your tools.</b> dbt, Airflow, Snowflake and Postgres stay where they are.</p></li>
-            <li><FeatureIcon name="graph" /><p><b>Connect in minutes.</b> A URL and a key for each one. Nothing to migrate.</p></li>
-            <li><FeatureIcon name="spark" /><p><b>Get what's missing.</b> <span class="tool"><img src="/assets/incidents-icon.webp" alt="" width="16" height="16" />Incidents</span>, <span class="tool"><img src="/assets/data-monitors-icon.webp" alt="" width="16" height="16" />data monitors</span> and <span class="tool"><img src="/assets/status-pages-icon.webp" alt="" width="16" height="16" />status pages</span>, in one place.</p></li>
-          </ol>
       </div>
     </section>
-    <!-- Trusted by: restore LogoStrip once customer logos are ready. -->
-    <!-- <LogoStrip /> -->
+    <AgentExamples />
+    <AgentPlugins />
     <OnePlatform />
-    <PluginEcosystem only={["incidents", "data-monitors"]} />
     <IntegrationsSection />
-    <Mission />
-    <CloudCta />
-    <WhyDsui />
-    <AgentSkills />
     <Pricing compact />
     <section id="faq" class="mx-auto max-w-6xl px-6 py-24">
       <Faq items={faq} />
@@ -213,10 +194,10 @@ const faq = [
   </main>
 </Base>
 
+
 <style>
-  .tool { white-space: nowrap; }
-  .tool img { display: inline-block; width: 1.05em; height: 1.05em; margin-right: .3em; border-radius: 4px; object-fit: contain; vertical-align: -.18em; }
-  .hero-steps li { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 14%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--ds-color-canvas) 70%, transparent); color: var(--ds-color-copy-subtle); line-height: 1.55; backdrop-filter: blur(8px); }
-  .hero-steps :global(.feature-icon) { width: 36px; height: 36px; border-radius: 10px; }
-  .hero-steps b { display: block; margin-bottom: 2px; font-weight: 600; color: var(--ds-color-foreground); }
+  .product-preview { mask-image: linear-gradient(black 84%, transparent); }
+  @media (max-width: 640px) {
+    .product-preview { mask-image: none; }
+  }
 </style>

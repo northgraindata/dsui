@@ -1,0 +1,115 @@
+---
+const views = [
+  {
+    label: "In DSUI",
+    logo: "/branding/logo-icon.svg",
+    folder: "/assets/hero-agent",
+    times: [1200, 750, 750, 750, 900, 2600, 650, 0],
+  },
+  {
+    label: "In Slack",
+    logo: "/assets/logos/slack.svg",
+    folder: "/assets/hero-agent/slack",
+    times: [1100, 1500, 2600, 650, 0],
+  },
+];
+---
+<div class="walkthrough">
+  {views.map(({label,folder,times}, index) => (
+    <div class="scene" hidden={index !== 0} role="img" aria-label={`${label}, DSUI checks Airflow logs, finds duplicate orders in Snowflake and asks to open a draft pull request to fix the join.`}>
+      <img class="base" src={`${folder}/base.webp`} alt="" width="2000" height="1153" fetchpriority={index === 0 ? "high" : "auto"} />
+      <div class="drawer">
+        {times.map((ms,step) => (
+          <img alt="" src={`${folder}/step-${step}.webp`} width="778" height="1153" data-time={ms} data-on={String(step === times.length - 1)} />
+        ))}
+      </div>
+    </div>
+  ))}
+  <div class="switch" role="group" aria-label="View investigation">
+    {views.map(({label,logo},index) => (
+      <button type="button" aria-pressed={index === 0 ? "true" : "false"}><img src={logo} width="14" height="14" alt="" />{label}</button>
+    ))}
+    <button type="button" class="play" aria-label="Replay investigation">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>(".walkthrough").forEach((root) => {
+    const scenes = [...root.querySelectorAll<HTMLElement>(".scene")];
+    const controls = [...root.querySelectorAll<HTMLButtonElement>("[aria-pressed]")];
+    const play = root.querySelector<HTMLButtonElement>(".play");
+    const path = play?.querySelector("path");
+    const shot = root.closest("[data-shot]");
+    if (!play || !path || !shot) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let timer = 0;
+    let active = 0;
+    let step = 0;
+    let paused = reduced.matches;
+    let visible = false;
+
+    function update() {
+      clearTimeout(timer);
+      const frames = scenes[active]?.querySelectorAll<HTMLElement>("[data-time]");
+      const frame = frames?.[step];
+      if (!frames || !frame || !path || !play) return;
+      frames.forEach((image,i) => { image.dataset.on = String(i === step); });
+      const done = step === frames.length - 1;
+      const label = done ? "Replay" : paused ? "Resume" : "Pause";
+      play.setAttribute("aria-label", label + " investigation");
+      path.setAttribute("d", done ? "M3 11a9 9 0 1 1 2 7M3 4v7h7" : paused ? "M6 4l13 8-13 8z" : "M8 5v14M16 5v14");
+      if (done || paused || !visible || shot?.getAttribute("data-active") !== "true") return;
+      timer = window.setTimeout(() => { step++; update(); }, Number(frame.dataset.time));
+    }
+
+    function choose(index: number) {
+      active = index;
+      controls.forEach((button,i) => button.setAttribute("aria-pressed", String(i === active)));
+      scenes.forEach((scene,i) => { scene.hidden = i !== active; });
+      paused = reduced.matches;
+      step = paused ? (scenes[active]?.querySelectorAll("[data-time]").length ?? 1) - 1 : 0;
+      update();
+    }
+    controls.forEach((button,i) => button.addEventListener("click", () => choose(i)));
+    play.addEventListener("click", () => {
+      if (step + 1 === scenes[active]?.querySelectorAll("[data-time]").length) {
+        step = 0;
+        paused = false;
+      } else paused = !paused;
+      update();
+    });
+    choose(0);
+    reduced.addEventListener("change", () => choose(active));
+    new IntersectionObserver(([entry]) => {
+      visible = (entry?.intersectionRatio ?? 0) >= 0.3;
+      update();
+    }, { threshold: 0.3 }).observe(root);
+    new MutationObserver(update).observe(shot, { attributes: true, attributeFilter: ["data-active"] });
+  });
+</script>
+<style>
+  .walkthrough { position: relative; }
+  .base { width: 100%; }
+  .drawer { position: absolute; inset: 0 0 0 auto; width: 38.9%; }
+  .drawer img { position: absolute; width: 100%; inset: 0; opacity: 0; transition: opacity 180ms; }
+  .drawer img[data-on="true"] { opacity: 1; }
+  .switch { display: flex; position: absolute; left: 80.55%; top: 4.4%; transform: translate(-50%,-50%); gap: 2px; padding: 3px; border-radius: 10px; border: 1px solid #93c5fd45; background: var(--ds-color-canvas); box-shadow: 0 10px 24px #0005; }
+  button { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; padding: 0 9px; height: 30px; border-radius: 7px; color: var(--ds-color-copy); font-size: 12px; font-weight: 600; cursor: pointer; }
+  button:hover { background: var(--ds-navy-900); }
+  button[aria-pressed="true"] { background: var(--ds-color-brand-strong); color: white; }
+  @media (max-width: 1060px) {
+    .walkthrough { display: flex; flex-direction: column-reverse; }
+    .scene { position: relative; }
+    .switch { position: static; transform: none; align-self: center; margin: 6px; }
+  }
+  @media (max-width: 640px) {
+    .base { display: none; }
+    .drawer { position: relative; width: 100%; aspect-ratio: 778/1153; }
+
+  }
+  @media (prefers-reduced-motion: reduce) { .drawer img { transition: none; } }
+</style>
