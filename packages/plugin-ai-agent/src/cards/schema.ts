@@ -126,7 +126,8 @@ const lineageCard = z.object({
     .min(2)
     .max(14),
   edges: z
-    .array(z.tuple([text(80), text(80)]))
+    // Not a tuple: its JSON Schema is one Claude rejects, failing every turn.
+    .array(z.array(text(80)).length(2))
     .min(1)
     .max(30)
     .describe("[from, to] node ids, in the direction data flows."),
