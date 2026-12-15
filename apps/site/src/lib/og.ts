@@ -75,6 +75,15 @@ export async function cards(): Promise<Map<string, Card>> {
       },
     ],
     [
+      "/benchmarks/",
+      {
+        kicker: "BENCHMARKS",
+        title: "DSUI on ADE-bench",
+        subtitle: "Tasks solved and cost per task",
+        visual: { kind: "none" },
+      },
+    ],
+    [
       "/changelog/",
       {
         title: "Changelog",

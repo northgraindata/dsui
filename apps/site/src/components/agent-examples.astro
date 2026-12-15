@@ -314,7 +314,6 @@ const asker = (index: number) => (index % 2 ? people.joachim : people.bartek);
             ) : (
               <div><p class="s-title"># {job.channel}</p><p class="s-channel">Where your data team hears from DSUI</p></div>
             )}
-            <span class="s-channel">{job.setup ? "Concept demo" : "Example"}</span>
           </header>
           <div class="s-scroll">
             {job.ask && (
@@ -666,7 +665,7 @@ const asker = (index: number) => (index % 2 ? people.joachim : people.bartek);
   .cta-title { font-size: 22px; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; }
   .cta-text { max-width: 300px; margin: 6px 0 16px; font-size: 13.5px; line-height: 1.55; color: var(--ds-color-copy); text-wrap: balance; }
   /* Reserve the controls so completing a step never moves the diagram. */
-  .steps ol:has([data-detail]) { flex: 1; }
+  .steps ol:has([data-detail]) { flex: 1; align-content: start; }
   .step[data-detail] { grid-template-rows:auto 1fr; }
   .steps:has([data-detail]) .steps-end[hidden] { display:flex !important; visibility:hidden; }
   .steps:has([data-detail]) .steps-end { flex:0; margin-top:auto; flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap; border-top:1px solid #93c5fd24; }

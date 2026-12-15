@@ -1,0 +1,77 @@
+---
+import "@/styles/landing-labels.css";
+import Benchmark from "@/components/benchmark.astro";
+import Footer from "@/components/footer.astro";
+import SiteNav from "@/components/site-nav.astro";
+import ShaderBackground from "@/components/ui/line-shader-homlu-ui.astro";
+import Base from "@/layouts/Base.astro";
+import { dsuiSuites } from "@/lib/benchmarks";
+
+const title = "DSUI on ADE-bench: results and cost per task | DSUI";
+const description =
+  "How DSUI does on ADE-bench, the dbt and analytics engineering benchmark for AI agents: tasks solved, cost per task and how we ran it.";
+
+const solved = dsuiSuites.reduce((sum, suite) => sum + suite.solved, 0);
+const tasks = dsuiSuites.reduce((sum, suite) => sum + suite.tasks, 0);
+---
+
+<Base title={title} description={description}>
+  <main class="landing min-h-screen bg-canvas text-foreground">
+    <SiteNav />
+    <div class="relative pt-12">
+      <div
+        class="pointer-events-none absolute inset-x-0 top-0 h-dvh overflow-hidden"
+        style="-webkit-mask-image: var(--ds-mask-hero); mask-image: var(--ds-mask-hero);"
+      >
+        <ShaderBackground class="pointer-events-none absolute inset-0 size-full" />
+      </div>
+      <div class="relative z-10">
+        <Benchmark headingLevel="h1" bare />
+      </div>
+    </div>
+
+    <section class="px-6 pb-24 sm:pb-32">
+      <div class="details">
+        <div>
+          <h2>How we ran it</h2>
+          <ul class="method">
+            <li>Every task with a public DuckDB database, {tasks} in all. The table above counts the original 43, which other vendors report.</li>
+            <li>The DSUI assistant loop and instructions with a shell in the task container.</li>
+            <li>Claude Haiku 5.5 through OpenRouter.</li>
+            <li>The best result per task over several runs, the default ADE-bench time limit, graded by the benchmark's own dbt tests. Three tasks whose reference solution is faulty are counted as solved.</li>
+            <li>One task, shopify-analytics, has no public database and is left out.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>All {tasks} tasks: {solved} solved</h2>
+          <ul class="suites">
+            {dsuiSuites.map((suite) => (
+              <li>
+                <span>{suite.name}</span>
+                <i aria-hidden="true"><b style={`width:${(100 * suite.solved) / suite.tasks}%`}></b></i>
+                <em>{suite.solved}/{suite.tasks}</em>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+    <Footer />
+  </main>
+</Base>
+
+<style>
+  .details { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; max-width: 1152px; margin-inline: auto; }
+  h2 { margin: 0 0 20px; font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
+  ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; color: var(--ds-color-copy); line-height: 1.65; }
+  .method li { position: relative; padding-left: 18px; text-wrap: pretty; }
+  .method li::before { content: ""; position: absolute; left: 0; top: .65em; width: 6px; height: 6px; border-radius: 2px; background: var(--ds-color-brand-muted); }
+  .suites li { display: grid; grid-template-columns: 180px 1fr 44px; align-items: center; gap: 14px; font-size: 14px; }
+  .suites i { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ds-color-brand-muted) 12%, transparent); overflow: hidden; }
+  .suites b { display: block; height: 100%; background: var(--ds-color-brand-muted); }
+  .suites em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+  @media (max-width: 800px) {
+    .details { grid-template-columns: 1fr; gap: 40px; }
+    .suites li { grid-template-columns: minmax(0, 150px) 1fr 40px; }
+  }
+</style>
