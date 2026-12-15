@@ -1,6 +1,7 @@
 import compareServices from "./skills/compare-services.md" with {
   type: "text",
 };
+import dbt from "./skills/dbt.md" with { type: "text" };
 import diagnoseHealth from "./skills/diagnose-health.md" with { type: "text" };
 import inspectCatalog from "./skills/inspect-catalog.md" with { type: "text" };
 import responseFormat from "./skills/response-format.md" with { type: "text" };
@@ -27,6 +28,13 @@ const skills = [
     title: "Compare services",
     description: "Compare evidence across multiple services and plugins.",
     instructions: compareServices,
+  },
+  {
+    id: "dbt",
+    title: "Work on a dbt project",
+    description:
+      "Read before writing, changing, fixing or reviewing dbt models, tests or project settings.",
+    instructions: dbt,
   },
 ] as const;
 

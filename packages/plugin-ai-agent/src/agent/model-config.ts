@@ -7,6 +7,8 @@ export const modelConnectionSchema = z.object({
     .default("openai"),
   id: z.string().min(1).default("gpt-6-sol"),
   apiKey: z.string().default(""),
+  /** How hard the model thinks. Unset keeps the model's own default. */
+  effort: z.enum(["low", "medium", "high", "xhigh"]).optional(),
 });
 export const namedModelSchema = modelConnectionSchema.extend({
   key: z
