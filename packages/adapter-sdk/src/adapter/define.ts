@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { defineCosts } from "../cost/index";
 import { type DatasetsCapability, defineDatasets } from "../dataset/index";
 import { InvalidDefinitionError } from "../shared/errors";
 import {
@@ -172,6 +173,7 @@ export function defineAdapter<TContext, TConfig = Record<string, never>>(
     signals,
     routes,
     ...datasetsMember(options.datasets),
+    ...(options.costs ? { costs: defineCosts(options.costs) } : {}),
   };
 }
 

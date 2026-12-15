@@ -4,6 +4,7 @@ import {
   createAccountQueries,
 } from "./account-queries.js";
 import type { SnowflakeConfig } from "./context.js";
+import { type CostQueries, createCostQueries } from "./costs.js";
 import { explainSnowflakeError } from "./errors.js";
 import {
   createPipelineQueries,
@@ -122,7 +123,8 @@ export interface RelationDetails {
 }
 
 export interface SnowflakeClient
-  extends UsageQueries,
+  extends CostQueries,
+    UsageQueries,
     PipelineQueries,
     AccountQueries {
   serverInfo(): Promise<Record<string, unknown>>;
@@ -552,6 +554,7 @@ export async function createSnowflakeClient(
       return String(row?.ddl ?? "");
     },
     ...createUsageQueries(rows),
+    ...createCostQueries(rows),
     ...createPipelineQueries(rows, execute),
     ...createAccountQueries(rows, execute),
     async preview(database, schema, relation, maxRows) {

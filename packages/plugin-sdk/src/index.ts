@@ -15,6 +15,10 @@ export {
 } from "./events";
 
 import type {
+  CostFinding,
+  CostRange,
+  CostUsage,
+  CostWorkload,
   DatasetObservation,
   DatasetPage,
   DatasetRef,
@@ -25,6 +29,12 @@ import type {
 // What the host passes to a browser bundle as `createComponents`' third argument.
 export type {
   ComponentProps,
+  CostFinding,
+  CostRange,
+  CostRecord,
+  CostUnit,
+  CostUsage,
+  CostWorkload,
   DatasetColumn,
   DatasetInfo,
   DatasetObservation,
@@ -356,6 +366,33 @@ export interface PluginServiceCatalog {
    *
    * Absent on a host that predates the capability.
    */
+  /**
+   * Reads what a service's adapter says its system costs.
+   *
+   * Only services whose `capabilities` include `costs` answer. `usage` may
+   * answer `not-configured`, which asks the person to complete the connection
+   * and is not a failure. `workloads` and `findings` are empty for an adapter
+   * that offers none. Needs `inspect`; nothing is changed. `null` means the
+   * service is unknown or not visible to the caller.
+   *
+   * Absent on a host that predates the capability.
+   */
+  costs?: {
+    usage(
+      id: string,
+      range: CostRange,
+      options?: PluginDatasetOptions,
+    ): Promise<CostUsage | null>;
+    workloads(
+      id: string,
+      input: { readonly range: CostRange; readonly limit?: number },
+      options?: PluginDatasetOptions,
+    ): Promise<CostWorkload[] | null>;
+    findings(
+      id: string,
+      options?: PluginDatasetOptions,
+    ): Promise<CostFinding[] | null>;
+  };
   datasets?: {
     list(
       id: string,

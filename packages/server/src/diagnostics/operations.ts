@@ -133,6 +133,20 @@ export function createOperationDiagnostics() {
                 ),
             }
           : {}),
+        ...(backend.readCosts
+          ? {
+              readCosts: (connection, operation, input, options, context) =>
+                run(adapterId, context?.persistenceNamespace, "resource", () =>
+                  backend.readCosts!(
+                    connection,
+                    operation,
+                    input,
+                    options,
+                    context,
+                  ),
+                ),
+            }
+          : {}),
         executeRoute: (id, connection, call, options, context) =>
           run(adapterId, context?.persistenceNamespace, "route", () =>
             backend.executeRoute(id, connection, call, options, context),
