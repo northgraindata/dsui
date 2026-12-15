@@ -1,5 +1,6 @@
 ---
 import SectionBackdrop from "@/components/section-backdrop.astro";
+import { cloudPrice } from "@/lib/pricing";
 
 const source =
   "https://www.seagate.com/news/news-archive/seagates-rethink-data-report-reveals-that-68-percent-of-data-available-to-businesses-goes-unleveraged-pr-master/";
@@ -12,7 +13,15 @@ const tiles = Array.from({ length: 100 }, (_, index) => index);
     <SectionBackdrop variant="dots" />
   <div class="mission-inner">
     <p data-eyebrow="mission">Our mission</p>
-    <h2 id="mission-title">Every company should be able to use its data <span>like the largest ones do.</span></h2>
+    <h2 id="mission-title">Every company should be able to use its data <span>to grow.</span></h2>
+    <p class="lead">So DSUI is built to be powerful and affordable on any budget.</p>
+
+    <ul class="growth">
+      <li><strong>8×</strong>faster than global GDP: how insights-driven businesses grow</li>
+      <li><strong>27%</strong>a year for insights-driven public companies</li>
+      <li><strong>40%</strong>a year for insights-driven startups</li>
+    </ul>
+    <p class="growth-source"><a href="https://www.forrester.com/press-newsroom/insights-driven-businesses-will-take-1-2-trillion-a-year-by-2020/" target="_blank" rel="noopener noreferrer">Forrester forecast, 2016</a></p>
 
     <figure class="field">
       <div class="labels">
@@ -34,7 +43,7 @@ const tiles = Array.from({ length: 100 }, (_, index) => index);
 
     <div class="gap">
       <p>Large enterprises have platform teams and big budgets to see what is happening in their data. Most companies don't.</p>
-      <p><strong>DSUI is an open-source workspace for data operations.</strong> It connects the tools you already run, so a small team can explore, operate and fix its data stack in one place.</p>
+      <p><strong>DSUI gives a small team the same reach.</strong> It is open source and free to self-host, and {cloudPrice.amount} a month when we run it for you, however large the team gets.</p>
     </div>
   </div>
 </section>
@@ -61,6 +70,15 @@ const tiles = Array.from({ length: 100 }, (_, index) => index);
   h2 { max-width: 900px; margin: 20px auto 0; font-size: clamp(34px, 5vw, 64px); font-weight: 600; line-height: 1.08; letter-spacing: -.05em; text-wrap: balance; }
   h2 > span { color: var(--ds-color-copy-subtle); }
 
+  .lead { margin: 24px auto 0; font-size: 18px; line-height: 1.6; color: var(--ds-color-copy); text-wrap: balance; }
+
+  .growth { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 56px 0 0; padding: 0; list-style: none; }
+  .growth li { padding: 28px 24px; border: 1px solid color-mix(in srgb, var(--ds-color-brand-muted) 16%, transparent); border-radius: 20px; background: color-mix(in srgb, var(--ds-color-brand-muted) 5%, transparent); font-size: 14px; line-height: 1.55; color: var(--ds-color-copy-subtle); text-wrap: balance; }
+  .growth strong { display: block; margin-bottom: 8px; font-size: clamp(40px, 5vw, 60px); font-weight: 600; line-height: 1.05; letter-spacing: -.05em; color: var(--ds-color-brand-muted); }
+  .growth-source { margin-top: 14px; text-align: right; font-size: 12px; color: var(--ds-color-copy-muted); }
+  .growth-source a { text-decoration: underline; text-underline-offset: 3px; }
+  .growth-source a:hover, .growth-source a:focus-visible { color: var(--ds-color-foreground); }
+
   .field { margin-top: 72px; }
   .labels { display: grid; grid-template-columns: 32fr 68fr; margin-bottom: 16px; text-align: left; font-size: 14px; color: var(--ds-color-copy-subtle); }
   .labels strong { display: block; font-size: clamp(36px, 5vw, 60px); font-weight: 600; line-height: 1.1; letter-spacing: -.05em; }
@@ -86,6 +104,7 @@ const tiles = Array.from({ length: 100 }, (_, index) => index);
   .gap strong { font-weight: 600; color: var(--ds-color-foreground); }
 
   @media (max-width: 760px) {
+    .growth { grid-template-columns: 1fr; margin-top: 40px; }
     .field { margin-top: 48px; }
     /* The narrow labels would not fit over their own share of the tiles. */
     .labels { grid-template-columns: 1fr 1fr; }
