@@ -12,6 +12,7 @@ import {
   sshConnectionSchema,
 } from "./context.js";
 import { sshHealth } from "./health.js";
+import { sshIconUrl } from "./logo.js";
 import { overviewPage } from "./pages.js";
 import {
   containers,
@@ -32,6 +33,7 @@ export default defineAdapter<SshContext, SshConfig>({
     author: "DSUI",
     description:
       "Inspect a Linux server over SSH and run approved commands on it.",
+    iconUrl: sshIconUrl,
   },
   connectionMethods: {
     ssh: {
