@@ -1,5 +1,6 @@
 import { type ComponentProps, z } from "@northgraindata/dsui-plugin-sdk";
 import { conversationSchema } from "../agent/model";
+
 import { activityMessage, stepDetail, stepOf } from "./activity";
 import { ApprovalCard, type Decision, ModeSelect } from "./approval";
 import dsuiLogo from "./assets/dsui-logo.b64" with { type: "text" };
@@ -24,6 +25,7 @@ import { mentionServices } from "./mentions";
 import { ModelPicker } from "./model-picker";
 import { React } from "./react";
 import { styles } from "./styles";
+import { ConversationTasks, TaskPanel } from "./task-panel";
 
 const stateSchema = z.object({
   configured: z.boolean(),
@@ -156,10 +158,20 @@ const suggestions = [
   },
 ];
 
+function taskLink() {
+  const query = new URLSearchParams(window.location.search);
+  const taskId = query.get("taskId");
+  const conversationId = query.get("conversationId");
+  return taskId
+    ? { taskId, conversationId: conversationId ?? undefined }
+    : undefined;
+}
+
 export function AgentLauncher({ client }: ComponentProps) {
   const { useEffect } = React;
   const open = () => client.openOverlay?.("chat-drawer");
   useEffect(() => {
+    if (taskLink()) open();
     const key = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "j") {
         event.preventDefault();
@@ -202,12 +214,16 @@ function AgentPanel({ client }: { client: ComponentProps["client"] }) {
     chatTabsReducer,
     undefined,
     () => {
-      const tab = newChatTab();
+      const tab = newChatTab(taskLink()?.conversationId);
       return { tabs: [tab], activeId: tab.id };
     },
   );
+  const [tasksOpen, setTasksOpen] = React.useState<string | undefined>(
+    () => taskLink()?.taskId,
+  );
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const openConversation = React.useCallback((id?: string) => {
+    setTasksOpen(undefined);
     setHistoryOpen(false);
     dispatch({ type: "open", tab: newChatTab(id) });
   }, []);
@@ -229,9 +245,25 @@ function AgentPanel({ client }: { client: ComponentProps["client"] }) {
         <button
           type="button"
           className="da-icon-button"
+          title="Tasks"
+          aria-label="Tasks"
+          aria-pressed={tasksOpen !== undefined}
+          onClick={() => {
+            setHistoryOpen(false);
+            setTasksOpen(tasksOpen === undefined ? "" : undefined);
+          }}
+        >
+          <Glyph name="stack" />
+        </button>
+        <button
+          type="button"
+          className="da-icon-button"
           title="Conversation history"
           aria-label="Conversation history"
-          onClick={() => setHistoryOpen(!historyOpen)}
+          onClick={() => {
+            setTasksOpen(undefined);
+            setHistoryOpen(!historyOpen);
+          }}
         >
           <Glyph name="history" />
         </button>
@@ -256,6 +288,7 @@ function AgentPanel({ client }: { client: ComponentProps["client"] }) {
       <ChatTabs
         workspace={workspace}
         select={(id) => {
+          setTasksOpen(undefined);
           setHistoryOpen(false);
           dispatch({ type: "select", id });
         }}
@@ -269,6 +302,8 @@ function AgentPanel({ client }: { client: ComponentProps["client"] }) {
           open={open}
           visible={open && tab.id === workspace.activeId}
           selectedTab={tab.id === workspace.activeId}
+          tasksOpen={tasksOpen}
+          setTasksOpen={setTasksOpen}
           historyOpen={historyOpen}
           setHistoryOpen={setHistoryOpen}
           openConversation={openConversation}
@@ -285,6 +320,8 @@ function ChatSession({
   open,
   visible,
   selectedTab,
+  tasksOpen,
+  setTasksOpen,
   historyOpen,
   setHistoryOpen,
   openConversation,
@@ -295,6 +332,8 @@ function ChatSession({
   open: boolean;
   visible: boolean;
   selectedTab: boolean;
+  tasksOpen: string | undefined;
+  setTasksOpen(value: string | undefined): void;
   historyOpen: boolean;
   setHistoryOpen(open: boolean): void;
   openConversation(id: string): void;
@@ -343,6 +382,7 @@ function ChatSession({
         .parse(await call("card", { conversationId, toolId })).data,
     [call],
   );
+
   const load = useCallback(
     async (full = false) => {
       try {
@@ -448,6 +488,8 @@ function ChatSession({
   const selectedModelKey = state?.models.some((model) => model.key === modelKey)
     ? modelKey
     : state?.models[0]?.key;
+  const inTasks = tasksOpen !== undefined;
+  const autoModeAllowed = state?.approvals?.autoModeAllowed ?? false;
   const lastText = conversation?.messages.at(-1)?.text;
   const activeMessageId =
     conversation?.status === "running"
@@ -476,6 +518,7 @@ function ChatSession({
       !state?.configured
     )
       return;
+    setTasksOpen(undefined);
     setSending(true);
     followLatest.current = true;
     setError(undefined);
@@ -517,6 +560,7 @@ function ChatSession({
     }
   };
   const selectConversation = (id: string) => {
+    setTasksOpen(undefined);
     setHistoryOpen(false);
     openConversation(id);
   };
@@ -539,7 +583,17 @@ function ChatSession({
           }}
         />
       )}
+      {visible && tasksOpen !== undefined && (
+        <TaskPanel
+          key={tasksOpen}
+          taskId={tasksOpen}
+          select={setTasksOpen}
+          autoModeAllowed={autoModeAllowed}
+          openConversation={openConversation}
+        />
+      )}
       <div
+        hidden={inTasks}
         className="da-scroll"
         ref={scroll}
         onWheel={(event) => {
@@ -740,6 +794,15 @@ function ChatSession({
               </div>
             ),
           )}
+          {visible && !inTasks && conversation && (
+            <ConversationTasks
+              key={conversation.id}
+              conversationId={conversation.id}
+              turn={conversation.status}
+              autoModeAllowed={autoModeAllowed}
+              select={setTasksOpen}
+            />
+          )}
         </div>
         {(error || loadError || conversation?.error) && (
           <div className="da-error" role="alert">
@@ -749,7 +812,7 @@ function ChatSession({
         )}
       </div>
       <footer className="da-footer">
-        {awayFromLatest && (
+        {!inTasks && awayFromLatest && (
           <button
             type="button"
             className="da-jump-latest"
