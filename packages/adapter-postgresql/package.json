@@ -11,6 +11,6 @@
   },
   "dependencies": {
     "@northgraindata/dsui-adapter-sdk": "workspace:*",
-    "postgres": "^3.4.7"
+    "postgres": "^4.3.0"
   }
 }
