@@ -85,7 +85,11 @@ function renderValue(
       />
     );
   }
-  return <span>{formatValue(effective, format)}</span>;
+  return (
+    <span className="[overflow-wrap:anywhere]">
+      {formatValue(effective, format)}
+    </span>
+  );
 }
 
 export default Value;
