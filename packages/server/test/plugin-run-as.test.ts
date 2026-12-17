@@ -116,7 +116,11 @@ test("runAs applies the chosen role's permissions outside a request", async () =
     });
     expect(
       await runAs("viewer", async () => context.access.principal?.()),
-    ).toEqual({ id: "plugin:bot:bot:viewer", role: "viewer" });
+    ).toEqual({
+      id: "plugin:bot:bot:viewer",
+      role: "viewer",
+      attributes: { delegated: true },
+    });
   });
 });
 
@@ -146,6 +150,14 @@ test("runAs has full access when there is no authentication plugin", async () =>
     if (!runAs) throw new Error("runAs is missing");
     expect(await runAs("viewer", () => change(context))).toEqual({
       changed: true,
+    });
+    // The same id as the person at the keyboard, so only the mark tells them apart.
+    expect(
+      await runAs("viewer", async () => context.access.principal?.()),
+    ).toEqual({
+      id: "local",
+      role: "owner",
+      attributes: { delegated: true },
     });
   });
 });
