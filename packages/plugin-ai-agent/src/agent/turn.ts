@@ -8,6 +8,9 @@ import type { MessageReply } from "../chat/replies";
 import { actionKey } from "../chat/task";
 import { generatedTitle } from "../chat/title";
 import { approvalMode, read, save } from "../storage/database";
+import type { ToolGate } from "../tasks/gate";
+import { forbiddenCall } from "../tasks/guard";
+import { withTurn } from "../tasks/turn-context";
 import type { AgentRuntime, ChatContext } from "./agent";
 import {
   actionTarget,
@@ -44,6 +47,13 @@ export type TurnRequest = {
   origin?: ChatOrigin;
   /** Actions that run without asking, agreed before the turn. */
   approved?: ReadonlySet<string>;
+  /**
+   * Set when the turn is one step of a task. Nobody is there to ask, so the
+   * gate decides about every tool call.
+   */
+  gate?: ToolGate;
+  /** The person a step acts for, already confirmed by its gate. */
+  principalId?: string;
 };
 
 /** Lets a surface other than the web drawer follow a turn. */
@@ -51,12 +61,17 @@ export type TurnHooks = {
   onText?(text: string): void;
   /** An action waits for an answer through `TurnRunner.answer`. */
   onWaiting?(tool: Tool, conversation: Conversation): void;
+  /** Tokens the answer used, where the provider reports them. */
+  onUsage?(tokens: number): void;
   /** The turn ended, whether it finished, failed or was stopped. */
   onSettled?(conversation: Conversation): void;
 };
 
 const MAX_REQUESTS_PER_MINUTE_GLOBAL = 30;
 const MAX_CONCURRENT_TURNS = 8;
+/** Task steps leave the rest for people asking questions. */
+const MAX_CONCURRENT_STEPS = 4;
+export const STEP_OWNER = "step:";
 
 /** Runs agent turns and holds what only exists while one runs. */
 export class TurnRunner {
@@ -139,6 +154,17 @@ export class TurnRunner {
     this.requests.set(key, recent);
   }
 
+  /** False when a task step has to wait for a free place. */
+  admitStep() {
+    const steps = [...this.active.values()].filter((run) =>
+      run.ownerId.startsWith(STEP_OWNER),
+    );
+    return (
+      steps.length < MAX_CONCURRENT_STEPS &&
+      this.active.size < MAX_CONCURRENT_TURNS
+    );
+  }
+
   /** False when nothing waits under this id any more. */
   answer(conversationId: string, toolId: string, decision: Decision) {
     return this.approvals.answer(conversationId, toolId, decision);
@@ -172,8 +198,9 @@ export class TurnRunner {
     conversation.serviceIds = [];
     conversation.modelKey = model.key;
     const now = new Date().toISOString();
+    const userMessageId = crypto.randomUUID();
     conversation.messages.push({
-      id: crypto.randomUUID(),
+      id: userMessageId,
       role: "user",
       text: request.message,
       ...(request.replyTo ? { replyTo: request.replyTo } : {}),
@@ -230,6 +257,12 @@ export class TurnRunner {
             })
         : Promise.resolve();
     let calls = 0;
+    const { gate } = request;
+    const turn = {
+      conversationId: conversation.id,
+      messageId: userMessageId,
+      ...(request.principalId && { principalId: request.principalId }),
+    };
     let streamSaveTimer: ReturnType<typeof setTimeout> | undefined;
     const scheduleStreamSave = () => {
       if (streamSaveTimer !== undefined) return;
@@ -245,6 +278,8 @@ export class TurnRunner {
         conversation,
         focusServiceIds: request.focusServiceIds,
         chat: request.chat,
+        headless: Boolean(gate),
+        onUsage: hooks.onUsage,
         signal: controller.signal,
         execute: (name, raw) => {
           const pending = (async () => {
@@ -270,12 +305,68 @@ export class TurnRunner {
             };
             conversation.tools.push(tool);
             save(context, conversation);
+            /** Set while a gated call runs, so its end is always reported. */
+            let gated = false;
+            const report = async (ok: boolean, output: unknown) => {
+              if (!gated) return;
+              gated = false;
+              await gate
+                ?.after({ callId: tool.id, tool: name }, ok, output)
+                .catch((cause) =>
+                  // The provider keeps the intent open and checks for itself.
+                  context.logger.warn("Could not report a task operation", {
+                    error: failureMessage(cause, secrets),
+                  }),
+                );
+            };
+            /** What the gate is asked, once the call is known to be one. */
+            const passGate = async (safe?: boolean) => {
+              if (!gate) return;
+              const verdict = await gate.before({
+                callId: tool.id,
+                tool: name,
+                input: tool.input,
+                ...(safe === undefined ? {} : { safe }),
+              });
+              controller.signal.throwIfAborted();
+              if (verdict.decision === "allow") {
+                gated = true;
+                return;
+              }
+              if (verdict.decision === "reuse") {
+                tool.output = boundOutput(
+                  verdict.output,
+                  24_000,
+                  secrets,
+                  context.config.sensitiveColumns,
+                );
+                tool.status = "completed";
+              } else {
+                tool.output = { error: verdict.message };
+                tool.status = "declined";
+                if (verdict.stop)
+                  // Deferred, so the model's own call gets its answer first.
+                  queueMicrotask(() =>
+                    controller.abort(new Error("The task stopped this step")),
+                  );
+              }
+              return { output: tool.output };
+            };
             try {
+              let safe: boolean | undefined;
+              const refusal = forbiddenCall(
+                { own: context.pluginId, tasks: context.config.tasks.plugin },
+                name,
+                raw,
+                Boolean(gate),
+              );
+              if (refusal) throw new PluginRequestError(refusal, 403);
               if (
                 name === "execute_action" ||
                 name === "execute_plugin_action"
               ) {
                 const target = await actionTarget(context, name, raw);
+                safe = target.safe;
                 // A chat has no mode switch, and a click for every harmless
                 // step would make longer work unusable there. A task carries
                 // its own list of what was agreed, which full access must
@@ -288,7 +379,17 @@ export class TurnRunner {
                 const mode = request.chat
                   ? inChat
                   : approvalMode(context, ownerId);
-                if (
+                if (gate) {
+                  // The provider cannot judge an input it sees only in part.
+                  if (!target.safe && isTruncatedEvidence(tool.input)) {
+                    tool.status = "declined";
+                    tool.output = {
+                      error:
+                        "This action's input is too large to check, so it was not run. Ask for a smaller request.",
+                    };
+                    return tool.output;
+                  }
+                } else if (
                   needsApproval(mode, target) &&
                   !request.approved?.has(actionKey(raw))
                 ) {
@@ -329,13 +430,39 @@ export class TurnRunner {
                   controller.signal.throwIfAborted();
                 }
               }
+              if (
+                gate &&
+                (name === "query_plugin_resource" ||
+                  name === "execute_plugin_action")
+              ) {
+                const { pluginId } = Object(raw) as { pluginId?: unknown };
+                const open =
+                  pluginId === context.pluginId ||
+                  pluginId === context.config.tasks.plugin;
+                // The host checks no person for a plugin, so without a
+                // confirmed one only the assistant and the tasks are open.
+                const identity = turn.principalId
+                  ? await gate.identify()
+                  : { refusal: "This step acts for no confirmed person." };
+                if (identity.refusal && (turn.principalId || !open)) {
+                  tool.status = "declined";
+                  tool.output = {
+                    error: `${identity.refusal} It may not use this plugin.`,
+                  };
+                  return tool.output;
+                }
+              }
+              const settled = await passGate(safe);
+              if (settled) return settled.output;
               const output = await withAbortSignal(
                 controller.signal,
-                withOrigin(request.origin, async () =>
-                  // Only the turn knows which conversation's files these are.
-                  name === "read_attachment"
-                    ? readAttachment(context, conversation, raw)
-                    : executeTool(context, [], name, raw, controller.signal),
+                withTurn(turn, () =>
+                  withOrigin(request.origin, async () =>
+                    // Only the turn knows which conversation's files these are.
+                    name === "read_attachment"
+                      ? readAttachment(context, conversation, raw)
+                      : executeTool(context, [], name, raw, controller.signal),
+                  ),
                 ),
               );
               recordAccess(conversation, name, raw, output);
@@ -345,6 +472,7 @@ export class TurnRunner {
                 secrets,
                 context.config.sensitiveColumns,
               );
+              await report(true, tool.output);
               controller.signal.throwIfAborted();
               tool.status = "completed";
               return tool.output;
@@ -355,6 +483,7 @@ export class TurnRunner {
               tool.output = {
                 error,
               };
+              await report(false, tool.output);
               throw new Error(error);
             } finally {
               save(context, conversation);

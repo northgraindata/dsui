@@ -47,6 +47,10 @@ import {
   save,
   setApprovalMode,
 } from "./storage/database";
+import { currentPress } from "./tasks/press";
+import { progressSchema, requireChat } from "./tasks/progress";
+import { runStep, stepSchema } from "./tasks/steps";
+import { currentTurn } from "./tasks/turn-context";
 
 const launcher = defineComponent({
   id: "ai-agent/launcher",
@@ -101,6 +105,7 @@ export function createAiAgentPlugin(
 ) {
   const turns = new TurnRunner(runtime, approvalTimeoutMs);
   let chat: ChatBridge | undefined;
+  let host: PluginContext<Config> | undefined;
   const load = (context: PluginContext<Config>, id: string) => {
     const conversation = turns.load(context, id);
     if (conversation.title === "New chat") {
@@ -128,7 +133,7 @@ export function createAiAgentPlugin(
       iconUrl,
     },
     configSchema,
-    setup(registry) {
+    setup(registry, config) {
       registry.slot(
         defineSlot({
           id: "launcher",
@@ -182,6 +187,54 @@ export function createAiAgentPlugin(
           run: async (update) => {
             await bridge().postUpdate(update);
             return { posted: true };
+          },
+        }),
+      );
+      // For the task provider. The model is kept away from the actions.
+      registry.resource(
+        defineResource({
+          id: "current-turn",
+          input: z.object({}),
+          query: () => currentTurn() ?? null,
+        }),
+      );
+      registry.resource(
+        defineResource({
+          id: "current-press",
+          input: z.object({}),
+          query: () => currentPress() ?? null,
+        }),
+      );
+      registry.resource(
+        defineResource({
+          id: "task-capabilities",
+          input: z.object({}),
+          query: () => ({
+            allowAutoMode: config.allowAutoMode,
+            allowActionExecution: config.allowActionExecution,
+          }),
+        }),
+      );
+      registry.action(
+        defineAction({
+          id: "run-step",
+          input: stepSchema,
+          permission: "execute",
+          run: (step) => {
+            if (!host)
+              throw new PluginRequestError("The assistant is stopped", 409);
+            return runStep(host, turns, step);
+          },
+        }),
+      );
+      registry.action(
+        defineAction({
+          id: "post-progress",
+          input: progressSchema,
+          permission: "execute",
+          run: async (progress) => {
+            await requireChat(chat).postProgress(progress);
+            return {};
           },
         }),
       );
@@ -512,12 +565,14 @@ export function createAiAgentPlugin(
       });
     },
     start: (context) => {
+      host = context;
       const transports = chatTransports(context.config);
       if (!transports.length) return;
       chat = new ChatBridge(turns, context, transports);
       chat.start();
     },
     stop: async () => {
+      host = undefined;
       await chat?.stop();
       await turns.stop();
     },

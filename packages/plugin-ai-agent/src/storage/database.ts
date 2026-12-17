@@ -118,7 +118,7 @@ export async function history(context: PluginContext<Config>) {
   const { sql, values } = visible(context);
   const rows = database(context)
     .query<{ data: string }, string[]>(
-      `SELECT data FROM conversations WHERE ${sql} ORDER BY updated_at DESC LIMIT 50`,
+      `SELECT data FROM conversations WHERE ${sql} AND json_extract(data, '$.step') IS NULL ORDER BY updated_at DESC LIMIT 50`,
     )
     .all(...values);
   const shown: Array<{
