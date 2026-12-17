@@ -172,6 +172,13 @@
         "https-proxy-agent": "^7.0.6",
       },
     },
+    "packages/adapter-coolify": {
+      "name": "@northgraindata/dsui-adapter-coolify",
+      "version": "0.1.0",
+      "dependencies": {
+        "@northgraindata/dsui-adapter-sdk": "workspace:*",
+      },
+    },
     "packages/adapter-dagster": {
       "name": "@northgraindata/dsui-adapter-dagster",
       "version": "0.1.0",
@@ -995,6 +1002,8 @@
     "@northgraindata/dsui-adapter-bigquery": ["@northgraindata/dsui-adapter-bigquery@workspace:packages/adapter-bigquery"],
 
     "@northgraindata/dsui-adapter-clickhouse": ["@northgraindata/dsui-adapter-clickhouse@workspace:packages/adapter-clickhouse"],
+
+    "@northgraindata/dsui-adapter-coolify": ["@northgraindata/dsui-adapter-coolify@workspace:packages/adapter-coolify"],
 
     "@northgraindata/dsui-adapter-dagster": ["@northgraindata/dsui-adapter-dagster@workspace:packages/adapter-dagster"],
 
