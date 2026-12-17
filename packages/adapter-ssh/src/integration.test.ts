@@ -214,7 +214,7 @@ describe.skipIf(!host || !keyPath)("a real SSH server", () => {
     ).rejects.toThrow("SSH_REMOTE_ERROR");
   }, 60_000);
 
-  test("a full disk keeps the old file and refuses new operations", async () => {
+  test("a full disk keeps the old file", async () => {
     const root = await connect("root");
     await root.exec(
       "mkdir -p /dev/shm/full && echo original > /dev/shm/full/keep && chmod -R 777 /dev/shm/full; dd if=/dev/zero of=/dev/shm/filler bs=1M 2>/dev/null; true",
