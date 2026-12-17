@@ -4,8 +4,8 @@ User-initiated chat for investigating a DSUI workspace. The launcher, drawer,
 conversations, instructions and tools belong to this plugin. The host contributes
 only generic `app.shell.actions` and overlay slots plus permission-checked SDK
 capabilities.
-No jobs, signal monitoring or autonomous background investigations are
-registered. A configured Slack or Discord bot only answers messages sent to it.
+This plugin registers no jobs or signal monitoring of its own; a task provider
+can run background steps through it (see [Task steps](#task-steps)). A configured Slack or Discord bot only answers messages sent to it.
 
 ## Replies and quotes
 
@@ -238,6 +238,29 @@ receive the queried data.
 It runs every request through `context.access.runAs(config.chat.role, ...)`, so the permission checks apply although nobody is signed in.
 `src/chat/transports/` holds one connection per platform, both opened by DSUI.
 Setup steps are in the AI assistant guide in `apps/docs`.
+
+## Task steps
+
+Long-running tasks are kept by a task provider plugin, `ai-employees-pro` by
+default (`tasks.plugin`). The assistant only runs their steps:
+
+- `run-step` runs one headless turn in a hidden conversation. It waits for no
+  approvals: the provider's `task-gate` action decides about every tool call, and
+  no tool runs without a clear `allow`. At most four steps run at once.
+- A step runs with `tasks.role` (default `operator`), or lower when the provider
+  passes `maxRole`. The host has no per-person check here, so the provider's gate
+  must check the task owner's rights.
+- A step names a person only when the provider passes `principalId` and its gate
+  confirms it (`verify-principal`). The check is repeated before every plugin
+  call, and `current-turn` then carries `principalId`. A step without it cannot
+  use other plugins.
+- `current-turn`, `current-press` and `task-capabilities` are resources the
+  provider reads. `post-progress` keeps one Slack or Discord message per key and
+  offers buttons for business questions.
+
+The model cannot call `run-step`, `post-progress`, `task-gate` or
+`answer-from-chat`. The `build-data-platform` skill describes how to run a data
+platform project.
 
 ## Manual verification
 

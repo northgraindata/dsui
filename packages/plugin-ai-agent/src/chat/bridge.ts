@@ -10,11 +10,12 @@ import { MAX_CONVERSATION_ATTACHMENT_BYTES } from "../attachments/attachments";
 import { drawCards } from "../cards/cards";
 import { owner, save } from "../storage/database";
 import { findThread, linkThread } from "../storage/threads";
+import { type Progress, TaskProgress } from "../tasks/progress";
 import { chatUploads } from "./files";
 import type { ChatOrigin } from "./origin";
 import { Reply } from "./reply";
 import type { Task, Update } from "./task";
-import { type Asker, postUpdate, runTask, type TaskHost } from "./tasks";
+import { type Asker, postUpdate, reach, runTask, type TaskHost } from "./tasks";
 import { conversationTitle } from "./title";
 import type {
   ButtonPress,
@@ -65,12 +66,27 @@ export class ChatBridge {
   private readonly statuses = new Map<ChatProvider, ChatStatus>();
   private readonly handling = new Set<Promise<unknown>>();
 
+  private readonly tasks: TaskProgress;
+
   constructor(
     private readonly turns: TurnRunner,
     private readonly context: PluginContext<Config>,
     private readonly transports: readonly ChatTransport[],
     private readonly streamInterval = STREAM_INTERVAL_MS,
-  ) {}
+    progressInterval?: number,
+  ) {
+    this.tasks = new TaskProgress(
+      context,
+      (provider, channelId) => reach(this.taskHost(), provider, channelId),
+      (work) => this.track(work),
+      progressInterval,
+    );
+  }
+
+  /** The message that follows a task in chat. */
+  postProgress(progress: Progress) {
+    return this.tasks.post(progress);
+  }
 
   /** Connects in the background: a bad token must not hold up the host. */
   start() {
@@ -154,6 +170,7 @@ export class ChatBridge {
   }
 
   async stop() {
+    this.tasks.stop();
     await Promise.allSettled(this.transports.map((item) => item.stop()));
   }
 
@@ -423,6 +440,8 @@ export class ChatBridge {
   }
 
   private press({ userId, value }: ButtonPress) {
+    const task = this.tasks.press({ userId, value });
+    if (task) return task.notice;
     const [decision, conversationId, toolId] = value.split("|");
     const approval = toolId ? this.approvals.get(toolId) : undefined;
     if (!approval || approval.conversationId !== conversationId)

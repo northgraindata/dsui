@@ -600,9 +600,14 @@ export class PluginRuntime {
                 throw new PluginRequestError("Unknown role", 403);
               // The role is part of the identity, so that a job queued by the
               // bot can be checked again after the request is long gone.
-              const principal: PluginPrincipal = this.authenticationProvider
-                ? { id: `plugin:${id}:bot:${role}`, role }
-                : { id: LOCAL_PRINCIPAL_ID, role: "owner" };
+              // `delegated` tells a plugin that no person is signed in here,
+              // which the local id alone cannot say.
+              const principal: PluginPrincipal = {
+                ...(this.authenticationProvider
+                  ? { id: `plugin:${id}:bot:${role}`, role }
+                  : { id: LOCAL_PRINCIPAL_ID, role: "owner" }),
+                attributes: { delegated: true },
+              };
               // Leaving the background context is what makes the checks apply
               // when this is called from a job.
               return this.backgroundContext.run(false, () =>

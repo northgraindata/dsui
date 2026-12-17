@@ -146,7 +146,11 @@ export async function postUpdate(host: TaskHost, update: Update) {
   );
 }
 
-function reach(host: TaskHost, provider: ChatProvider, channelId: string) {
+export function reach(
+  host: TaskHost,
+  provider: ChatProvider,
+  channelId: string,
+) {
   const transport = host.transports.find((item) => item.provider === provider);
   if (!transport)
     throw new PluginRequestError(`${provider} is not connected`, 409);

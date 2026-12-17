@@ -25,8 +25,18 @@ const chatSchema = z
   })
   .default({});
 
+const tasksSchema = z
+  .object({
+    /** The plugin that keeps long-running tasks. */
+    plugin: z.string().min(1).default("ai-employees-pro"),
+    /** What a task step may do; its provider also checks the task's owner. */
+    role: z.enum(["viewer", "operator", "admin"]).default("operator"),
+  })
+  .default({});
+
 export const configSchema = z.object({
   chat: chatSchema,
+  tasks: tasksSchema,
   model: modelConnectionSchema.default({}),
   models: z
     .array(namedModelSchema)
@@ -159,6 +169,8 @@ export const conversationSchema = z.object({
       direct: z.boolean(),
     })
     .optional(),
+  /** Set for a task step, which is not a chat of anyone's. */
+  step: z.object({ taskId: z.string() }).optional(),
   modelKey: z.string().optional(),
   serviceIds: z.array(z.string()),
   accessedServiceIds: z.array(z.string()).default([]),

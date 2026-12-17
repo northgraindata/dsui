@@ -68,4 +68,17 @@ export const styles = `
 
 .da-suggestions{grid-template-columns:minmax(0,1fr)}.da-suggestions button{min-height:0;align-items:center}
 .da-approval{display:grid;gap:10px;margin-bottom:10px;padding:12px;border:1px solid #6b5320;border-radius:10px;background:#1b1608}.da-approval>header{display:flex;align-items:center;gap:9px}.da-approval>header img{flex:none;object-fit:contain}.da-approval>header>div{display:grid;flex:1;min-width:0}.da-approval strong{color:#edf4ff}.da-approval small{color:#93a6c4;font-size:11px}.da-risk{padding:2px 8px;border:1px solid #8a4a58;border-radius:99px;color:#ffb6c6;font-size:11px;white-space:nowrap}.da-approval dl{display:grid;gap:3px;margin:0;font-size:12px}.da-approval dl>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px}.da-approval dt{color:#93a6c4}.da-approval dd{margin:0;overflow-wrap:anywhere;color:#dce9ff}.da-approval figure{margin:0}.da-approval figcaption{margin-bottom:4px;color:#93a6c4;font-size:11px}.da-approval pre{margin:0;max-height:200px;overflow:auto;padding:8px 10px;border:1px solid #20334e;border-radius:7px;background:#07111f;color:#c8dafa;font-size:11px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.da-approval footer{display:flex;flex-wrap:wrap;gap:6px}.da-footer>small.da-warning{display:block;margin-top:7px;text-align:center;color:#ffcf7a;font-size:11px}.da-composer-bar{flex-wrap:wrap}.da-tool-dot.waiting{background:#ffcf7a}.da-tool-dot.declined{background:#6b7a94}
+.da-task-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--spacing-compact,12px);overflow-wrap:anywhere;align-content:start}
+.da-task-stack header,.da-task-stack footer{display:flex;align-items:center;gap:var(--spacing-inline,8px);flex-wrap:wrap}
+.da-task-stack header{justify-content:space-between}
+.da-task-stack header span{display:inline-flex;align-items:center;gap:var(--spacing-inline,8px);font-size:12px}
+.da-task-stack small{font-size:12px;opacity:.82}
+.da-task-stack p{white-space:pre-wrap}
+.da-task-stack summary{cursor:pointer}
+.da-task-stack a,.da-panel .da-task-back{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.da-panel .da-task-back{background:transparent;border:0;font-size:12px}
+.da-task-stack button{max-width:100%;white-space:normal;height:auto}
+.da-task-stack .da-approval{margin:0;min-width:0;grid-template-columns:minmax(0,1fr)}
+.da-task-stack textarea{display:block;width:100%;background:transparent;color:inherit;font:inherit;border:1px solid currentColor;border-radius:6px;padding:var(--spacing-inline,8px)}
+.da-task-stack .da-workspace-option{margin:0}
 `;

@@ -1,3 +1,6 @@
+import buildDataPlatform from "./skills/build-data-platform.md" with {
+  type: "text",
+};
 import compareServices from "./skills/compare-services.md" with {
   type: "text",
 };
@@ -35,6 +38,13 @@ const skills = [
     description:
       "Read before writing, changing, fixing or reviewing dbt models, tests or project settings.",
     instructions: dbt,
+  },
+  {
+    id: "build-data-platform",
+    title: "Build a data platform",
+    description:
+      "Plan and run a data platform project: from the business question and a server to verified data, backups and a handover.",
+    instructions: buildDataPlatform,
   },
 ] as const;
 
