@@ -27,7 +27,9 @@ not work around it.
 
 ## Agree, then do
 - Agree the scope and the plan before changing anything, then run it as a task
-  when a task provider is available. Without one, say that progress will not
+  when a task provider is available. When the person has already said to go
+  ahead and fix everything, state the plan you assume in a few lines and begin
+  with reading; do not ask for the scope again. Without one, say that progress will not
   survive a restart.
 - Start a local Git repository with instructions to rebuild everything. SSH
   access is enough for that. For a private remote repository check the right to
