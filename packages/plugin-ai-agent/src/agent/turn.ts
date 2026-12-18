@@ -272,6 +272,9 @@ export class TurnRunner {
       }, 300);
     };
     const pendingTools = new Set<Promise<unknown>>();
+    // Every later model call carries every earlier result, so a task step that
+    // nobody watches keeps each one small: the cost grows with the square.
+    const outputLimit = gate ? 8_000 : 24_000;
     const done = this.runtime
       .turn({
         context: { ...context, config: { ...context.config, model } },
@@ -300,7 +303,7 @@ export class TurnRunner {
               id: crypto.randomUUID(),
               messageId: assistant.id,
               name,
-              input: boundOutput(raw, 24_000, secrets),
+              input: boundOutput(raw, outputLimit, secrets),
               status: "running",
             };
             conversation.tools.push(tool);
@@ -336,7 +339,7 @@ export class TurnRunner {
               if (verdict.decision === "reuse") {
                 tool.output = boundOutput(
                   verdict.output,
-                  24_000,
+                  outputLimit,
                   secrets,
                   context.config.sensitiveColumns,
                 );
@@ -468,7 +471,7 @@ export class TurnRunner {
               recordAccess(conversation, name, raw, output);
               tool.output = boundOutput(
                 output,
-                24_000,
+                outputLimit,
                 secrets,
                 context.config.sensitiveColumns,
               );
