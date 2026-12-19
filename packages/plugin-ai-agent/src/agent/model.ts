@@ -49,6 +49,8 @@ export const configSchema = z.object({
     ),
   maxToolCalls: z.number().int().min(1).max(100).default(20),
   timeoutSeconds: z.number().int().min(10).max(600).default(120),
+  /** Lets the assistant read public web pages, such as a vendor's API docs. */
+  allowWebFetch: z.boolean().default(true),
   allowActionExecution: z.boolean().default(true),
   /** False keeps everyone from turning on "Always allow". */
   allowAutoMode: z.boolean().default(true),
@@ -79,6 +81,7 @@ export const toolNames = [
   "read_skill",
   "search_docs",
   "read_docs",
+  "fetch_url",
   "list_services",
   "list_plugins",
   "search_workspace_resources",
@@ -113,6 +116,8 @@ export const toolDescriptions = {
     "Search the DSUI documentation: how DSUI, its adapters and plugins work, and how to set them up. Returns the best pages with a snippet each. Read one with read_docs.",
   read_docs:
     "Read one DSUI documentation page by the path search_docs returned.",
+  fetch_url:
+    "Read a public web page or JSON endpoint as text: a vendor's API documentation, a changelog, an error message's explanation. To search the web, fetch https://html.duckduckgo.com/html/?q=<words>. Pass the next value as from to read on. Never put workspace data, names or secrets in the URL.",
   list_services:
     "List services available to the current user in this workspace.",
   list_plugins: "List plugins visible to the current user in this workspace.",

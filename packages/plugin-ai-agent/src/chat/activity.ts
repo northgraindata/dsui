@@ -36,6 +36,8 @@ function toolActivity(tool: ToolRun, services: readonly Service[]) {
       return "Finding connected services";
     case "show_card":
       return "Drawing a card";
+    case "fetch_url":
+      return `Reading ${textField(args, "url") ?? "a web page"}`;
     case "read_attachment":
       return `Reading ${textField(args, "name") ?? "a file"}`;
     case "get_service_health":
@@ -95,6 +97,7 @@ export function stepOf(tool: ToolRun, services: readonly Service[]) {
     list_services: "Looked up connected services",
     show_card: `Drew ${textField(args, "title") ?? "a card"}`,
     read_attachment: `Read ${textField(args, "name") ?? "a file"}`,
+    fetch_url: `Read ${textField(args, "url") ?? "a web page"}`,
     list_plugins: "Looked up installed plugins",
     list_actions: `Looked up what can be done${on}`,
     list_resources: `Looked up what can be read${on}`,

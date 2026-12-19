@@ -11,6 +11,7 @@ import type { Config } from "./model";
 import { pluginSkillId, pluginSkills } from "./plugin-skills";
 import { resourceNavigation } from "./resource-navigation";
 import { listSkills, readSkill } from "./skills";
+import { fetchPage } from "./web";
 
 /**
  * The input of a resource or action has no fixed shape, so a model sometimes
@@ -50,6 +51,10 @@ export const toolInputSchemas = {
     limit: z.number().int().min(1).max(20).default(8),
   }),
   read_docs: z.object({ path: z.string().min(1).max(200) }),
+  fetch_url: z.object({
+    url: z.string().trim().min(1).max(2000),
+    from: z.number().int().min(0).default(0),
+  }),
   list_plugins: z.object({}),
   list_services: z.object({
     cursor: z.string().optional(),
@@ -156,6 +161,12 @@ export async function executeTool(
       if (!page)
         throw new PluginRequestError("Unknown documentation page", 404);
       return page;
+    }
+    case "fetch_url": {
+      if (!context.config.allowWebFetch)
+        throw new PluginRequestError("Reading web pages is switched off", 403);
+      const { url, from } = toolInputSchemas.fetch_url.parse(raw);
+      return fetchPage(url, from, signal);
     }
     case "read_skill": {
       const { id } = toolInputSchemas.read_skill.parse(raw);
