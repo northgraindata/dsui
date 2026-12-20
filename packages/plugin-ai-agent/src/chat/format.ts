@@ -35,6 +35,8 @@ export function slackText(markdown: string) {
     .replaceAll(">", "&gt;");
   return outsideCode(escaped, (part) =>
     unlinkPaths(part)
+      // Slack's single asterisks are bold; its italics are underscores.
+      .replace(/(?<![*\w])\*(?=\S)([^*\n]*\S)\*(?![*\w])/g, "_$1_")
       .replace(/^#{1,6}\s+(.+)$/gm, "**$1**")
       .replace(/\*\*([^*\n]+)\*\*/g, "*$1*")
       .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)|]+)\)/g, "<$2|$1>")
