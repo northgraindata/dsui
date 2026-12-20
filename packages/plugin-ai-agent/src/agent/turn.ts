@@ -23,6 +23,7 @@ import { readAttachment } from "./attachment-tool";
 import { failureMessage } from "./errors";
 import type { Config, Conversation } from "./model";
 import { modelSecrets, type selectModel } from "./model-config";
+import type { SessionHooks } from "./session";
 import {
   boundOutput,
   executeTool,
@@ -54,6 +55,8 @@ export type TurnRequest = {
   gate?: ToolGate;
   /** The person a step acts for, already confirmed by its gate. */
   principalId?: string;
+  /** Set when the turn is a long task that ends through its own tools. */
+  session?: SessionHooks;
 };
 
 /** Lets a surface other than the web drawer follow a turn. */
@@ -63,6 +66,8 @@ export type TurnHooks = {
   onWaiting?(tool: Tool, conversation: Conversation): void;
   /** Tokens the answer used, where the provider reports them. */
   onUsage?(tokens: number): void;
+  /** What the answer cost in dollars, where the provider reports it. */
+  onCost?(usd: number): void;
   /** The turn ended, whether it finished, failed or was stopped. */
   onSettled?(conversation: Conversation): void;
 };
@@ -283,6 +288,8 @@ export class TurnRunner {
         chat: request.chat,
         headless: Boolean(gate),
         onUsage: hooks.onUsage,
+        onCost: hooks.onCost,
+        session: request.session,
         signal: controller.signal,
         execute: (name, raw) => {
           const pending = (async () => {
