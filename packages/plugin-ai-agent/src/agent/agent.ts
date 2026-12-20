@@ -18,6 +18,7 @@ import { replyContext } from "../chat/replies";
 import { readAttachmentData } from "../storage/database";
 import { type CostMeter, costMeter, openRouterFetch } from "./cache";
 import { type Config, type Conversation, toolDescriptions } from "./model";
+import { withNarration } from "./narration";
 import { ruleInstructions, standingSkills } from "./plugin-skills";
 import { pruneOldResults } from "./prune";
 import { type SessionHooks, sessionTools } from "./session";
@@ -543,7 +544,12 @@ export class AiSdkRuntime implements AgentRuntime {
       if (part.type !== "text-delta") continue;
       const key = `${step}:${part.id}`;
       blocks.set(key, (blocks.get(key) ?? "") + part.text);
-      onText([...blocks.values()].join("\n\n"));
+      // A long task has no one reading along, so only a chat answer is set apart.
+      onText(
+        session
+          ? [...blocks.values()].join("\n\n")
+          : withNarration(blocks, step),
+      );
     }
     signal.throwIfAborted();
     if ((await stream.finishReason) === "error")
