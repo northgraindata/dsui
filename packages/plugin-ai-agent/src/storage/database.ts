@@ -114,6 +114,21 @@ export function read(context: PluginContext<Config>, id: string): Conversation {
   if (!row) throw new PluginRequestError("Conversation not found", 404);
   return conversationSchema.parse(JSON.parse(row.data));
 }
+/** A long task's own conversation, which no person owns: read by the task's id. */
+export function readSession(
+  context: PluginContext<Config>,
+  id: string,
+  taskId: string,
+): Conversation | undefined {
+  const row = database(context)
+    .query<{ data: string }, [string]>(
+      "SELECT data FROM conversations WHERE id=?",
+    )
+    .get(id);
+  if (!row) return undefined;
+  const conversation = conversationSchema.parse(JSON.parse(row.data));
+  return conversation.step?.taskId === taskId ? conversation : undefined;
+}
 export async function history(context: PluginContext<Config>) {
   const { sql, values } = visible(context);
   const rows = database(context)

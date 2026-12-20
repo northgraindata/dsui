@@ -5,8 +5,9 @@ import {
 } from "@northgraindata/dsui-plugin-sdk";
 import type { Config, Conversation } from "../agent/model";
 import { modelSecrets, selectModel } from "../agent/model-config";
+import type { SessionHooks, SessionOutcome } from "../agent/session";
 import { STEP_OWNER, type TurnRunner } from "../agent/turn";
-import { owner } from "../storage/database";
+import { owner, readSession } from "../storage/database";
 import { type ToolGate, taskGate } from "./gate";
 import { redactText } from "./redact";
 import { currentTurn } from "./turn-context";
@@ -29,20 +30,34 @@ export const stepSchema = z.object({
 });
 export type Step = z.output<typeof stepSchema>;
 
+/** A long task: one conversation that goes on across calls, with room to work. */
+export const sessionSchema = stepSchema.extend({
+  timeoutSeconds: z.number().int().min(60).max(3_600).default(1_800),
+  maxToolCalls: z.number().int().min(1).max(500).default(300),
+  /** The run stops once it has cost this much, in dollars. */
+  maxCostUsd: z.number().positive().max(100).optional(),
+});
+export type Session = z.output<typeof sessionSchema>;
+
 const ROLES = ["viewer", "operator", "admin"] as const;
 
 export type StepResult = {
   status: "completed" | "error" | "stopped";
   text: string;
   error?: string;
-  usage?: { tokens: number };
+  usage?: { tokens: number; costUsd?: number };
+  /** How a long task ended this run, when it did. */
+  session?: SessionOutcome;
+  /** What a long task wrote down for itself. */
+  notes?: string;
 };
 
 /** One headless turn of a task, in a conversation of its own, run to its end. */
 export async function runStep(
   host: PluginContext<Config>,
   turns: TurnRunner,
-  step: Step,
+  step: Step & { maxCostUsd?: number },
+  long = false,
 ): Promise<StepResult> {
   if (currentTurn())
     throw new PluginRequestError(
@@ -86,19 +101,42 @@ export async function runStep(
       after: inner.after,
       identify: inner.identify,
     };
-    const conversation: Conversation = {
-      id: crypto.randomUUID(),
-      ownerId: owner(context),
-      title: "Task step",
-      step: { taskId: step.taskId },
-      serviceIds: [],
-      accessedServiceIds: [],
-      accessedPluginIds: [],
-      status: "idle",
-      messages: [],
-      tools: [],
-    };
+    const id = long ? `session:${step.taskId}` : crypto.randomUUID();
+    const stored = long ? readSession(context, id, step.taskId) : undefined;
+    const conversation: Conversation = stored
+      ? turns.load(context, id, stored)
+      : {
+          id,
+          ownerId: owner(context),
+          title: long ? "Task" : "Task step",
+          step: { taskId: step.taskId },
+          serviceIds: [],
+          accessedServiceIds: [],
+          accessedPluginIds: [],
+          status: "idle",
+          messages: [],
+          tools: [],
+        };
+    let outcome: SessionOutcome | undefined;
+    const session: SessionHooks | undefined = long
+      ? {
+          maxCostUsd: step.maxCostUsd,
+          notes: (text) => {
+            conversation.notes = text;
+          },
+          end: (ended) => {
+            outcome ??= ended;
+          },
+          ended: () => outcome !== undefined,
+        }
+      : undefined;
+    // After a break the model starts from what it wrote down, not from nothing.
+    const message =
+      stored && conversation.notes
+        ? `${step.prompt}\n\nYour notes from before this break:\n${conversation.notes}`
+        : step.prompt;
     let tokens: number | undefined;
+    let cost: number | undefined;
     const settled = await new Promise<Conversation>((resolve) => {
       turns.start(
         context,
@@ -107,32 +145,55 @@ export async function runStep(
           isNew: false,
           ownerId: `${STEP_OWNER}${conversation.id}`,
           model,
-          message: step.prompt,
+          message,
           uploads: [],
           focusServiceIds: step.serviceIds,
           gate,
           principalId,
+          session,
         },
         {
           onUsage: (used) => {
             tokens = used;
+          },
+          onCost: (usd) => {
+            cost = usd;
           },
           onSettled: resolve,
         },
       );
     });
     const text = settled.messages.at(-1)?.text ?? "";
-    const usage = tokens === undefined ? {} : { usage: { tokens } };
+    const usage =
+      tokens === undefined
+        ? {}
+        : {
+            usage: {
+              tokens,
+              ...(cost === undefined ? {} : { costUsd: cost }),
+            },
+          };
+    const ended = {
+      ...(outcome ? { session: outcome } : {}),
+      ...(conversation.notes ? { notes: conversation.notes } : {}),
+    };
     const interrupted = settled.error === "Response stopped or timed out.";
     if (stopped || interrupted)
-      return { status: "stopped", text, error: settled.error, ...usage };
+      return {
+        status: "stopped",
+        text,
+        error: settled.error,
+        ...usage,
+        ...ended,
+      };
     if (settled.status === "error")
       return {
         status: "error",
         text,
         error: redactText(settled.error ?? "", modelSecrets(context.config)),
         ...usage,
+        ...ended,
       };
-    return { status: "completed", text, ...usage };
+    return { status: "completed", text, ...usage, ...ended };
   });
 }

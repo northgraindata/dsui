@@ -49,7 +49,7 @@ import {
 } from "./storage/database";
 import { currentPress } from "./tasks/press";
 import { progressSchema, requireChat } from "./tasks/progress";
-import { runStep, stepSchema } from "./tasks/steps";
+import { runStep, sessionSchema, stepSchema } from "./tasks/steps";
 import { currentTurn } from "./tasks/turn-context";
 
 const launcher = defineComponent({
@@ -224,6 +224,18 @@ export function createAiAgentPlugin(
             if (!host)
               throw new PluginRequestError("The assistant is stopped", 409);
             return runStep(host, turns, step);
+          },
+        }),
+      );
+      registry.action(
+        defineAction({
+          id: "run-session",
+          input: sessionSchema,
+          permission: "execute",
+          run: (session) => {
+            if (!host)
+              throw new PluginRequestError("The assistant is stopped", 409);
+            return runStep(host, turns, session, true);
           },
         }),
       );

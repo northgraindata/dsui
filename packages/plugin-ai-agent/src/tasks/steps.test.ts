@@ -9,7 +9,7 @@ import type { ChatTransport } from "../chat/transports/types";
 import { history } from "../storage/database";
 import { TaskProgress } from "./progress";
 import { redactText } from "./redact";
-import { runStep, stepSchema } from "./steps";
+import { runStep, sessionSchema, stepSchema } from "./steps";
 import { withTurn } from "./turn-context";
 
 const nothing = () => undefined;
@@ -146,5 +146,79 @@ describe("build-data-platform skill", () => {
     expect(skill?.instructions).toContain(
       "Never\ndescribe an operation as done",
     );
+  });
+});
+
+describe("long tasks", () => {
+  const long = (over: object = {}) =>
+    sessionSchema.parse({
+      taskId: "t",
+      token: "secret",
+      prompt: "Go",
+      ...over,
+    });
+
+  it("goes on in the same conversation, from its own notes", async () => {
+    const { context } = harness();
+    const seen: { messages: number; sent: string }[] = [];
+    const turns = runtime(
+      async ({ conversation, session, onText, onCost, onUsage }) => {
+        seen.push({
+          messages: conversation.messages.length,
+          sent: conversation.messages.at(-2)?.text ?? "",
+        });
+        if (seen.length === 1) session?.notes("GSC fails in gsc.py line 55");
+        else
+          session?.end({
+            kind: "finish",
+            status: "done",
+            summary: "Fixed",
+            evidence: ["dbt build passed"],
+            notChecked: [],
+          });
+        onUsage?.(1_000);
+        onCost?.(0.4);
+        onText("ok");
+      },
+    );
+
+    const first = await runStep(context, turns, long(), true);
+    expect(first.session).toBeUndefined();
+    expect(first.notes).toBe("GSC fails in gsc.py line 55");
+    expect(first.usage).toEqual({ tokens: 1_000, costUsd: 0.4 });
+
+    const second = await runStep(
+      context,
+      turns,
+      long({ prompt: "Continue." }),
+      true,
+    );
+    expect(second.session).toMatchObject({ kind: "finish", status: "done" });
+    expect(seen[1]?.messages).toBe(4);
+    expect(seen[1]?.sent).toContain("Continue.");
+    expect(seen[1]?.sent).toContain("GSC fails in gsc.py line 55");
+  });
+
+  it("keeps each task's conversation apart and out of the chat history", async () => {
+    const { context } = harness();
+    const lengths: number[] = [];
+    const turns = runtime(async ({ conversation, onText }) => {
+      lengths.push(conversation.messages.length);
+      onText("ok");
+    });
+    await runStep(context, turns, long({ taskId: "a" }), true);
+    await runStep(context, turns, long({ taskId: "b" }), true);
+    expect(lengths).toEqual([2, 2]);
+    expect(await history(context)).toEqual([]);
+  });
+
+  it("is told when it has spent what it may", async () => {
+    const { context } = harness();
+    const turns = runtime(async ({ session, onText }) => {
+      session?.end({ kind: "limit", limit: "cost" });
+      onText("stopped");
+    });
+    const result = await runStep(context, turns, long({ maxCostUsd: 2 }), true);
+    expect(result.session).toEqual({ kind: "limit", limit: "cost" });
   });
 });

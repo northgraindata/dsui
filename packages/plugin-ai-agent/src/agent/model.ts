@@ -51,6 +51,8 @@ export const configSchema = z.object({
   timeoutSeconds: z.number().int().min(10).max(600).default(120),
   /** Lets the assistant read public web pages, such as a vendor's API docs. */
   allowWebFetch: z.boolean().default(true),
+  /** Search the web in long tasks, where the model provider offers it. */
+  allowWebSearch: z.boolean().default(true),
   allowActionExecution: z.boolean().default(true),
   /** False keeps everyone from turning on "Always allow". */
   allowAutoMode: z.boolean().default(true),
@@ -176,6 +178,8 @@ export const conversationSchema = z.object({
     .optional(),
   /** Set for a task step, which is not a chat of anyone's. */
   step: z.object({ taskId: z.string() }).optional(),
+  /** What a long task wrote down for itself, to start from after an interruption. */
+  notes: z.string().optional(),
   modelKey: z.string().optional(),
   serviceIds: z.array(z.string()),
   accessedServiceIds: z.array(z.string()).default([]),
