@@ -325,6 +325,24 @@ describe("chat bridge", () => {
     expect(chat.texts()).toEqual([]);
   });
 
+  it("adds the debug line only under answers to the people who asked for it", async () => {
+    const chat = harness({ chat: { debugUsers: ["U9"] } });
+    await chat.say({ userId: "U9" });
+    await chat.until(() =>
+      chat.texts().some((text) => text.includes("debug:")),
+    );
+    const line = chat.texts().find((text) => text.includes("debug:")) ?? "";
+    expect(line.startsWith("Done")).toBe(true);
+    expect(line).toContain("DSUI ");
+    expect(line).toContain("no tools");
+
+    await chat.say({ userId: "U1" });
+    await chat.until(() => chat.texts().length > 1);
+    expect(chat.texts().filter((text) => text.includes("debug:"))).toHaveLength(
+      1,
+    );
+  });
+
   it("stays out of channels it is not allowed in, and out of DMs", async () => {
     const chat = harness({ chat: { allowedChannels: ["C2"] } });
     await chat.say({});
