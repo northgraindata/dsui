@@ -29,7 +29,12 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
-const change = { pluginId: "target", actionId: "change", input: {} };
+const change = {
+  pluginId: "target",
+  actionId: "change",
+  input: {},
+  summary: "Change the target in the test",
+};
 
 async function host(
   model: (execute: Execute) => Promise<void>,
@@ -316,6 +321,7 @@ test("a step cannot start steps or give a person's answer through other plugins"
         pluginId,
         actionId,
         input: {},
+        summary: "Start a step in the test",
       }).catch((error: Error) => refused.push(error.message));
   });
 

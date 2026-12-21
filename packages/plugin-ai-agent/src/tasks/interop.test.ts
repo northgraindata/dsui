@@ -239,6 +239,7 @@ const action = (actionId: string) => ({
   serviceId: "db",
   actionId,
   input: {},
+  summary: "Run the action in the test",
 });
 
 describe("run-step in the host", () => {
@@ -409,6 +410,7 @@ describe("who a step acts for", () => {
     actionId: "apply-changes",
     // Whatever the model puts in its input, it names nobody.
     input: { principalId: "mallory" },
+    summary: "Apply the changes in the test",
   };
   const run = async (over: Call, owner: () => string | undefined) => {
     const results: unknown[] = [];
