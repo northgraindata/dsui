@@ -190,7 +190,13 @@ export async function executeTool(
     }
     case "list_plugins":
       toolInputSchemas.list_plugins.parse(raw);
-      return { plugins: await context.plugins.list() };
+      // The icons are inline images of several KB each. A dozen of them push
+      // the list over the output limit, and the model reports it as cut off.
+      return {
+        plugins: (await context.plugins.list()).map(
+          ({ iconUrl: _icon, ...plugin }) => plugin,
+        ),
+      };
     case "search_workspace_resources": {
       const input = toolInputSchemas.search_workspace_resources.parse(raw);
       const page = input.serviceIds

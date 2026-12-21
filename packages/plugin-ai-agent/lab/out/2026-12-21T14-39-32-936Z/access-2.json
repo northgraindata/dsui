@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "access",
+    "say": "do czego masz dostep?"
+  },
+  "run": {
+    "answer": "Mam dostęp do czterech usług w tym workspace'ie:\n\n- **Lakehouse Airflow**: harmonogram i uruchomienia pipeline'ów (Airflow)\n- **Lakehouse ClickHouse**: baza analityczna (ClickHouse)\n- **Lakehouse dbt**: modele i transformacje dbt\n- **Lakehouse PostgreSQL**: baza relacyjna (PostgreSQL)\n\nZ wtyczek widzę AI assistant, AI employees i AI diagnostics. Odpowiedź z listą wtyczek została ucięta, więc nie mam pełnego spisu i nie wiem, czy są kolejne. Wiem też, że mogę czytać zasoby i metadane tych usług, sprawdzać ich stan i zdrowie oraz wykonywać ich akcje, jeśli o to poprosisz. Dostęp do repozytoriów kodu nie wynika z tego, co wyświetliło mi się w tej turze, więc nie potwierdzam go.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": true,
+        "chars": 24116
+      }
+    ],
+    "costUsd": 0.00088789,
+    "ms": 5161,
+    "calls": []
+  },
+  "problems": ["a tool result was cut off before the model saw it"]
+}

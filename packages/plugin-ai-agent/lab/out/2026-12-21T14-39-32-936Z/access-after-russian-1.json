@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "access-after-russian",
+    "say": "do czego masz dostep?"
+  },
+  "run": {
+    "answer": "Mam dostęp do czterech usług w tym workspace: **Lakehouse Airflow**, **Lakehouse ClickHouse**, **Lakehouse dbt** i **Lakehouse PostgreSQL**. Mogę w nich czytać zasoby i metadane, sprawdzać stan i działanie usług, a przy wykonywalnych akcjach je uruchamiać, po zatwierdzeniu zmiany.\n\nZ pluginów widzę **AI assistant**, **AI employees** i **AI diagnostics**. Odpowiedź z listy pluginów została ucięta, więc nie mam pełnego spisu. Nie sprawdzałem jeszcze, czy jest wśród nich repozytorium kodu, które pozwoliłoby czytać pliki dbt i DAG-i Airflow.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": true,
+        "chars": 24116
+      }
+    ],
+    "costUsd": 0.003543295,
+    "ms": 4634,
+    "calls": []
+  },
+  "problems": ["a tool result was cut off before the model saw it"]
+}

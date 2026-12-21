@@ -41,7 +41,12 @@ import {
   localDirectory,
   localFolders,
 } from "./providers";
-import { draftChangeSchema, mergeChange, openDraftChange } from "./publish";
+import {
+  approveChange,
+  draftChangeSchema,
+  mergeChange,
+  openDraftChange,
+} from "./publish";
 
 async function requireService(
   context: Context,
@@ -260,6 +265,22 @@ export function createCodeRepositoryPlugin() {
               revision: item.revision,
             });
             return merged;
+          },
+        }),
+      );
+      registry.action(
+        defineAction({
+          id: "approve-change",
+          input: locatorSchema.extend({ number: z.number().int().positive() }),
+          permission: "execute",
+          run: async (input, context: Context) => {
+            const item = await requireConnection(context, input, "execute");
+            return approveChange(
+              context.config,
+              item,
+              input.number,
+              AbortSignal.timeout(60_000),
+            );
           },
         }),
       );

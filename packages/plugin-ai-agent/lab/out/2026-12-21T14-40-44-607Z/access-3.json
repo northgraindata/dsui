@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "access",
+    "say": "do czego masz dostep?"
+  },
+  "run": {
+    "answer": "Mam dostęp do czterech usług i do wtyczek w workspace.\n\n- **Usługi danych:** Lakehouse Airflow (orkiestracja), Lakehouse ClickHouse, Lakehouse PostgreSQL oraz Lakehouse dbt. Mogę czytać ich zasoby, metadane, uruchomienia i logi oraz wykonywać akcje, które te usługi udostępniają.\n- **Kod:** wtyczka Code repositories, która pozwala czytać pliki repozytoriów (np. workflow, kod dbt, konfigurację) i otwierać zmiany jako pull request.\n- **Inne wtyczki:** Incidents, Data monitors, Ontology, Knowledge, Timeline, Notifications i AI diagnostics. Do nich sięgam, gdy są potrzebne do konkretnego zadania.\n\nNie sprawdzałem jeszcze stanu tych usług, więc nie mogę na razie powiedzieć, czy są zdrowe. Mogę to zrobić, jeśli chcesz.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": false,
+        "chars": 917
+      }
+    ],
+    "costUsd": 0.00052992,
+    "ms": 3663,
+    "calls": []
+  },
+  "problems": []
+}

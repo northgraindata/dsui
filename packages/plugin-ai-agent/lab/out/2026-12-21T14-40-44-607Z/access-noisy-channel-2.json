@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "access-noisy-channel",
+    "say": "do czego masz dostep?"
+  },
+  "run": {
+    "answer": "Mam dostęp do czterech usług w tym workspace'ie i do dwunastu pluginów. Samych danych jeszcze nie czytałem, sprawdziłem tylko katalogi.\n\n**Usługi:**\n- **Lakehouse Airflow**: harmonogramy i uruchomienia DAG-ów, logi zadań.\n- **Lakehouse ClickHouse**: zapytania i metadane tabel w ClickHouse.\n- **Lakehouse dbt**: modele dbt, ich uruchomienia i wyniki.\n- **Lakehouse PostgreSQL**: zapytania i metadane tabel w PostgreSQL.\n\n**Pluginy:**\n- **AI assistant** i **AI employees**: pomoc w pracy i zadania dla agentów AI.\n- **AI diagnostics**: diagnostyka problemów w potokach.\n- **Code repositories**: czytanie podłączonych repozytoriów kodu (dbt, Airflow, konfiguracja) i otwieranie pull requestów.\n- **Incidents**: incydenty.\n- **Knowledge**: baza wiedzy zespołu.\n- **MCP**: zewnętrzne narzędzia przez MCP.\n- **Data monitors**: monitory jakości danych.\n- **Notifications**: powiadomienia.\n- **Ontology**: słownik pojęć i definicji metryk.\n- **Timeline**: oś czasu zdarzeń.\n- **Auth**: uwierzytelnianie i uprawnienia.\n\nMogę też uruchamiać operacje, które usługi i pluginy udostępniają, ale zmiany idą przez zatwierdzenie pod wiadomością. Uprawnienia sprawdza system dla Twojego konta, więc jeśli coś zostanie odrzucone, napiszę, kogo poprosić o dostęp.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": false,
+        "chars": 917
+      }
+    ],
+    "costUsd": 0.00072876,
+    "ms": 5429,
+    "calls": []
+  },
+  "problems": []
+}

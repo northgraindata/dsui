@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "access-after-russian",
+    "say": "do czego masz dostep?"
+  },
+  "run": {
+    "answer": "Mam dostęp do czterech usług w tym workspace:\n\n- **Lakehouse Airflow** (Airflow): orkiestracja pipelineów.\n- **Lakehouse ClickHouse** (ClickHouse): baza analityczna.\n- **Lakehouse dbt** (dbt): modele i transformacje.\n- **Lakehouse PostgreSQL** (PostgreSQL): relacyjna baza.\n\nWidzę też 12 wtyczek, które są gotowe do użycia: AI assistant, AI employees, AI diagnostics, Code repositories, Incidents, Knowledge, MCP, Data monitors, Notifications, Ontology, Timeline i Auth.\n\nSprawdziłem na razie tylko listę usług i wtyczek. Nie czytałem jeszcze zasobów ani danych z żadnej z nich, więc nie wiem, co dokładnie w każdej jest dostępne do odczytu. Mogę to sprawdzić, jeśli powiesz, od czego zacząć.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": false,
+        "chars": 917
+      }
+    ],
+    "costUsd": 0.00057456,
+    "ms": 3944,
+    "calls": []
+  },
+  "problems": []
+}

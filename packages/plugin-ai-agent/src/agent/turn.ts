@@ -440,21 +440,18 @@ export class TurnRunner {
                   controller.signal.throwIfAborted();
                 }
               }
+              // A step that names a person has to prove it, on every call. One
+              // that names nobody, such as a task a bot started in chat, is
+              // judged by the gate alone: the role it runs under and the
+              // provider's own rules.
               if (
                 gate &&
+                turn.principalId &&
                 (name === "query_plugin_resource" ||
                   name === "execute_plugin_action")
               ) {
-                const { pluginId } = Object(raw) as { pluginId?: unknown };
-                const open =
-                  pluginId === context.pluginId ||
-                  pluginId === context.config.tasks.plugin;
-                // The host checks no person for a plugin, so without a
-                // confirmed one only the assistant and the tasks are open.
-                const identity = turn.principalId
-                  ? await gate.identify()
-                  : { refusal: "This step acts for no confirmed person." };
-                if (identity.refusal && (turn.principalId || !open)) {
+                const identity = await gate.identify();
+                if (identity.refusal) {
                   tool.status = "declined";
                   tool.output = {
                     error: `${identity.refusal} It may not use this plugin.`,

@@ -44,6 +44,7 @@ function harness() {
           name: "Capability plugin",
           version: "1.0.0",
           status: "ready",
+          iconUrl: `data:image/webp;base64,${"A".repeat(9000)}`,
         },
       ],
       listResources: async () => [
@@ -126,6 +127,10 @@ describe("generic plugin tools", () => {
     expect(await executeTool(context, [], "list_plugins", {})).toMatchObject({
       plugins: [{ id: "capability-plugin" }],
     });
+    const listed = (await executeTool(context, [], "list_plugins", {})) as {
+      plugins: object[];
+    };
+    expect(listed.plugins.every((plugin) => !("iconUrl" in plugin))).toBe(true);
     expect(
       await executeTool(context, [], "list_plugin_resources", {
         pluginId: "capability-plugin",

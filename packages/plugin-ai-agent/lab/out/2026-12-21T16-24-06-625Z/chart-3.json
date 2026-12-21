@@ -1,0 +1,78 @@
+{
+  "item": {
+    "id": "chart",
+    "say": "pokaż wykres uruchomień pipeline'u z ostatnich 7 dni, udane i nieudane"
+  },
+  "run": {
+    "answer": "Z ostatnich 7 dni (15–21 grudnia 2026) w Lakehouse Airflow zanotowano 84 uruchomienia: 74 udane i 10 nieudanych. Wykres z podziałem dziennym jest pod wiadomością.\n\nNajwięcej błędów było 17 grudnia (4) i 21 grudnia (3). 19 grudnia były 2, a 15 grudnia 1. 16, 18 i 20 grudnia nie miały żadnej porażki.\n\nDane pochodzą z zasobu `runs` usługi Lakehouse Airflow. Nie sprawdzałem jeszcze przyczyn błędów w logach ani w kodzie. Jeśli chcesz, mogę to zrobić.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": false,
+        "chars": 917
+      },
+      {
+        "name": "search_workspace_resources",
+        "status": "completed",
+        "truncated": false,
+        "chars": 32
+      },
+      {
+        "name": "list_resources",
+        "status": "completed",
+        "truncated": false,
+        "chars": 166
+      },
+      {
+        "name": "query_resource",
+        "status": "completed",
+        "truncated": false,
+        "chars": 421
+      },
+      {
+        "name": "show_card",
+        "status": "completed",
+        "truncated": false,
+        "chars": 149
+      }
+    ],
+    "cards": [
+      {
+        "name": "dsui-chart-1.png",
+        "bytes": 816948
+      }
+    ],
+    "costUsd": 0.00151883,
+    "ms": 9777,
+    "calls": [
+      {
+        "name": "listResources",
+        "input": "svc-347a453f-4caf-465f-8112-0e50a43f7dbc"
+      },
+      {
+        "name": "listResources",
+        "input": "svc-347a453f-4caf-465f-8112-0e50a43f7dbc"
+      },
+      {
+        "name": "listResources",
+        "input": "svc-347a453f-4caf-465f-8112-0e50a43f7dbc"
+      },
+      {
+        "name": "queryResource",
+        "input": {
+          "id": "svc-347a453f-4caf-465f-8112-0e50a43f7dbc",
+          "resource": "runs",
+          "input": {}
+        }
+      }
+    ]
+  },
+  "problems": []
+}

@@ -1,6 +1,11 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { type Connection, configSchema, connectionSchema } from "./model";
-import { draftChangeSchema, mergeChange, openDraftChange } from "./publish";
+import {
+  approveChange,
+  draftChangeSchema,
+  mergeChange,
+  openDraftChange,
+} from "./publish";
 
 const version = "a".repeat(40);
 const item: Connection = {
@@ -32,7 +37,7 @@ afterEach(() => {
   sent.length = 0;
 });
 
-function github(head: string) {
+function github(head: string, mergeStatus = 200) {
   const spy = spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
       async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
@@ -50,6 +55,11 @@ function github(head: string) {
           return Response.json({ object: { sha: head } });
         if (path.startsWith("/git/trees/"))
           return Response.json({ truncated: false, tree: [] });
+        if (path.endsWith("/merge"))
+          return Response.json(
+            { sha: "b".repeat(40) },
+            { status: mergeStatus },
+          );
         if (path === "/pulls")
           return Response.json({
             html_url: "https://github.test/1",
@@ -104,4 +114,61 @@ test("merges its pull request at once when asked to", async () => {
     method: "PUT",
     body: { merge_method: "squash" },
   });
+});
+
+function answering(status: number) {
+  const spy = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+        const path = String(input).replace(
+          "https://api.github.com/repos/org/repo",
+          "",
+        );
+        if (init?.body)
+          sent.push({
+            path,
+            method: init.method ?? "GET",
+            body: JSON.parse(String(init.body)),
+          });
+        return Response.json({}, { status });
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    ),
+  );
+  restore = () => spy.mockRestore();
+}
+
+test("approves a pull request", async () => {
+  answering(200);
+  const result = await approveChange(
+    config,
+    item,
+    7,
+    AbortSignal.timeout(5_000),
+  );
+  expect(result).toEqual({ approved: true });
+  expect(sent[0]).toMatchObject({
+    path: "/pulls/7/reviews",
+    method: "POST",
+    body: { event: "APPROVE" },
+  });
+});
+
+test("says a person must approve when GitHub refuses the review", async () => {
+  answering(422);
+  const result = await approveChange(
+    config,
+    item,
+    7,
+    AbortSignal.timeout(5_000),
+  );
+  expect(result.approved).toBe(false);
+  expect(result.reason).toContain("Ask a person to approve");
+});
+
+test("a merge GitHub holds back names the open pull request and asks for an approval", async () => {
+  github(version, 405);
+  await expect(
+    mergeChange(config, item, change, "1234", AbortSignal.timeout(5_000)),
+  ).rejects.toThrow("https://github.test/1");
 });

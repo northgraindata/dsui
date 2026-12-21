@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "unknown-service",
+    "say": "sprawdz health serwisu Snowflake"
+  },
+  "run": {
+    "answer": "W tym workspace nie ma serwisu Snowflake. Lista widocznych dla Ciebie serwisów to: Lakehouse Airflow, Lakehouse ClickHouse, Lakehouse dbt i Lakehouse PostgreSQL. Nie sprawdzałem health żadnego z nich, bo nie są to to, o co pytasz.\n\nJeśli Snowflake ma być podłączony, potrzebny jest adapter Snowflake dodany przez administratora workspace. Jeśli jest pod inną nazwą albo nie masz do niego dostępu, daj znać, a sprawdzę ponownie. Mogę też od razu zrobić health check dla któregoś z czterech serwisów powyżej.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": false,
+        "chars": 917
+      }
+    ],
+    "costUsd": 0.000577635,
+    "ms": 3592,
+    "calls": []
+  },
+  "problems": []
+}
