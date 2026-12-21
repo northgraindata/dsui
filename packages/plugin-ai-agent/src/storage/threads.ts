@@ -35,3 +35,8 @@ export function linkThread(
     )
     .run(key, conversationId, Date.now());
 }
+
+/** Ends the link, so the next message in this thread starts a new conversation. */
+export function unlinkThread(context: PluginContext<Config>, key: string) {
+  database(context).query("DELETE FROM chat_threads WHERE key=?").run(key);
+}

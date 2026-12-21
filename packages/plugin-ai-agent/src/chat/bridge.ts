@@ -9,8 +9,9 @@ import type { TurnRunner } from "../agent/turn";
 import { MAX_CONVERSATION_ATTACHMENT_BYTES } from "../attachments/attachments";
 import { drawCards } from "../cards/cards";
 import { owner, save } from "../storage/database";
-import { findThread, linkThread } from "../storage/threads";
+import { findThread, linkThread, unlinkThread } from "../storage/threads";
 import { type Progress, TaskProgress } from "../tasks/progress";
+import { afterClear, CLEAR_MARKER, isClearCommand } from "./clear";
 import { debugFooter } from "./debug";
 import { chatUploads } from "./files";
 import type { ChatOrigin } from "./origin";
@@ -218,6 +219,13 @@ export class ChatBridge {
       threadId: message.threadId,
       messageId: message.messageId,
     };
+    // "clear" starts over: the marker is what the next question reads back to.
+    if (isClearCommand(message.text)) {
+      // In a thread or a DM it also ends the conversation held there.
+      unlinkThread(this.context, key);
+      await transport.post(target, { text: CLEAR_MARKER });
+      return;
+    }
     const runAs = this.context.access.runAs;
     if (!runAs) throw new Error("This DSUI version cannot run chat requests");
     await runAs(role, () =>
@@ -256,6 +264,7 @@ export class ChatBridge {
     for (const id of earlier?.accessedServiceIds ?? [])
       await context.access.require(id, "inspect");
     const around = await this.surroundings(transport, message);
+    around.earlier = afterClear(around.earlier);
     const used = (earlier?.messages ?? [])
       .flatMap((item) => item.attachments)
       .reduce((total, { size }) => total + size, 0);

@@ -343,6 +343,21 @@ describe("chat bridge", () => {
     );
   });
 
+  it("clear answers with the marker, asks nothing of the model and ends the thread's conversation", async () => {
+    const chat = harness();
+    await chat.say({ text: "do czego masz dostep?" });
+    await chat.until(() => chat.texts().includes("Done"));
+    const before = chat.ran.length;
+    await chat.say({ text: "clear", threadId: "m1" });
+    await chat.until(() =>
+      chat.texts().some((text) => text.includes("Context cleared")),
+    );
+    expect(chat.ran.length).toBe(before);
+    expect(
+      chat.texts().filter((text) => text.includes("Context cleared")),
+    ).toHaveLength(1);
+  });
+
   it("stays out of channels it is not allowed in, and out of DMs", async () => {
     const chat = harness({ chat: { allowedChannels: ["C2"] } });
     await chat.say({});
