@@ -518,6 +518,24 @@ export class RemoteBackend implements AdapterBackend {
     };
   }
 
+  async readCosts(
+    connection: unknown,
+    operation: "usage" | "workloads" | "findings",
+    input: unknown,
+    options: { signal?: AbortSignal; timeoutMs: number },
+    context?: AdapterExecutionContext,
+  ): Promise<unknown> {
+    return this.request({
+      method: "costs",
+      connection,
+      target: operation,
+      input,
+      signal: options.signal,
+      timeoutMs: options.timeoutMs,
+      persistenceNamespace: context?.persistenceNamespace,
+    });
+  }
+
   async listDatasets(
     connection: unknown,
     input: { cursor?: string; limit: number },

@@ -1,0 +1,56 @@
+---
+title: Costs
+description: Reference for the optional costs capability, which lets an adapter report metered usage, billed amounts, expensive work, and ways to spend less.
+contentType: reference
+---
+
+An adapter can say what its system costs. A plugin uses that to add up spend across services without knowing which system sits behind each one. The capability is optional. An adapter that doesn't declare it works as before.
+
+## Declare the capability
+
+Pass `costs` to `defineAdapter`. `usage` is required. `workloads` and `findings` are optional. Every function receives the adapter's context as its last argument.
+
+```ts
+import { defineAdapter } from "@northgraindata/dsui-adapter-sdk";
+
+export default defineAdapter({
+  // …
+  costs: {
+    usage: (range, ctx) => ctx.client.usage(range),
+    workloads: ({ range, limit }, ctx) => ctx.client.topQueries(range, limit),
+    findings: (ctx) => ctx.client.savings(),
+  },
+});
+```
+
+DSUI announces the capability to plugins as `costs` in the service's `capabilities`.
+
+## Report usage
+
+`usage` receives `from` and `to` as `YYYY-MM-DD` UTC days, both included, at most 400 days apart. It returns one of three answers:
+
+| `status` | When to return it |
+| --- | --- |
+| `ok` | With `units` and `records` |
+| `not-billed` | This connection has no bill, such as a self-hosted install. Give a `reason` |
+| `not-configured` | The connection works but lacks something billing needs. Name what is `missing` and give a `hint` |
+
+Return `not-configured` for a missing optional setting or grant instead of throwing, so a plugin can ask the person to add it. Keep billing credentials as optional connection fields, so that the service works without them.
+
+A record has a `day`, a `resource`, a `category`, and optional `tags`. It also has either a billed `amount` in USD, or a `unit` and a `quantity`. Declare each unit once in `units` with an `id`, a `label`, and a `listPrice` in USD. Omit `listPrice` when the vendor publishes none.
+
+## Report expensive work
+
+`workloads` returns the most expensive work in a range. Each entry names a `resource` from the usage records and its `share` of that resource's cost, from 0 to 1.
+
+## Suggest savings
+
+Each finding has a stable `id`, a `title`, a `resource`, `evidence`, an `effort` of `action`, `config`, or `code`, and the monthly `saving`. Give the saving as a `unit` and a `quantity` so that it is priced like the usage. A finding can name an `action` of the same adapter, with its input, that applies it.
+
+## Keep reads safe
+
+Answer from billing, metering, history, or catalog views, and don't scan data. Don't change anything, and don't wake a suspended service. Where a system can't answer without starting compute, say so in your adapter's documentation.
+
+The host validates every answer against these schemas. A call stops after 60 seconds unless the plugin asks for longer, and the host caps it at 180 seconds.
+
+Plugins read costs with `context.services.costs`. See [Host capabilities](/docs/plugin-sdk/host-capabilities).
