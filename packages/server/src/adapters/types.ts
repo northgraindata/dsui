@@ -210,6 +210,17 @@ export interface AdapterBackend {
     options: { signal?: AbortSignal; timeoutMs: number },
     context?: AdapterExecutionContext,
   ): Promise<DatasetObservation[]>;
+  /**
+   * One read of an adapter that declares `costs`. The caller validates the
+   * answer against the schema of the operation it asked for.
+   */
+  readCosts?(
+    connection: unknown,
+    operation: "usage" | "workloads" | "findings",
+    input: unknown,
+    options: { signal?: AbortSignal; timeoutMs: number },
+    context?: AdapterExecutionContext,
+  ): Promise<unknown>;
 }
 
 /** One HTTP request for an adapter route, with its body already on disk. */

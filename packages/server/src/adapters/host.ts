@@ -8,7 +8,8 @@ export type HostMethod =
   | "action"
   | "job"
   | "route"
-  | "datasets";
+  | "datasets"
+  | "costs";
 
 export interface AdapterHostRequest {
   id?: string | number;

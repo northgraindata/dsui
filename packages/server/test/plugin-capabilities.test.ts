@@ -52,6 +52,7 @@ test("plugins can discover and invoke other plugin capabilities with host permis
           id: "change",
           input: z.object({ value: z.string() }),
           permission: "execute",
+          preview: ({ value }) => ({ title: `Change the value to ${value}` }),
           run: ({ value }) => ({ changed: value }),
         }),
       );
@@ -91,6 +92,15 @@ test("plugins can discover and invoke other plugin capabilities with host permis
           permission: "inspect",
           run: ({ value }, context) =>
             context.plugins.executeAction("target", "change", { value }),
+        }),
+      );
+      registry.action(
+        defineAction({
+          id: "preview-target",
+          input: z.object({ value: z.string() }),
+          permission: "inspect",
+          run: ({ value }, context) =>
+            context.plugins.previewAction?.("target", "change", { value }),
         }),
       );
     },
@@ -141,8 +151,16 @@ test("plugins can discover and invoke other plugin capabilities with host permis
     expect(result.actions[0]).toMatchObject({
       id: "change",
       permission: "execute",
+      previews: true,
     });
     expect(result.data).toEqual({ value: "host-result" });
+    const previewed = await call("preview-target", { value: "allowed" });
+    expect(previewed.status).toBe(200);
+    expect((await previewed.json()).data).toEqual({
+      title: "Change the value to allowed",
+      details: [],
+      changes: [],
+    });
     const executed = await call("execute-target", { value: "allowed" });
     expect(executed.status).toBe(200);
     expect(await executed.json()).toMatchObject({
@@ -158,6 +176,10 @@ test("plugins can discover and invoke other plugin capabilities with host permis
     role = "viewer";
     const denied = await call("execute-target", { value: "blocked" });
     expect(denied.status).toBe(403);
+    // A preview can read what the action touches, so it is held to the same
+    // permission as running it.
+    const unseen = await call("preview-target", { value: "blocked" });
+    expect(unseen.status).toBe(403);
   } finally {
     await runtime.close();
     await rm(root, { recursive: true, force: true });

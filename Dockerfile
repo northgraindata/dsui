@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM oven/bun:1.3.12@sha256:8956c7667fa17beb6e3c664115e66bdacfe502da5d99603626e74c197bdef160 AS build
+FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS build
 WORKDIR /src
 ARG DSUI_VERSION=0.1.0-dev
 ARG DSUI_WEB_BASE_PATH=/
@@ -27,7 +27,7 @@ RUN mkdir -p /out/data /out/runtime/plugins && \
   bun -e "import { prepareSdk } from './packages/server/src/adapters/sdk.ts'; import { sdkVersions } from './scripts/release-packages.ts'; await prepareSdk('packages', '/app/sdk'); await Bun.write('/out/sdk-versions.json', JSON.stringify(await sdkVersions()));" && \
   bun packages/server/src/image-dependencies.ts collect /src /out/image-dependencies.json
 
-FROM oven/bun:1.3.12@sha256:8956c7667fa17beb6e3c664115e66bdacfe502da5d99603626e74c197bdef160
+FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18
 WORKDIR /app
 ARG DSUI_WEB_BASE_PATH=/
 ENV PIPX_BIN_DIR=/usr/local/bin \

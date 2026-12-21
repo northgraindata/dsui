@@ -188,7 +188,12 @@ function harness({
   };
 }
 
-const wipe = { serviceId: "db", actionId: "wipe", input: {} };
+const wipe = {
+  serviceId: "db",
+  actionId: "wipe",
+  input: {},
+  summary: "Wipes the db service.",
+};
 
 describe("chat bridge", () => {
   it("answers a mention and keeps the thread as one conversation", async () => {
@@ -339,12 +344,17 @@ describe("chat bridge", () => {
     const chat = harness({ calls: [wipe] });
     await chat.say({});
     await chat.until(() => Boolean(chat.button()));
+    expect(chat.texts()).toContain(
+      "**Wipe in Database**?\nWipes the db service.\n```\n{}\n```",
+    );
     const approve = chat.button()?.[0]?.value ?? "";
     expect(chat.press("U2", approve)).toContain("Only the person");
     expect(chat.ran).toEqual([]);
     expect(chat.press("U1", approve)).toBeUndefined();
     await chat.until(() => chat.ran.includes("wipe"));
-    await chat.until(() => chat.texts().includes("Approved: **wipe on db**"));
+    await chat.until(() =>
+      chat.texts().includes("Approved: **Wipe in Database**"),
+    );
     expect(chat.press("U1", approve)).toContain("no longer waiting");
   });
 

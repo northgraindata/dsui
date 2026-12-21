@@ -23,6 +23,8 @@ export type DagsterConfig =
 
 export interface DagsterContext {
   client: DagsterClient;
+  /** Only Dagster+ sends a bill. */
+  plus: boolean;
 }
 
 export interface DagsterRepository {
