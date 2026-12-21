@@ -94,7 +94,9 @@ In Slack this needs the `files:write` scope, so add it to an app you created ear
 ## Approve actions
 
 The assistant waits for you before it runs an action.
-The chat shows the action, the service, and everything the action would be run with.
+It says in its own words what the action changes and why.
+When the action can describe its outcome, the chat shows that, such as the repository, the branch, and the diff of each file a pull request would change.
+Otherwise it shows everything the action would be run with.
 Choose **Allow once**, **Always allow**, or **Decline**.
 **Always allow** switches you to the automatic mode of the same name, so the assistant stops asking about any action.
 
@@ -215,9 +217,10 @@ plugins:
 If DSUI can't connect, it logs `Could not connect slack` or `Could not connect discord` and starts without that bot.
 
 Actions that a plugin or adapter declares safe run without asking.
-When any other action needs approval, the bot posts **Approve** and **Decline** buttons.
-Only the person who asked can use them.
-If the input of an action is too long to show in one message, the bot offers only **Decline**.
+When any other action needs approval, the bot says what the action changes and why, and posts **Approve** and **Decline** buttons.
+For a pull request it lists each file with the lines added and removed, and shows the diff when it fits in one message.
+Only the person who asked can use the buttons.
+If an action can't describe its outcome and its input is too long to show in one message, the bot offers only **Decline**.
 **Always allow** isn't available in chat.
 
 You can attach files to your message, with the same types and limits as in the workspace.

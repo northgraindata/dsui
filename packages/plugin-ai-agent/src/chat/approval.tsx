@@ -34,10 +34,30 @@ export function actionRequest(tool: ToolRun, services: readonly Service[]) {
       : value.length > 60 || value.includes("\n");
   const text = (value: unknown) =>
     typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  const preview = tool.approval?.preview;
+  if (preview)
+    return {
+      name: preview.title,
+      where:
+        preview.target ??
+        service?.name ??
+        String(args.serviceId ?? args.pluginId ?? ""),
+      iconUrl: service?.iconUrl,
+      summary: tool.approval?.summary,
+      fields: preview.details
+        .filter(({ value }) => !long(value))
+        .map(({ label, value }) => [label, value] as const),
+      blocks: preview.details
+        .filter(({ value }) => long(value))
+        .map(({ label, value }) => [label, value] as const),
+      changes: preview.changes,
+    };
   return {
     name: words(String(args.actionId ?? stepOf(tool, services).title)),
     where: service?.name ?? String(args.serviceId ?? args.pluginId ?? ""),
     iconUrl: service?.iconUrl,
+    summary: tool.approval?.summary,
+    changes: [],
     fields: entries
       .filter(([, value]) => !long(value))
       .map(([key, value]) => [words(key), text(value)] as const),
@@ -45,6 +65,53 @@ export function actionRequest(tool: ToolRun, services: readonly Service[]) {
       .filter(([, value]) => long(value))
       .map(([key, value]) => [words(key), text(value)] as const),
   };
+}
+
+type Change = NonNullable<
+  NonNullable<ToolRun["approval"]>["preview"]
+>["changes"][number];
+
+const statusTags: Record<Change["status"], string | undefined> = {
+  added: "New",
+  deleted: "Deleted",
+  modified: undefined,
+};
+
+function lineClass(line: string) {
+  if (line.startsWith("+")) return "da-diff-add";
+  if (line.startsWith("-")) return "da-diff-del";
+  if (line.startsWith("@@")) return "da-diff-hunk";
+  return undefined;
+}
+
+/** One file the action would change, opened to its diff. */
+function FileChange({ change, open }: { change: Change; open: boolean }) {
+  const tag = statusTags[change.status];
+  return (
+    <details open={open}>
+      <summary>
+        <span className="da-change-path">{change.path}</span>
+        {tag ? <span className="da-change-tag">{tag}</span> : null}
+        <span className="da-added">+{change.added}</span>
+        <span className="da-removed">−{change.removed}</span>
+      </summary>
+      {change.diff ? (
+        <pre className="da-diff">
+          {change.diff.split("\n").map((line, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: lines of one fixed diff
+            <span key={index} className={lineClass(line)}>
+              {line}
+              {"\n"}
+            </span>
+          ))}
+        </pre>
+      ) : (
+        <p className="da-diff-none">
+          The change to this file is too large to show here.
+        </p>
+      )}
+    </details>
+  );
 }
 
 export function ApprovalCard({
@@ -78,6 +145,9 @@ export function ApprovalCard({
           <span className="da-risk">May be irreversible</span>
         )}
       </header>
+      {request.summary ? (
+        <p className="da-approval-summary">{request.summary}</p>
+      ) : null}
       {request.fields.length ? (
         <dl>
           {request.fields.map(([label, value]) => (
@@ -94,6 +164,17 @@ export function ApprovalCard({
           <pre>{value}</pre>
         </figure>
       ))}
+      {request.changes.length ? (
+        <div className="da-changes">
+          {request.changes.map((change) => (
+            <FileChange
+              key={change.path}
+              change={change}
+              open={request.changes.length === 1}
+            />
+          ))}
+        </div>
+      ) : null}
       <footer>
         <ui.Button size="small" disabled={sent} onClick={() => answer("once")}>
           Allow once

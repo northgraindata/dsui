@@ -1447,6 +1447,7 @@ export class PluginRuntime {
           id: action.id,
           permission: action.permission,
           ...(action.safe ? { safe: true } : {}),
+          ...(action.preview ? { previews: true } : {}),
           ...(action.input
             ? { inputSchema: zodToJsonSchema(action.input) }
             : {}),
@@ -1482,6 +1483,19 @@ export class PluginRuntime {
             403,
           );
         return result;
+      },
+      previewAction: async (pluginId, actionId, input) => {
+        const action = this.active.has(pluginId)
+          ? this.contributions
+              .get(pluginId)
+              ?.actions.find((item) => item.id === actionId)
+          : undefined;
+        if (!action)
+          throw new PluginRequestError("Plugin action not found", 404);
+        // A preview can read what the action would touch, so it needs the
+        // same access as running it.
+        await this.requirePluginAccess(pluginId, action.permission);
+        return action.preview ? action.preview(input) : null;
       },
       executeAction: async (pluginId, actionId, input) => {
         const action = this.active.has(pluginId)

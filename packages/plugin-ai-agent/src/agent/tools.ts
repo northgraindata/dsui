@@ -17,6 +17,15 @@ import { fetchPage } from "./web";
  * The input of a resource or action has no fixed shape, so a model sometimes
  * sends the object as JSON text. Other strings pass through unchanged.
  */
+/** Read by the person asked to approve, so it has to stand on its own. */
+const actionSummary = z
+  .string()
+  .trim()
+  .min(1)
+  .max(600)
+  .describe(
+    "For the person who approves it: one or two plain sentences on what this changes, why, and what they will see afterwards. Name the thing it changes, such as the repository and file, DAG, or table, and avoid ids.",
+  );
 const targetInput = z.preprocess((value) => {
   if (typeof value !== "string" || !value.trimStart().startsWith("{"))
     return value;
@@ -74,6 +83,7 @@ export const toolInputSchemas = {
   execute_action: serviceInput.extend({
     actionId: z.string().min(1),
     input: targetInput,
+    summary: actionSummary,
   }),
   list_plugin_resources: z.object({ pluginId: z.string().min(1) }),
   query_plugin_resource: z.object({
@@ -86,6 +96,7 @@ export const toolInputSchemas = {
     pluginId: z.string().min(1),
     actionId: z.string().min(1),
     input: targetInput,
+    summary: actionSummary,
   }),
   read_resources_batch: z.object({
     requests: z.array(resourceReadInput).min(1).max(5),
