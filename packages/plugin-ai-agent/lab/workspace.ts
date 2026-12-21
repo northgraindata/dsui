@@ -104,6 +104,18 @@ export function workspace(overrides: Record<string, unknown> = {}) {
       },
       queryResource: async (id: string, resource: string, input: unknown) => {
         note("queryResource", { id, resource, input });
+        if (resource === "runs")
+          return {
+            runs: [
+              { day: "2026-12-15", succeeded: 12, failed: 1 },
+              { day: "2026-12-16", succeeded: 11, failed: 0 },
+              { day: "2026-12-17", succeeded: 9, failed: 4 },
+              { day: "2026-12-18", succeeded: 12, failed: 0 },
+              { day: "2026-12-19", succeeded: 10, failed: 2 },
+              { day: "2026-12-20", succeeded: 12, failed: 0 },
+              { day: "2026-12-21", succeeded: 8, failed: 3 },
+            ],
+          };
         return { status: "ok", note: "lab data" };
       },
       executeAction: async (id: string, action: string, input: unknown) => {

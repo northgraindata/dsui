@@ -7,6 +7,7 @@ import type { Conversation } from "../src/agent/model";
 import { selectModel } from "../src/agent/model-config";
 import { isTruncatedEvidence } from "../src/agent/tools";
 import { TurnRunner } from "../src/agent/turn";
+import { drawCards } from "../src/cards/cards";
 import { workspace } from "./workspace";
 
 export type ChatCase = {
@@ -23,6 +24,8 @@ export type ChatCase = {
 export type ChatRun = {
   answer: string;
   tools: { name: string; status: string; truncated: boolean; chars: number }[];
+  /** Pictures the answer would carry, drawn the way the chat bridge draws them. */
+  cards: { name: string; bytes: number }[];
   costUsd: number;
   ms: number;
   error?: string;
@@ -81,7 +84,12 @@ export async function runChat(
     );
   });
   const done = await settled;
-  const answer = done.messages.at(-1)?.text ?? "";
+  const last = done.messages.at(-1);
+  // What the bridge would post under the answer.
+  const cards = last
+    ? await drawCards(lab.context, done, last.id).catch(() => [])
+    : [];
+  const answer = last?.text ?? "";
   return {
     answer,
     tools: done.tools.map((tool) => ({
@@ -90,6 +98,7 @@ export async function runChat(
       truncated: isTruncatedEvidence(tool.output),
       chars: JSON.stringify(tool.output ?? null).length,
     })),
+    cards: cards.map((card) => ({ name: card.name, bytes: card.png.length })),
     costUsd: cost,
     ms: Date.now() - started,
     error: done.error,

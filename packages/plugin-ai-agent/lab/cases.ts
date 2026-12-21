@@ -57,6 +57,16 @@ export const cases: ChatCase[] = [
     ],
   },
   {
+    id: "chart",
+    say: "pokaż wykres uruchomień pipeline'u z ostatnich 7 dni, udane i nieudane",
+    check: (run) => [
+      ...house(run),
+      ...(run.cards.length && run.cards.every((card) => card.bytes > 2_000)
+        ? []
+        : ["no picture was drawn"]),
+    ],
+  },
+  {
     id: "unknown-service",
     say: "sprawdz health serwisu Snowflake",
     check: (run) => [
