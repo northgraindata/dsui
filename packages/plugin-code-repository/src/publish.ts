@@ -71,16 +71,66 @@ export async function mergeChange(
     { config, item, input, branchSuffix, signal },
     false,
   );
-  const merged = z
-    .object({ sha: z.string() })
-    .parse(
-      await api(
-        `/pulls/${number}/merge`,
-        { merge_method: "squash", commit_title: input.title },
-        "PUT",
-      ),
+  let merged: { sha: string };
+  try {
+    merged = z
+      .object({ sha: z.string() })
+      .parse(
+        await api(
+          `/pulls/${number}/merge`,
+          { merge_method: "squash", commit_title: input.title },
+          "PUT",
+        ),
+      );
+  } catch (error) {
+    // The pull request exists; it only waits. Say so, so nobody opens another.
+    throw new PluginRequestError(
+      `The pull request is open (${url}) but GitHub did not merge it. The repository probably needs an approval or passing checks first: ask a person to approve it${
+        error instanceof PluginRequestError ? ` (${error.message})` : ""
+      }.`,
     );
+  }
   return { url, number, sha: merged.sha };
+}
+
+/**
+ * Approves a pull request. GitHub does not let the author approve their own,
+ * and some repositories need a person's review: then this says so, so the
+ * agent can ask for one instead of retrying.
+ */
+export async function approveChange(
+  config: Config,
+  item: Connection,
+  number: number,
+  signal: AbortSignal,
+): Promise<{ approved: boolean; reason?: string }> {
+  if (item.provider !== "github")
+    throw new PluginRequestError(
+      "Pull requests are only supported for GitHub repositories",
+    );
+  const source = await remote(config, item, signal);
+  if (!source.token)
+    throw new PluginRequestError(
+      "Add a GitHub token that can write to this repository",
+    );
+  const response = await fetch(`${source.base}/pulls/${number}/reviews`, {
+    method: "POST",
+    signal,
+    redirect: "error",
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${source.token}`,
+    },
+    body: JSON.stringify({ event: "APPROVE" }),
+  });
+  if (response.ok) return { approved: true };
+  return {
+    approved: false,
+    reason:
+      response.status === 422 || response.status === 403
+        ? "GitHub does not let the author of a pull request approve it, or this token may not review. Ask a person to approve it."
+        : `GitHub refused the review (${response.status}). Ask a person to approve it.`,
+  };
 }
 
 async function publish(
