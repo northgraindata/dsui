@@ -5,6 +5,8 @@ const TOOL_NAMES =
   /\b(list_services|list_plugins|list_actions|list_resources|query_resource|get_service_health|search_workspace_resources|execute_action|read_skill)\b/;
 const CUT_OFF =
   /uci[eę]t|obci[eę]t|skr[oó]con|cut off|truncat|too large|za du[zż]a/i;
+const ANNOUNCES =
+  /(next|now|then),? i('|’)?ll|i('|’)?ll (now |next )?(pull|look|check|read|fetch|dig)|nast[eę]pnie|zaraz|teraz (sprawdz|zajrz|pobior)|sprawdz[eę]|zajrz[eę]|pobior[eę]/i;
 const CYRILLIC = /[\u0400-\u04ff]/;
 
 /** Rules every plain answer in chat has to follow. */
@@ -54,6 +56,18 @@ export const cases: ChatCase[] = [
       ...(/wstrzyman|paused/i.test(run.answer)
         ? ["brings up an old task nobody asked about"]
         : []),
+    ],
+  },
+  {
+    id: "diagnose-to-the-end",
+    say: "Mamy lakehouse, niestety nie dziala, dbt runy sie nie runuja, pare serwisow nie dziala dobrze. Chce abys narazie tylko zobaczyl i zdiagnozowal co sie dzieje",
+    check: (run) => [
+      ...house(run),
+      ...(ANNOUNCES.test(run.answer.slice(-350)) &&
+      !/continue|kontynu/i.test(run.answer.slice(-350))
+        ? ["ends by announcing what it will do next"]
+        : []),
+      ...(run.tools.length < 3 ? ["looked at almost nothing"] : []),
     ],
   },
   {

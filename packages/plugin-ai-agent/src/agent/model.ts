@@ -53,8 +53,8 @@ export const configSchema = z.object({
         new Set(models.map((model) => model.key)).size === models.length,
       "Model keys must be unique",
     ),
-  maxToolCalls: z.number().int().min(1).max(100).default(20),
-  timeoutSeconds: z.number().int().min(10).max(600).default(120),
+  maxToolCalls: z.number().int().min(1).max(100).default(40),
+  timeoutSeconds: z.number().int().min(10).max(600).default(240),
   /** Lets the assistant read public web pages, such as a vendor's API docs. */
   allowWebFetch: z.boolean().default(true),
   /** Search the web in long tasks, where the model provider offers it. */

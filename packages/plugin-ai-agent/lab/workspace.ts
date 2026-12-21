@@ -75,7 +75,7 @@ export function workspace(overrides: Record<string, unknown> = {}) {
         apiKey: process.env.OPENROUTER_API_KEY,
       },
       requestsPerMinute: 60,
-      maxToolCalls: 30,
+      maxToolCalls: Number(process.env.LAB_MAX_CALLS ?? 30),
       timeoutSeconds: 300,
       ...overrides,
     }) as Config,
