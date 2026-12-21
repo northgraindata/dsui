@@ -429,11 +429,11 @@ describe("who a step acts for", () => {
     expect(app.gated.map((call) => call.phase)).toEqual(["before", "after"]);
   });
 
-  it("keeps plugins closed for a step that names nobody", async () => {
+  it("leaves a step that names nobody, such as a bot's task, to the gate", async () => {
     const { app, results } = await run({}, () => "ola");
     expect(app.managed).toEqual([]);
-    expect(app.gated).toEqual([]);
-    expect(JSON.stringify(results)).toContain("may not use this plugin");
+    expect(app.gated.map((call) => call.phase)).toEqual(["before", "after"]);
+    expect(JSON.stringify(results)).not.toContain("may not use this plugin");
   });
 
   it("does not run a step whose person cannot be confirmed", async () => {
