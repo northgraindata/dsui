@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "access-after-russian",
+    "say": "do czego masz dostep?"
+  },
+  "run": {
+    "answer": "Mam dostęp do czterech usług: **Lakehouse Airflow**, **Lakehouse ClickHouse**, **Lakehouse dbt** i **Lakehouse PostgreSQL**. Mogę w nich czytać zasoby i metadane oraz sprawdzać działanie usług.\n\nWidzę też 12 wtyczek: AI assistant, AI employees, AI diagnostics, Code repositories, Incidents, Knowledge, MCP, Data monitors, Notifications, Ontology, Timeline i Auth. Na razie sprawdziłem tylko ich listę, więc nie wiem jeszcze, co dokładnie udostępniają. Najbardziej przydatna dla pracy z kodem byłaby Code repositories, bo pozwala czytać pliki dbt i Airflow oraz otwierać pull requesty, ale to trzeba jeszcze sprawdzić.\n\nMogę zacząć od dowolnej z tych rzeczy. Na przykład mogę sprawdzić stan Airflow albo ostatnie uruchomienia dbt.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": false,
+        "chars": 917
+      }
+    ],
+    "costUsd": 0.0006421549999999999,
+    "ms": 4251,
+    "calls": []
+  },
+  "problems": []
+}

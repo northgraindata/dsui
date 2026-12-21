@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "access",
+    "say": "do czego masz dostep?"
+  },
+  "run": {
+    "answer": "Mam dostęp do czterech usług i dwunastu plugınów w tym workspace'ie. Jeszcze nie czytałem ich zawartości, więc to tylko lista tego, co jest podłączone.\n\n**Usługi (dane i orkiestracja):**\n- Lakehouse Airflow\n- Lakehouse ClickHouse\n- Lakehouse dbt\n- Lakehouse PostgreSQL\n\n**Pluginy:**\n- AI assistant\n- AI employees\n- AI diagnostics\n- Code repositories (czytanie kodu i pipeline'ów, otwieranie pull requestów)\n- Incidents\n- Knowledge\n- MCP\n- Data monitors\n- Notifications\n- Ontology\n- Timeline\n- Auth\n\nWszystkie pluginy są w stanie gotowym. Mogę sprawdzić stan usług, zapytać o tabele i metryki, przejrzeć runy Airflow i modele dbt, a przy problemie przeczytać kod i zaproponować zmianę. Jeśli powiesz, od czego zacząć, zacznę od tego.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": false,
+        "chars": 917
+      }
+    ],
+    "costUsd": 0.00061042,
+    "ms": 4160,
+    "calls": []
+  },
+  "problems": []
+}

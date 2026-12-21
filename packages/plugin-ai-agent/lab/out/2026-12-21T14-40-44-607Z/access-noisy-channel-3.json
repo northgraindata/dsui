@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "access-noisy-channel",
+    "say": "do czego masz dostep?"
+  },
+  "run": {
+    "answer": "Mam dostęp do czterech usług i dwunastu wtyczek w tym workspace'ie.\n\n**Usługi:** Lakehouse Airflow, Lakehouse ClickHouse, Lakehouse dbt i Lakehouse PostgreSQL. Przez nie mogę czytać zasoby (metadane, podglądy danych, wyniki zapytań), sprawdzać ich stan i logi przebiegów oraz uruchamiać ich akcje, jeśli masz do nich uprawnienia.\n\n**Wtyczki:** AI assistant, AI employees, AI diagnostics, Code repositories, Incidents, Knowledge, MCP, Data monitors, Notifications, Ontology, Timeline i Auth. Z Code repositories mogę czytać podłączone repozytoria, w tym workflowy, kod dbt i konfigurację, oraz otwierać pull requesty. Pozostałe wtyczki opisuję tylko z nazwy, bo jeszcze nie sprawdzałem ich zasobów i akcji.\n\nZmian nie wykonuję bez zatwierdzenia przez przycisk pod wiadomością. Jeśli brakuje mi uprawnienia do któregoś zasobu albo akcji, napiszę, jakiego i kto może je nadać.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": false,
+        "chars": 917
+      }
+    ],
+    "costUsd": 0.00075226,
+    "ms": 5529,
+    "calls": []
+  },
+  "problems": []
+}

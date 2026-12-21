@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "access",
+    "say": "do czego masz dostep?"
+  },
+  "run": {
+    "answer": "Mam dostęp do czterech usług w tym workspace:\n\n- **Lakehouse Airflow** (Airflow), do harmonogramów i uruchomień pipeline'ów\n- **Lakehouse ClickHouse** (ClickHouse), do odczytu danych analitycznych\n- **Lakehouse dbt** (dbt), do projektów i modeli dbt\n- **Lakehouse PostgreSQL** (PostgreSQL), do odczytu danych relacyjnych\n\nZ pluginów widzę na razie AI assistant, AI employees i AI diagnostics. Lista pluginów przyszła obcięta, więc mogą być kolejne, których nie widzę. Mogę też czytać zasoby i wykonywać akcje, które udostępniają te usługi i pluginy, ale zakres zależy od uprawnień Twojego konta. Repozytoriów kodu nie sprawdzałem, bo nie widzę pluginu do repozytoriów.\n\nNie czytałem jeszcze zasobów ani akcji w tych usługach, więc nie wiem, co dokładnie w nich jest. Jeśli chcesz, mogę to sprawdzić teraz.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": true,
+        "chars": 24116
+      }
+    ],
+    "costUsd": 0.0047878800000000004,
+    "ms": 5173,
+    "calls": []
+  },
+  "problems": ["a tool result was cut off before the model saw it"]
+}

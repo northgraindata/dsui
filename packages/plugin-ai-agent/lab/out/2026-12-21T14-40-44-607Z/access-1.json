@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "access",
+    "say": "do czego masz dostep?"
+  },
+  "run": {
+    "answer": "Mam dostęp do czterech usług i dwunastu wtyczek. Na razie tylko sprawdziłem ich listę, nie czytałem jeszcze żadnych danych.\n\n**Usługi:**\n- Lakehouse Airflow (harmonogram zadań)\n- Lakehouse ClickHouse (baza analityczna)\n- Lakehouse dbt (modele i transformacje)\n- Lakehouse PostgreSQL (baza relacyjna)\n\n**Wtyczki (wszystkie w statusie gotowe):**\n- AI assistant, AI employees, AI diagnostics\n- Code repositories (repozytoria kodu: czytanie plików, otwieranie pull requestów)\n- Incidents (incydenty), Data monitors (monitorowanie danych), Notifications (powiadomienia)\n- Knowledge (wiedza zespołu), Ontology (słownik pojęć), Timeline (oś zdarzeń)\n- MCP, Auth\n\nMogę czytać metadane i dane z tych usług, sprawdzać ich stan i logi, przeglądać kod i konfigurację pipeline'ów, a po Twojej akceptacji wprowadzać zmiany, w tym poprawki w kodzie. Zmiany danych w źródłach robię tylko po Twojej decyzji.\n\nMogę zacząć od sprawdzenia stanu wybranej usługi albo od konkretnego pytania o dane.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": false,
+        "chars": 917
+      }
+    ],
+    "costUsd": 0.000703015,
+    "ms": 4774,
+    "calls": []
+  },
+  "problems": []
+}

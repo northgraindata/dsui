@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "access-noisy-channel",
+    "say": "do czego masz dostep?"
+  },
+  "run": {
+    "answer": "Mam dostęp do czterech usług: **Lakehouse Airflow**, **Lakehouse ClickHouse**, **Lakehouse dbt** i **Lakehouse PostgreSQL**. Mogę w nich czytać zasoby (metadane, tabele, stan i logi uruchomień), sprawdzać ich zdrowie i wykonywać ich akcje, jeśli o to poprosisz. Zmiany idą przez przycisk zatwierdzenia pod moją wiadomością, więc nic nie zmienię bez akceptacji.\n\nZ pluginów widziałem tylko początek listy: AI assistant, AI employees i AI diagnostics. Odpowiedź była ucięta, więc nie mam pełnej listy i nie wiem, czy są inne. Nie sprawdzałem jeszcze, czy jest podłączone repozytorium z kodem; jeśli jest, mogę czytać workflowy i kod dbt.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": true,
+        "chars": 24116
+      }
+    ],
+    "costUsd": 0.003569895,
+    "ms": 5074,
+    "calls": []
+  },
+  "problems": ["a tool result was cut off before the model saw it"]
+}

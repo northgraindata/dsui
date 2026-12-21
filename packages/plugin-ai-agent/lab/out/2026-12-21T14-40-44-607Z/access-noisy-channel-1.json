@@ -1,0 +1,27 @@
+{
+  "item": {
+    "id": "access-noisy-channel",
+    "say": "do czego masz dostep?"
+  },
+  "run": {
+    "answer": "Mam dostęp do czterech usług w tym workspace'ie:\n\n- **Lakehouse Airflow**: harmonogramy i uruchomienia DAG-ów\n- **Lakehouse ClickHouse**: zapytania do danych w ClickHouse\n- **Lakehouse dbt**: modele i uruchomienia dbt\n- **Lakehouse PostgreSQL**: zapytania do bazy PostgreSQL\n\nWidzę też te wtyczki: AI assistant, AI employees, AI diagnostics, Code repositories, Incidents, Knowledge, MCP, Data monitors, Notifications, Ontology, Timeline i Auth. Ich możliwości jeszcze nie sprawdzałem. Najbardziej przydatna dla pracy nad kodem będzie Code repositories, bo pozwala czytać pliki repozytoriów i otwierać pull requesty.\n\nMogę czytać zasoby tych usług, sprawdzać ich zdrowie i zdarzenia oraz uruchamiać zadeklarowane akcje, gdy o to poprosisz. Zmiany wymagają zatwierdzenia przyciskiem pod wiadomością.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": false,
+        "chars": 917
+      }
+    ],
+    "costUsd": 0.000679355,
+    "ms": 4317,
+    "calls": []
+  },
+  "problems": []
+}

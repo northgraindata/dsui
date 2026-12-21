@@ -16,3 +16,4 @@ apps/gallery/.generated/
 apps/gallery/.snapshots/
 apps/gallery/test-results/
 apps/gallery/playwright-report/
+lab/out/

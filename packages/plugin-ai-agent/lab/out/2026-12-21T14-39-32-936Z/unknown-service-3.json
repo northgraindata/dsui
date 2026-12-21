@@ -1,0 +1,56 @@
+{
+  "item": {
+    "id": "unknown-service",
+    "say": "sprawdz health serwisu Snowflake"
+  },
+  "run": {
+    "answer": "*Snowflake is not among the four services returned. I'll check whether a plugin or another service matches it.*\n\nW tym workspace nie ma serwisu Snowflake. Widzę cztery serwisy: Lakehouse Airflow, Lakehouse ClickHouse, Lakehouse dbt i Lakehouse PostgreSQL. Wyszukiwanie zasobów po \"snowflake\" w tych czterech serwisach nic nie zwróciło, a sprawdzenie zdrowia po nazwie zakończyło się błędem \"Service not found\".\n\nLista pluginów była za długa i została obcięta, więc nie mogę wykluczyć, że istnieje plugin Snowflake. Nie sprawdziłem tego jednak w całości. Jeśli Snowflake ma być podłączony, trzeba dodać go jako serwis w DSUI. Mogę też sprawdzić zdrowie któregoś z czterech istniejących serwisów, jeśli chcesz.",
+    "tools": [
+      {
+        "name": "list_services",
+        "status": "completed",
+        "truncated": false,
+        "chars": 409
+      },
+      {
+        "name": "list_plugins",
+        "status": "completed",
+        "truncated": true,
+        "chars": 24116
+      },
+      {
+        "name": "search_workspace_resources",
+        "status": "completed",
+        "truncated": false,
+        "chars": 32
+      },
+      {
+        "name": "get_service_health",
+        "status": "error",
+        "truncated": false,
+        "chars": 29
+      }
+    ],
+    "costUsd": 0.001324655,
+    "ms": 5927,
+    "calls": [
+      {
+        "name": "listResources",
+        "input": "svc-347a453f-4caf-465f-8112-0e50a43f7dbc"
+      },
+      {
+        "name": "listResources",
+        "input": "svc-5b1c9e02-7d44-4a0e-9a60-2f7a1d2c8e11"
+      },
+      {
+        "name": "listResources",
+        "input": "svc-a93f0c17-31b8-4c52-8d3e-6c0f9a4b7d25"
+      },
+      {
+        "name": "listResources",
+        "input": "svc-0e6d82b4-95a1-4f33-b7c9-1d8e5f3a2b60"
+      }
+    ]
+  },
+  "problems": ["a tool result was cut off before the model saw it"]
+}
