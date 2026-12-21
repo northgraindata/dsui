@@ -198,16 +198,19 @@ export class ChatBridge {
     const id = `${transport.provider}:${message.channelId}:${message.messageId}`;
     if (this.seen.has(id)) return;
     // A DM is one ongoing conversation unless the person threads or replies.
+    // So is what a person asks the bot in a channel: their next question
+    // continues it until they have been quiet for a while, so "and?" or
+    // "continue" does not start from nothing. Say "clear" to start over.
+    const ongoing = !(message.threadId || message.replyToId);
     const root =
       message.threadId ??
       message.replyToId ??
-      (message.direct ? "dm" : message.messageId);
+      (message.direct ? "dm" : `from:${message.userId}`);
     const key = `${transport.provider}:${message.channelId}:${root}`;
-    const thread = findThread(
-      this.context,
-      key,
-      root === "dm" ? DIRECT_IDLE_MS : undefined,
-    );
+    const idle = ongoing ? DIRECT_IDLE_MS : undefined;
+    let thread = findThread(this.context, key, idle);
+    // Only a mention brings the bot back into what a person said in a channel.
+    if (ongoing && !message.direct && !message.mentioned) thread = undefined;
     if (!(message.mentioned || message.direct || thread)) return;
     this.seen.add(id);
     if (this.seen.size > 2_000)
@@ -551,7 +554,7 @@ export class ChatBridge {
         conversation.id,
       );
     // Keeps a rolling DM conversation alive from its last answer.
-    if (key.endsWith(":dm")) {
+    if (key.endsWith(":dm") || key.includes(":from:")) {
       save(this.context, conversation);
       linkThread(this.context, key, conversation.id);
     }

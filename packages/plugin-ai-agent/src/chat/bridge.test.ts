@@ -241,6 +241,24 @@ describe("chat bridge", () => {
     });
   });
 
+  it("continues what a person asked in a channel when they mention the bot again", async () => {
+    const chat = harness();
+    await chat.say({ text: "first" });
+    await chat.until(() => chat.texts().includes("Done"));
+    await chat.say({ text: "and?" });
+    await chat.until(() => chat.histories.length === 2);
+    expect(chat.histories[1]).toEqual(["first", "and?"]);
+  });
+
+  it("does not answer the same person's next channel message unless it mentions the bot", async () => {
+    const chat = harness();
+    await chat.say({ text: "first" });
+    await chat.until(() => chat.texts().includes("Done"));
+    await chat.say({ text: "talking to someone else", mentioned: false });
+    await Bun.sleep(20);
+    expect(chat.histories).toHaveLength(1);
+  });
+
   it("keeps a direct message as one conversation", async () => {
     const chat = harness();
     await chat.say({ text: "first", direct: true, mentioned: false });

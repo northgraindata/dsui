@@ -71,8 +71,8 @@ All of these are optional settings under `config`:
 
 | Setting | Default | Allowed range | Effect |
 | --- | --- | --- | --- |
-| `maxToolCalls` | 20 | 1 to 100 | Tool calls per answer. After the budget is used, the next generation is text only |
-| `timeoutSeconds` | 120 | 10 to 600 | Time limit for one answer |
+| `maxToolCalls` | 40 | 1 to 100 | Tool calls per answer. After the budget is used, the answer says what it found and asks you to reply `continue` |
+| `timeoutSeconds` | 240 | 10 to 600 | Time limit for one answer |
 | `requestsPerMinute` | 5 | 1 to 60 | Requests per person each minute. Over the limit, the assistant asks the person to wait |
 | `allowActionExecution` | `true` | `true` or `false` | Set to `false` so the assistant can read but never run actions |
 | `allowAutoMode` | `true` | `true` or `false` | Set to `false` so nobody can turn on **Always allow** |
@@ -227,6 +227,8 @@ It reads files only from the message that asks it, not from earlier ones.
 
 Each thread is one conversation.
 A direct message is one conversation until it's quiet for 30 minutes.
+So is what you ask the bot in a channel: mention it again within 30 minutes and it continues where it was, without you replying to its message.
+Send `clear` to start over.
 Channel threads also appear in the chat history in the workspace, for owners and administrators when you use an authentication plugin.
 
 ## What data leaves your installation

@@ -10,6 +10,7 @@ function harness() {
   const service = {
     id: "svc-1",
     name: "Example",
+    iconUrl: `data:image/webp;base64,${"A".repeat(9000)}`,
   };
   const context = {
     config: configSchema.parse({}),
@@ -118,6 +119,16 @@ describe("generic service tools", () => {
     expect(calls).toEqual([
       ["svc-1", "arbitrary-action", "confirm", { signal: controller.signal }],
     ]);
+  });
+});
+
+describe("service list", () => {
+  it("leaves out adapter icons, which only make the list too long", async () => {
+    const { context } = harness();
+    const listed = (await executeTool(context, [], "list_services", {})) as {
+      items: object[];
+    };
+    expect(listed.items).toEqual([{ id: "svc-1", name: "Example" }]);
   });
 });
 

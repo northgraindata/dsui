@@ -302,10 +302,13 @@ export class TurnRunner {
                 "Agent action execution is disabled",
                 403,
               );
-            if (++calls > context.config.maxToolCalls) {
-              controller.abort(new Error("Agent tool call limit reached"));
-              throw new Error("Tool call limit reached");
-            }
+            // A step may ask for several calls at once. Past the limit the
+            // call fails and the model answers with what it has; ending the
+            // whole turn here would throw that answer away.
+            if (++calls > context.config.maxToolCalls)
+              throw new Error(
+                "No tool calls are left in this answer. Say what you found and what is left.",
+              );
             const tool: Tool = {
               id: crypto.randomUUID(),
               messageId: assistant.id,

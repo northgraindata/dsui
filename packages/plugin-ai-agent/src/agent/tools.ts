@@ -186,7 +186,12 @@ export async function executeTool(
     case "list_services": {
       const input = toolInputSchemas.list_services.parse(raw);
       const page = await context.services.list(input);
-      return page;
+      // Adapter icons are inline images, like the plugins' ones: they make the
+      // list too long to read and add nothing the model can use.
+      return {
+        ...page,
+        items: page.items.map(({ iconUrl: _icon, ...service }) => service),
+      };
     }
     case "list_plugins":
       toolInputSchemas.list_plugins.parse(raw);
