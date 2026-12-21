@@ -9,6 +9,12 @@ const chatSchema = z
     role: z.enum(["viewer", "operator", "admin"]).default("viewer"),
     /** Channel ids; empty means every channel the bot was added to, and DMs. */
     allowedChannels: z.array(z.string().min(1)).default([]),
+    /**
+     * Chat user ids who get a line under every answer saying which version
+     * and model answered and which tools it called. For finding out why an
+     * answer went the way it did.
+     */
+    debugUsers: z.array(z.string().min(1)).default([]),
     slack: z
       .object({ botToken: z.string().min(1), appToken: z.string().min(1) })
       .optional(),

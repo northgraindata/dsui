@@ -4,13 +4,14 @@ import {
 } from "@northgraindata/dsui-plugin-sdk";
 import { isRequestError } from "../agent/errors";
 import type { Config, Conversation } from "../agent/model";
-import { selectModel } from "../agent/model-config";
+import { configuredModels, selectModel } from "../agent/model-config";
 import type { TurnRunner } from "../agent/turn";
 import { MAX_CONVERSATION_ATTACHMENT_BYTES } from "../attachments/attachments";
 import { drawCards } from "../cards/cards";
 import { owner, save } from "../storage/database";
 import { findThread, linkThread } from "../storage/threads";
 import { type Progress, TaskProgress } from "../tasks/progress";
+import { debugFooter } from "./debug";
 import { chatUploads } from "./files";
 import type { ChatOrigin } from "./origin";
 import { Reply } from "./reply";
@@ -507,16 +508,30 @@ export class ChatBridge {
   }
 
   private async settle(
-    { transport, key, target }: Request,
+    { transport, key, target, message }: Request,
     reply: Reply,
     conversation: Conversation,
   ) {
     await this.closeApprovals(conversation);
     const answer = conversation.messages.at(-1)?.text.trim();
+    const { chat } = this.context.config;
+    const footer = chat.debugUsers.includes(message.userId)
+      ? debugFooter({
+          provider: transport.provider,
+          version: process.env.DSUI_VERSION ?? "unknown",
+          model: configuredModels(this.context.config)[0]?.id ?? "unknown",
+          tools: conversation.tools,
+        })
+      : undefined;
     const added = await reply.finish(
-      conversation.status === "error"
-        ? [answer, conversation.error].filter(Boolean).join("\n\n")
-        : answer || "I have no answer for that.",
+      [
+        conversation.status === "error"
+          ? [answer, conversation.error].filter(Boolean).join("\n\n")
+          : answer || "I have no answer for that.",
+        footer,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
     );
     await this.postCards(transport, target, conversation);
     const channelId = conversation.source?.channelId;
