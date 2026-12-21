@@ -1,0 +1,8 @@
+version: 2
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: ga4_sessions
+      - name: infakt_invoices
+      - name: gsc_queries

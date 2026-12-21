@@ -1,0 +1,10 @@
+name: mini_lakehouse
+version: "1.0.0"
+profile: mini_lakehouse
+model-paths: ["models"]
+models:
+  mini_lakehouse:
+    staging:
+      +materialized: view
+    reports:
+      +materialized: table

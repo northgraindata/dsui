@@ -1,0 +1,6 @@
+version: 2
+models:
+  - name: reports_daily
+    columns:
+      - name: day
+        tests: [unique, not_null]
