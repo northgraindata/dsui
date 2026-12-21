@@ -14,21 +14,25 @@ const services = [
     id: "svc-347a453f-4caf-465f-8112-0e50a43f7dbc",
     name: "Lakehouse Airflow",
     adapterId: "airflow",
+    iconUrl: icon(40),
   },
   {
     id: "svc-5b1c9e02-7d44-4a0e-9a60-2f7a1d2c8e11",
     name: "Lakehouse ClickHouse",
     adapterId: "clickhouse",
+    iconUrl: icon(41),
   },
   {
     id: "svc-a93f0c17-31b8-4c52-8d3e-6c0f9a4b7d25",
     name: "Lakehouse dbt",
     adapterId: "dbt",
+    iconUrl: icon(42),
   },
   {
     id: "svc-0e6d82b4-95a1-4f33-b7c9-1d8e5f3a2b60",
     name: "Lakehouse PostgreSQL",
     adapterId: "postgres",
+    iconUrl: icon(43),
   },
 ];
 
