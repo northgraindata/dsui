@@ -51,7 +51,14 @@ export async function drawCard(
   card: Card,
   now?: Date,
 ) {
-  return renderCard(card, { icons: await icons(context, [card]), now });
+  const found = await icons(context, [card]);
+  try {
+    return await renderCard(card, { icons: found, now });
+  } catch (error) {
+    // An icon the renderer cannot read must not cost the whole picture.
+    if (!found.size) throw error;
+    return renderCard(card, { icons: new Map(), now });
+  }
 }
 
 /** Draws one answer's cards; one that fails is left out and logged. */

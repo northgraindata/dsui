@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import type { PluginContext } from "@northgraindata/dsui-plugin-sdk";
+import type { Config } from "../agent/model";
+import { drawCard } from "./cards";
 import { exampleCards } from "./examples";
 import { change, layers, renderCard } from "./render";
 import { cardSchema } from "./schema";
@@ -16,6 +19,26 @@ describe("cards", () => {
       if (process.env.CARDS_OUT)
         await Bun.write(`${process.env.CARDS_OUT}/${name}.png`, png);
     });
+
+  test("draws without a service icon it cannot read", async () => {
+    const context = {
+      services: {
+        get: async () => ({
+          id: "airflow",
+          iconUrl: `data:image/webp;base64,${Buffer.from(Array.from({ length: 600 }, (_, i) => (i * 31) % 251)).toString("base64")}`,
+        }),
+      },
+    } as unknown as PluginContext<Config>;
+    const png = await drawCard(
+      context,
+      cardSchema.parse({
+        ...exampleCards["chart-bars"],
+        source: "runs",
+        serviceId: "lakehouse",
+      }),
+    );
+    expect(png.subarray(0, 4)).toEqual(PNG);
+  });
 
   test("refuses a series that does not match its labels", () => {
     const result = cardSchema.safeParse({

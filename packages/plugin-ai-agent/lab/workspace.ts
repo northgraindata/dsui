@@ -138,7 +138,12 @@ export function workspace(overrides: Record<string, unknown> = {}) {
     },
     events: { read: async () => ({ items: [], cursor: "", hasMore: false }) },
     jobs: { enqueue: async () => ({}) },
-    logger: { info: quiet, warn: quiet, error: quiet, debug: quiet },
+    logger: {
+      info: quiet,
+      warn: (...args: unknown[]) => console.error("warn", ...args),
+      error: quiet,
+      debug: quiet,
+    },
   } as unknown as PluginContext<Config>;
   return {
     context,
