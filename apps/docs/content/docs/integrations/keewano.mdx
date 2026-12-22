@@ -1,0 +1,47 @@
+---
+title: Keewano
+description: Browse a Keewano project's event types, query it in SQL or Lua, and run its reports.
+contentType: reference
+---
+
+## Add a service
+
+Declare the adapter and the service in `dsui.yaml`.
+
+```yaml
+adapters:
+  keewano:
+    source: git
+    repository: "git+https://github.com/northgraindata/dsui"
+    path: packages/adapter-keewano
+
+services:
+  - id: keewano
+    adapter: keewano
+    name: Keewano
+    connection:
+      method: token
+      token: ${KEEWANO_TOKEN}
+      projectId: your-project-id
+```
+
+`token` is a personal access token (`kwpat-…`) from **Settings → API Keys** in Keewano. A project API key only sends events and does not work here.
+
+## Available
+
+This adapter is in preview.
+
+- **Overview**: the project, its time zone, data window, event types and saved reports
+- **Catalog**: event types with their data type, category and description
+- **SQL**: a query editor over the `events` table
+- **Lua**: run a script over each user's events
+- **Saved reports**: run a report over its saved window or the last 7, 30 or 90 days
+- **Analytics**: daily, weekly and monthly KPIs, and retention
+
+## Limits
+
+SQL and Lua are also available as read-only resources (`sql-query`, `lua-query`), so the AI agent can query event streams without action execution switched on.
+
+For investigations the adapter also has `behavior-digest`, `data-table`, `engagement-report`, `economy-report`, `progression-report` and `query-guide`. They call Keewano's MCP server with the same token, so there is nothing more to set up. The reports and the digest don't work on a Generic project. `save_report`, the one Keewano tool that changes anything, is never called.
+
+A result over 1 MiB is not shown. DSUI waits up to 150 seconds for a query. The Lua page sends no parameters or filters. The adapter does not send events.

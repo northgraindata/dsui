@@ -38,7 +38,7 @@ for (const width of [1440, 760])
 
 test("every connection has a card without its address", async ({ page }) => {
   const view = await open(page);
-  await expect(view.locator(".hm-card")).toHaveCount(11);
+  await expect(view.locator(".hm-card")).toHaveCount(12);
   await expect(view.getByText("fixture://")).toHaveCount(0);
 });
 
@@ -90,7 +90,7 @@ test("the sidebar shows every connection while there is room", async ({
   await open(page);
   const list = page.getByRole("list", { name: "Connected adapters" });
   // "Connect new" is also a link in the list; count only the connections.
-  await expect(list.getByRole("link", { name: /Status:/ })).toHaveCount(11);
+  await expect(list.getByRole("link", { name: /Status:/ })).toHaveCount(12);
   expect(
     await list.evaluate((el) => el.scrollHeight - el.clientHeight),
   ).toBeLessThanOrEqual(0);

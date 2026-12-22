@@ -212,6 +212,13 @@
         "@northgraindata/dsui-adapter-sdk": "workspace:*",
       },
     },
+    "packages/adapter-keewano": {
+      "name": "@northgraindata/dsui-adapter-keewano",
+      "version": "0.1.0",
+      "dependencies": {
+        "@northgraindata/dsui-adapter-sdk": "workspace:*",
+      },
+    },
     "packages/adapter-postgresql": {
       "name": "@northgraindata/dsui-adapter-postgresql",
       "version": "0.1.0",
@@ -1012,6 +1019,8 @@
     "@northgraindata/dsui-adapter-duckdb": ["@northgraindata/dsui-adapter-duckdb@workspace:packages/adapter-duckdb"],
 
     "@northgraindata/dsui-adapter-example": ["@northgraindata/dsui-adapter-example@workspace:examples/example-adapter"],
+
+    "@northgraindata/dsui-adapter-keewano": ["@northgraindata/dsui-adapter-keewano@workspace:packages/adapter-keewano"],
 
     "@northgraindata/dsui-adapter-postgresql": ["@northgraindata/dsui-adapter-postgresql@workspace:packages/adapter-postgresql"],
 

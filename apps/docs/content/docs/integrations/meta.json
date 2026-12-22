@@ -8,6 +8,7 @@
     "clickhouse",
     "duckdb",
     "dbt",
+    "keewano",
     "postgresql",
     "s3",
     "snowflake"
