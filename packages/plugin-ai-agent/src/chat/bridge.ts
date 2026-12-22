@@ -60,6 +60,8 @@ type Approval = {
 const STREAM_INTERVAL_MS = 1_500;
 /** Platforms without threads keep one conversation per DM until it goes quiet. */
 const DIRECT_IDLE_MS = 30 * 60_000;
+/** The key's root for a thread the bot opened, which is a channel of its own. */
+const OPENED = "opened";
 
 /** Answers chat messages with agent turns, one conversation per thread. */
 export class ChatBridge {
@@ -201,11 +203,18 @@ export class ChatBridge {
     // So is what a person asks the bot in a channel: their next question
     // continues it until they have been quiet for a while, so "and?" or
     // "continue" does not start from nothing. Say "clear" to start over.
-    const ongoing = !(message.threadId || message.replyToId);
+    // A thread the bot opened is a channel of its own in Discord.
+    const opened =
+      !(message.threadId || message.replyToId || message.direct) &&
+      findThread(
+        this.context,
+        `${transport.provider}:${message.channelId}:${OPENED}`,
+      ) !== undefined;
+    const ongoing = !(message.threadId || message.replyToId || opened);
     const root =
       message.threadId ??
       message.replyToId ??
-      (message.direct ? "dm" : `from:${message.userId}`);
+      (opened ? OPENED : message.direct ? "dm" : `from:${message.userId}`);
     const key = `${transport.provider}:${message.channelId}:${root}`;
     const idle = ongoing ? DIRECT_IDLE_MS : undefined;
     let thread = findThread(this.context, key, idle);
@@ -319,6 +328,19 @@ export class ChatBridge {
         messages: [],
         tools: [],
       };
+      // Where tasks started in this answer report; a new thread moves it.
+      const origin: ChatOrigin = {
+        provider: transport.provider,
+        channelId: message.channelId,
+        userId: message.userId,
+        role: context.config.chat.role,
+      };
+      const canThread =
+        transport.startThread !== undefined &&
+        !message.direct &&
+        !message.threadId &&
+        !message.replyToId &&
+        !key.endsWith(`:${OPENED}`);
       turns.start(
         context,
         {
@@ -329,16 +351,15 @@ export class ChatBridge {
           message: message.text.slice(0, 16_000),
           uploads,
           focusServiceIds: [],
-          origin: {
-            provider: transport.provider,
-            channelId: message.channelId,
-            userId: message.userId,
-            role: context.config.chat.role,
-          } satisfies ChatOrigin,
+          origin,
           chat: {
             provider: transport.provider,
             channel: message.direct ? undefined : around.channel,
             direct: message.direct,
+            ...(canThread && {
+              thread: (name: string) =>
+                this.openThread(request, reply, origin, conversation.id, name),
+            }),
             // What this thread's conversation already holds is not repeated.
             earlier: around.earlier.filter(
               (item) =>
@@ -382,6 +403,37 @@ export class ChatBridge {
       );
       if (!isRequestError(error)) throw error;
     }
+  }
+
+  /**
+   * Opens a thread under the question and moves the rest of the answer there,
+   * with its approvals, pictures and any task it starts. Once per answer.
+   */
+  private async openThread(
+    { transport, message, target }: Request,
+    reply: Reply,
+    origin: ChatOrigin,
+    conversationId: string,
+    name: string,
+  ) {
+    if (!transport.startThread || target.channelId !== message.channelId)
+      throw new Error("This answer cannot move to a thread");
+    const threadId = await transport.startThread(
+      message.channelId,
+      message.messageId,
+      name,
+    );
+    linkThread(
+      this.context,
+      `${transport.provider}:${threadId}:${OPENED}`,
+      conversationId,
+    );
+    await reply.move({ channelId: threadId });
+    target.channelId = threadId;
+    delete target.threadId;
+    delete target.messageId;
+    origin.channelId = threadId;
+    return threadId;
   }
 
   /** An answer without context beats none, so a refusal is only logged. */

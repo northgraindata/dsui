@@ -59,8 +59,9 @@ const MAX_STANDING = 2_000;
 
 export async function standingSkills(
   context: PluginContext<Config>,
+  known?: readonly PluginSkill[],
 ): Promise<string> {
-  return (await pluginSkills(context))
+  return (known ?? (await pluginSkills(context)))
     .filter(
       (skill) => skill.always && skill.instructions.length <= MAX_STANDING,
     )

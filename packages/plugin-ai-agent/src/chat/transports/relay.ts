@@ -60,6 +60,7 @@ const event = z.discriminatedUnion("type", [
 ]);
 const inbox = z.object({ events: z.array(z.unknown()) });
 const sent = z.object({ messageId: z.string() });
+const opened = z.object({ threadId: z.string() });
 
 const MIN_RETRY_MS = 1_000;
 const MAX_RETRY_MS = 60_000;
@@ -92,7 +93,7 @@ export class Relay {
   ) {}
 
   private async call(
-    path: "inbox" | "send" | "typing" | "images",
+    path: "inbox" | "send" | "typing" | "images" | "thread",
     payload: unknown,
     signal?: AbortSignal,
   ) {
@@ -163,11 +164,24 @@ export class Relay {
       },
       surroundings: async (message: IncomingMessage) =>
         message.surroundings ?? { earlier: [] },
-      // Slack gives bots no typing signal.
+      // Slack gives bots no typing signal, and answers there in threads anyway.
       ...(name === "discord" && {
         typing: async (channelId: string) => {
           await this.call("typing", { provider: name, channelId });
         },
+        startThread: async (
+          channelId: string,
+          messageId: string,
+          title: string,
+        ) =>
+          opened.parse(
+            await this.call("thread", {
+              provider: name,
+              channelId,
+              messageId,
+              name: title,
+            }),
+          ).threadId,
       }),
     };
   }

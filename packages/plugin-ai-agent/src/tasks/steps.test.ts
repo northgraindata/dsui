@@ -199,6 +199,64 @@ describe("long tasks", () => {
     expect(seen[1]?.sent).toContain("GSC fails in gsc.py line 55");
   });
 
+  it("hands each plan to the task as it changes, before the run's result", async () => {
+    const { context } = harness();
+    const reported: unknown[] = [];
+    const withTasks = {
+      ...context,
+      plugins: {
+        ...context.plugins,
+        executeAction: async (
+          plugin: string,
+          action: string,
+          input: unknown,
+        ) => {
+          await Bun.sleep(5);
+          reported.push({ plugin, action, input });
+          return {};
+        },
+      },
+    } as unknown as PluginContext<Config>;
+    const plan = [{ step: "Find the cause", status: "in_progress" as const }];
+    const turns = runtime(async ({ session, onText }) => {
+      session?.progress?.({ plan, update: "Reading the failed runs." });
+      onText("ok");
+    });
+    await runStep(withTasks, turns, long(), true);
+    expect(reported).toEqual([
+      {
+        plugin: withTasks.config.tasks.plugin,
+        action: "task-progress",
+        input: {
+          taskId: "t",
+          token: "secret",
+          plan,
+          update: "Reading the failed runs.",
+        },
+      },
+    ]);
+  });
+
+  it("goes on when the task plugin cannot take the plan", async () => {
+    const { context } = harness();
+    const failing = {
+      ...context,
+      plugins: {
+        ...context.plugins,
+        executeAction: async () => {
+          throw new Error("Unknown action");
+        },
+      },
+    } as unknown as PluginContext<Config>;
+    const turns = runtime(async ({ session, onText }) => {
+      session?.progress?.({ plan: [{ step: "One", status: "pending" }] });
+      onText("ok");
+    });
+    expect((await runStep(failing, turns, long(), true)).status).toBe(
+      "completed",
+    );
+  });
+
   it("keeps each task's conversation apart and out of the chat history", async () => {
     const { context } = harness();
     const lengths: number[] = [];

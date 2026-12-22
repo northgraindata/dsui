@@ -27,6 +27,8 @@ function harness({
   answer = "Done",
   reads = [] as unknown[],
   settings = {},
+  threads = false,
+  thread,
 }: {
   chat?: object;
   calls?: unknown[];
@@ -35,7 +37,13 @@ function harness({
   answer?: string;
   reads?: unknown[];
   settings?: object;
+  /** The transport can open threads. */
+  threads?: boolean;
+  /** The agent moves the answer into a thread of this name. */
+  thread?: string;
 } = {}) {
+  const opened: { channelId: string; messageId: string; name: string }[] = [];
+  const where = new Map<string, string>();
   const images: { thread: string; image: ChatImage; after: number }[] = [];
   const ran: string[] = [];
   const origins: unknown[] = [];
@@ -63,11 +71,22 @@ function harness({
       channel: "alerts",
       earlier: [{ author: "an app", text: "orders_daily failed" }],
     }),
-    post: async (_target, message) => {
+    post: async (target, message) => {
       const id = `bot-${messages.size + 1}`;
       messages.set(id, message);
+      where.set(id, target.channelId);
       return id;
     },
+    ...(threads && {
+      startThread: async (
+        channelId: string,
+        messageId: string,
+        name: string,
+      ) => {
+        opened.push({ channelId, messageId, name });
+        return `T${opened.length}`;
+      },
+    }),
     update: async (_channel, id, message) => {
       messages.set(id, message);
     },
@@ -97,6 +116,7 @@ function harness({
         read.push(await execute("read_attachment", range));
       for (const card of cards)
         await execute("show_card", card).catch(() => undefined);
+      if (thread && chat?.thread) await chat.thread(thread);
       onText(answer);
     },
   };
@@ -185,6 +205,8 @@ function harness({
     attached,
     typed,
     images,
+    opened,
+    where,
   };
 }
 
@@ -257,6 +279,35 @@ describe("chat bridge", () => {
     await chat.say({ text: "talking to someone else", mentioned: false });
     await Bun.sleep(20);
     expect(chat.histories).toHaveLength(1);
+  });
+
+  it("moves a long conversation into a thread it opens, and goes on there", async () => {
+    const chat = harness({
+      threads: true,
+      typing: true,
+      thread: "Lakehouse repair",
+    });
+    await chat.say({ text: "fix the lakehouse" });
+    await chat.until(() => chat.texts().includes("Done"));
+    expect(chat.opened).toEqual([
+      { channelId: "C1", messageId: "m1", name: "Lakehouse repair" },
+    ]);
+    expect(chat.where.get("bot-1")).toBe("T1");
+    await chat.say({ channelId: "T1", text: "and the GA4 part?" });
+    await chat.until(() => chat.histories.length === 2);
+    expect(chat.histories[1]).toEqual([
+      "fix the lakehouse",
+      "and the GA4 part?",
+    ]);
+    // Inside its own thread there is nothing more to open.
+    expect(Object(chat.chats[1]).thread).toBeUndefined();
+  });
+
+  it("offers no thread where the platform answers in threads anyway", async () => {
+    const chat = harness();
+    await chat.say({ text: "fix the lakehouse" });
+    await chat.until(() => chat.texts().includes("Done"));
+    expect(Object(chat.chats[0]).thread).toBeUndefined();
   });
 
   it("keeps a direct message as one conversation", async () => {

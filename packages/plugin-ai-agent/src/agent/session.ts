@@ -1,9 +1,21 @@
 import { z } from "@northgraindata/dsui-plugin-sdk";
 import { tool } from "ai";
 
-export const planInput = z.object({
-  notes: z.string().trim().min(1).max(6_000),
+export const planStepSchema = z.object({
+  step: z.string().trim().min(1).max(160),
+  status: z.enum(["pending", "in_progress", "completed", "failed"]),
 });
+export type PlanStep = z.output<typeof planStepSchema>;
+
+export const planInput = z.object({
+  /** The whole plan each time, in order. The team sees it as the task's card. */
+  plan: z.array(planStepSchema).min(1).max(12),
+  /** A few sentences for the team, in their language. Posted to the chat. */
+  update: z.string().trim().max(1_500).optional(),
+  /** For yourself: what you found, exactly, to go on from after a break. */
+  notes: z.string().trim().max(6_000).optional(),
+});
+export type PlanUpdate = z.output<typeof planInput>;
 
 export const askInput = z.object({
   prompt: z.string().trim().min(1).max(1_000),
@@ -39,13 +51,18 @@ export type SessionHooks = {
   /** Stops the run when it has cost this much, in dollars. */
   maxCostUsd?: number;
   notes(text: string): void;
+  /** The plan and the update the team reads, each time the model changes them. */
+  progress?(update: Omit<PlanUpdate, "notes">): void;
   end(outcome: SessionOutcome): void;
   ended(): boolean;
 };
 
 export const sessionToolDescriptions = {
-  update_plan:
-    "Write your notes for this task: what is done, what you found (exact names, IDs, run IDs, error messages, file paths), what you will do next. Replaces the earlier notes. Call it after each milestone, because your notes are what you start from if this run is interrupted.",
+  update_plan: `Keep the task's plan, which the team watches in the chat as a checklist.
+- Send the whole plan every time, 3 to 8 short steps in the team's language, each one a result ("GSC ingest loads again"), not a tool call.
+- Exactly one step is in_progress while you work. Mark a step completed as soon as it is done and checked, not in a batch at the end; failed when you gave up on it. Add, drop or rewrite steps when you learn more.
+- update: one to three plain sentences for the team about what you just found or did and what comes next. Markdown is fine. Leave it out when nothing new happened.
+- notes: for you alone, what you found exactly (names, run IDs, error messages, file paths). You start from these if the run is interrupted.`,
   ask_person:
     "Ask the person who owns this task one question that only they can answer, with two to four choices. Use it only when you cannot go on without the answer. The run pauses until they reply.",
   finish:
@@ -61,9 +78,16 @@ export function sessionTools(session: SessionHooks) {
     update_plan: tool({
       description: sessionToolDescriptions.update_plan,
       inputSchema: planInput,
-      execute: ({ notes }) => {
-        session.notes(notes);
-        return { saved: true };
+      execute: ({ plan, update, notes }) => {
+        if (notes) session.notes(notes);
+        session.progress?.({ plan, ...(update ? { update } : {}) });
+        const doing = plan.filter((item) => item.status === "in_progress");
+        return doing.length > 1
+          ? {
+              saved: true,
+              note: "Keep one step in_progress at a time.",
+            }
+          : { saved: true };
       },
     }),
     ask_person: tool({
