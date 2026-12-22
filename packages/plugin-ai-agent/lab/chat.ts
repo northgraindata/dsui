@@ -87,7 +87,10 @@ export async function runChat(
   const last = done.messages.at(-1);
   // What the bridge would post under the answer.
   const cards = last
-    ? await drawCards(lab.context, done, last.id).catch(() => [])
+    ? await drawCards(lab.context, done, last.id).catch((error) => {
+        console.error("cards", error);
+        return [];
+      })
     : [];
   const answer = last?.text ?? "";
   return {

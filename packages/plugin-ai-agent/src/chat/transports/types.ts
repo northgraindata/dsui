@@ -98,4 +98,13 @@ export interface ChatTransport {
   ): Promise<void>;
   /** Posts pictures in the answer's thread, after its text. */
   postImages(target: ReplyTarget, images: readonly ChatImage[]): Promise<void>;
+  /**
+   * Opens a thread under a message and returns where to post in it. Absent
+   * where every answer is in a thread already, as in Slack.
+   */
+  startThread?(
+    channelId: string,
+    messageId: string,
+    name: string,
+  ): Promise<string>;
 }

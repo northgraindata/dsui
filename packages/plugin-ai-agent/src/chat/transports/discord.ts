@@ -246,7 +246,19 @@ export class DiscordTransport implements ChatTransport {
       body: body(message),
     });
   }
+
+  /** A thread is a channel of its own in Discord. */
+  async startThread(channelId: string, messageId: string, name: string) {
+    const thread = (await this.rest.post(Routes.threads(channelId, messageId), {
+      body: { name: threadName(name), auto_archive_duration: 1_440 },
+    })) as { id: string };
+    return thread.id;
+  }
 }
+
+/** Discord takes 1 to 100 characters. */
+export const threadName = (name: string) =>
+  name.replace(/\s+/g, " ").trim().slice(0, 100) || "DSUI";
 
 /** A guild joined longer ago than this is not news. */
 const JUST_JOINED_MS = 5 * 60_000;

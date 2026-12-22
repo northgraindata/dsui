@@ -14,10 +14,12 @@ export class Reply {
   private typing: ReturnType<typeof setInterval> | undefined;
   private sending: Promise<unknown> = Promise.resolve();
   private messageId: string | undefined;
+  /** Where the text still to be shown starts, after the answer moved. */
+  private offset = 0;
 
   constructor(
     private readonly transport: ChatTransport,
-    private readonly target: ReplyTarget,
+    private target: ReplyTarget,
     private readonly interval: number,
     private readonly posted: (messageId: string) => void,
   ) {}
@@ -49,9 +51,34 @@ export class Reply {
     if (this.timer !== undefined) return;
     this.timer = setTimeout(() => {
       this.timer = undefined;
-      const [first = ""] = splitMessage(this.text, this.transport.maxLength);
-      if (first) this.edit(first);
+      const [first = ""] = splitMessage(
+        this.text.slice(this.offset),
+        this.transport.maxLength,
+      );
+      if (first.trim()) this.edit(first);
     }, this.interval);
+  }
+
+  /**
+   * Goes on somewhere else, such as a thread just opened. What was already
+   * posted stays where it is; the rest of the answer starts a new message.
+   */
+  async move(target: ReplyTarget) {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    await this.sending;
+    if (this.messageId !== undefined) {
+      // A placeholder with nothing written yet would otherwise stay behind.
+      if (!this.text.slice(this.offset).trim())
+        await this.transport
+          .update(this.target.channelId, this.messageId, {
+            text: "Continued in a thread.",
+          })
+          .catch(() => undefined);
+      this.offset = this.text.length;
+      this.messageId = undefined;
+    }
+    this.target = target;
   }
 
   private async send(text: string) {
@@ -75,8 +102,11 @@ export class Reply {
   async finish(text: string) {
     clearTimeout(this.timer);
     this.pause();
-    const [first = "", ...rest] = splitMessage(text, this.transport.maxLength);
-    this.edit(first);
+    const [first = "", ...rest] = splitMessage(
+      text.slice(this.offset).trim() || (this.offset ? "" : text),
+      this.transport.maxLength,
+    );
+    if (first) this.edit(first);
     await this.sending;
     const added: string[] = [];
     for (const part of rest)

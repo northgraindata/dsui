@@ -118,11 +118,25 @@ export async function runStep(
           tools: [],
         };
     let outcome: SessionOutcome | undefined;
+    // In order, and never holding up the run: a task plugin without this
+    // action, or a chat that is down, only loses the live card.
+    let reported: Promise<unknown> = Promise.resolve();
     const session: SessionHooks | undefined = long
       ? {
           maxCostUsd: step.maxCostUsd,
           notes: (text) => {
             conversation.notes = text;
+          },
+          progress: (update) => {
+            reported = reported
+              .then(() =>
+                context.plugins.executeAction(
+                  context.config.tasks.plugin,
+                  "task-progress",
+                  { taskId: step.taskId, token: step.token, ...update },
+                ),
+              )
+              .catch(() => undefined);
           },
           end: (ended) => {
             outcome ??= ended;
@@ -173,6 +187,8 @@ export async function runStep(
               ...(cost === undefined ? {} : { costUsd: cost }),
             },
           };
+    // The last plan reaches the task before the run's result does.
+    await reported;
     const ended = {
       ...(outcome ? { session: outcome } : {}),
       ...(conversation.notes ? { notes: conversation.notes } : {}),

@@ -2,11 +2,16 @@ import { describe, expect, it } from "bun:test";
 import { type SessionOutcome, sessionTools } from "./session";
 
 function hooks() {
-  const seen: { notes: string[]; outcome?: SessionOutcome } = { notes: [] };
+  const seen: {
+    notes: string[];
+    progress: unknown[];
+    outcome?: SessionOutcome;
+  } = { notes: [], progress: [] };
   return {
     seen,
     hooks: {
       notes: (text: string) => seen.notes.push(text),
+      progress: (update: unknown) => seen.progress.push(update),
       end: (outcome: SessionOutcome) => {
         seen.outcome ??= outcome;
       },
@@ -18,14 +23,37 @@ const run = (tool: unknown, input: unknown) =>
   (tool as { execute: (input: unknown) => unknown }).execute(input);
 
 describe("the tools a long task ends with", () => {
-  it("keeps notes without ending", async () => {
+  it("keeps notes and reports the plan without ending", async () => {
     const { seen, hooks: session } = hooks();
     const tools = sessionTools(session);
+    const plan = [
+      { step: "Find why GSC fails", status: "completed" },
+      { step: "Fix the GSC query", status: "in_progress" },
+      { step: "Rerun the DAG", status: "pending" },
+    ];
     expect(
-      await run(tools.update_plan, { notes: "Found it in gsc.py" }),
+      await run(tools.update_plan, {
+        plan,
+        update: "GSC groups search appearance with date.",
+        notes: "Found it in gsc.py",
+      }),
     ).toEqual({ saved: true });
     expect(seen.notes).toEqual(["Found it in gsc.py"]);
+    expect(seen.progress).toEqual([
+      { plan, update: "GSC groups search appearance with date." },
+    ]);
     expect(session.ended()).toBe(false);
+  });
+
+  it("asks for one step in progress at a time", async () => {
+    const { hooks: session } = hooks();
+    const answer = await run(sessionTools(session).update_plan, {
+      plan: [
+        { step: "One", status: "in_progress" },
+        { step: "Two", status: "in_progress" },
+      ],
+    });
+    expect(JSON.stringify(answer)).toContain("one step in_progress");
   });
 
   it("does not accept 'done' without evidence", async () => {
