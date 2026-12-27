@@ -340,7 +340,13 @@ function OverlayDialog({
       >
         {drawer && <DrawerResizeHandle {...drawerWidth} />}
         {!agentDrawer && (
-          <header className="mb-4 flex items-center justify-between">
+          <header
+            className={
+              drawer
+                ? "flex shrink-0 items-center justify-between border-b border-border px-4 py-3"
+                : "mb-4 flex items-center justify-between"
+            }
+          >
             <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
               {label}
             </span>
