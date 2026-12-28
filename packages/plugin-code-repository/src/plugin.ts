@@ -270,6 +270,19 @@ export function createCodeRepositoryPlugin() {
       );
       registry.action(
         defineAction({
+          id: "refresh-copy",
+          input: locatorSchema,
+          permission: "execute",
+          // Waits for the copy, so whoever asked can read the branch as it is now.
+          run: async (input, context: Context) => {
+            const item = await requireConnection(context, input, "execute");
+            await syncConnection(context, item.id, AbortSignal.timeout(60_000));
+            return { version: connection(database(context), item.id)?.version };
+          },
+        }),
+      );
+      registry.action(
+        defineAction({
           id: "approve-change",
           input: locatorSchema.extend({ number: z.number().int().positive() }),
           permission: "execute",
