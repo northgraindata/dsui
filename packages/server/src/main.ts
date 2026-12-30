@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { z } from "zod";
 import { runAdapterHost } from "./adapter-host";
@@ -206,7 +207,12 @@ function summarise(detail: string): string {
   return firstLine.length > 72 ? `${firstLine.slice(0, 69)}...` : firstLine;
 }
 
-/** Builds an adapter for real, naming each build phase while it runs. */
+/**
+ * Builds an adapter for real, naming each build phase while it runs.
+ *
+ * The build goes to a directory of its own: a build starts by emptying its
+ * directory, and a server running beside `doctor` reads the usual one.
+ */
 async function buildAdapter(
   id: string,
   entry: AdapterEntry,
@@ -215,11 +221,15 @@ async function buildAdapter(
 ): Promise<Outcome> {
   if (!isAdapterSource(entry))
     return { ok: false, detail: "not an adapter source" };
+  let buildDirectory: string | undefined;
   try {
+    const root = join(dataDir, "adapters");
+    await mkdir(root, { recursive: true });
+    buildDirectory = await mkdtemp(join(root, "doctor-"));
     const loaded = await loadAdapter(
       id,
       toAdapterSourceLocation(entry, process.cwd()),
-      { dataDir, onPhase: note },
+      { dataDir, buildDirectory, onPhase: note },
     );
     return { ok: true, name: loaded.metadata.name };
   } catch (error) {
@@ -227,6 +237,9 @@ async function buildAdapter(
       ok: false,
       detail: summarise(error instanceof Error ? error.message : "load failed"),
     };
+  } finally {
+    if (buildDirectory)
+      await rm(buildDirectory, { recursive: true, force: true });
   }
 }
 

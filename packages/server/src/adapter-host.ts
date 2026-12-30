@@ -122,7 +122,7 @@ export async function runAdapterHost(): Promise<number> {
     );
   } catch (error) {
     fail(
-      `Could not load adapter bundle: ${error instanceof Error ? error.message : "invalid bundle"}`,
+      `Could not load adapter bundle: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
   const persistent = process.argv.includes("--persistent");
