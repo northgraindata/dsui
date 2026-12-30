@@ -7,7 +7,11 @@ import { unzipSync } from "fflate";
 import type { Config, Connection, SnapshotFile } from "./model";
 
 import { ignored, safePath } from "./paths";
-import { forgetGithubToken, githubToken } from "./token-source";
+import {
+  forgetGithubToken,
+  type GithubAccess,
+  githubToken,
+} from "./token-source";
 
 function inside(root: string, path: string) {
   const difference = relative(root, path);
@@ -74,6 +78,7 @@ export async function remote(
   config: Config,
   item: Pick<Connection, "provider" | "instance" | "repository">,
   signal: AbortSignal,
+  access: GithubAccess = "read",
 ) {
   if (item.provider === "github") {
     const repository = item.repository
@@ -92,15 +97,15 @@ export async function remote(
       token:
         config.githubToken ??
         (tokenSource
-          ? await githubToken(tokenSource, owner, signal)
+          ? await githubToken(tokenSource, owner, signal, access)
           : undefined),
       github: true,
       // A token can be refused before the time it was said to last (the app
       // was uninstalled, or it was revoked): ask for a new one once.
       renew: tokenSource
         ? async () => {
-            forgetGithubToken(tokenSource, owner);
-            return githubToken(tokenSource, owner, signal);
+            forgetGithubToken(tokenSource, owner, access);
+            return githubToken(tokenSource, owner, signal, access);
           }
         : undefined,
     };
