@@ -19,12 +19,21 @@ export interface GithubTokenSource {
 
 const cache = new Map<string, { token: string; expiresAt: number }>();
 
-const keyOf = (source: GithubTokenSource, owner: string) =>
-  `${source.url}\0${owner}`;
+const keyOf = (
+  source: GithubTokenSource,
+  owner: string,
+  access: GithubAccess,
+) => `${source.url}\0${owner}\0${access}`;
+
+export type GithubAccess = "read" | "write";
 
 /** Forget a token, e.g. because GitHub refused it before the time it was said to last. */
-export function forgetGithubToken(source: GithubTokenSource, owner: string) {
-  cache.delete(keyOf(source, owner));
+export function forgetGithubToken(
+  source: GithubTokenSource,
+  owner: string,
+  access: GithubAccess = "read",
+) {
+  cache.delete(keyOf(source, owner, access));
 }
 
 /** For tests: every cached token. */
@@ -41,15 +50,17 @@ export async function githubToken(
   source: GithubTokenSource,
   owner: string,
   signal: AbortSignal,
-  now: () => number = Date.now,
+  access: GithubAccess = "read",
 ): Promise<string> {
-  const key = keyOf(source, owner);
+  const key = keyOf(source, owner, access);
   const cached = cache.get(key);
-  if (cached && cached.expiresAt - EXPIRY_MARGIN_MS > now())
+  if (cached && cached.expiresAt - EXPIRY_MARGIN_MS > Date.now())
     return cached.token;
 
   const url = new URL(source.url);
   url.searchParams.set("owner", owner);
+  // Without this the service hands out a token that can only read.
+  if (access === "write") url.searchParams.set("access", access);
   let response: Response;
   try {
     response = await fetch(url, {
@@ -64,6 +75,16 @@ export async function githubToken(
     if (signal.aborted) throw error;
     // Retried later by the fetch schedule: the broker may just be unreachable.
     throw new Error("Could not reach the GitHub token service");
+  }
+  if (access === "write" && response.status === 403) {
+    const refusal = z
+      .object({ reason: z.string() })
+      .safeParse(await response.json().catch(() => null));
+    throw new PluginRequestError(
+      refusal.data?.reason === "not-granted"
+        ? "The DSUI Cloud GitHub App may not write to this account yet. An owner has to accept its permissions on GitHub."
+        : "Pull requests are not allowed for this repository. Turn on Allow PRs for it in DSUI Cloud, under Code repositories.",
+    );
   }
   if (
     response.status === 401 ||

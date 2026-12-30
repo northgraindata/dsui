@@ -108,7 +108,7 @@ export async function approveChange(
     throw new PluginRequestError(
       "Pull requests are only supported for GitHub repositories",
     );
-  const source = await remote(config, item, signal);
+  const source = await remote(config, item, signal, "write");
   if (!source.token)
     throw new PluginRequestError(
       "Add a GitHub token that can write to this repository",
@@ -141,7 +141,7 @@ async function publish(
     throw new PluginRequestError(
       "Pull requests are only supported for GitHub repositories",
     );
-  const source = await remote(config, item, signal);
+  const source = await remote(config, item, signal, "write");
   if (!source.token)
     throw new PluginRequestError(
       "Add a GitHub token that can write to this repository",

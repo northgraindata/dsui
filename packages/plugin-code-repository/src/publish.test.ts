@@ -6,6 +6,7 @@ import {
   mergeChange,
   openDraftChange,
 } from "./publish";
+import { clearGithubTokens } from "./token-source";
 
 const version = "a".repeat(40);
 const item: Connection = {
@@ -171,4 +172,64 @@ test("a merge GitHub holds back names the open pull request and asks for an appr
   await expect(
     mergeChange(config, item, change, "1234", AbortSignal.timeout(5_000)),
   ).rejects.toThrow("https://github.test/1");
+});
+
+/** DSUI Cloud's token service, which hands out a read-only token unless asked otherwise. */
+function cloud(writing: "allowed" | "not-allowed" | "not-granted") {
+  clearGithubTokens();
+  const written: (string | null)[] = [];
+  const spy = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+        const url = new URL(String(input));
+        if (url.origin === "https://panel.example.com") {
+          const access = url.searchParams.get("access") ?? "read";
+          if (access === "write" && writing !== "allowed")
+            return Response.json({ reason: writing }, { status: 403 });
+          return Response.json({
+            token: access,
+            expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+          });
+        }
+        const bearer = new Headers(init?.headers).get("Authorization");
+        if (init?.method === "POST") written.push(bearer);
+        if (init?.method === "POST" && bearer !== "Bearer write")
+          return new Response("{}", { status: 403 });
+        const path = url.pathname.replace("/repos/org/repo", "");
+        if (path.startsWith("/git/ref/heads/"))
+          return Response.json({ object: { sha: version } });
+        if (path.startsWith("/git/trees/"))
+          return Response.json({ truncated: false, tree: [] });
+        if (path === "/pulls")
+          return Response.json({ html_url: "https://pr", number: 7 });
+        return Response.json({ sha: "c".repeat(40) });
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    ),
+  );
+  restore = () => spy.mockRestore();
+  return written;
+}
+
+const fromCloud = configSchema.parse({
+  githubTokenSource: {
+    url: "https://panel.example.com/github/token",
+    secret: "s",
+  },
+});
+const publishDraft = () =>
+  openDraftChange(fromCloud, item, change, "x1", new AbortController().signal);
+
+test("publishing asks DSUI Cloud for a token that may write", async () => {
+  const written = cloud("allowed");
+  expect((await publishDraft()).number).toBe(7);
+  expect(new Set(written)).toEqual(new Set(["Bearer write"]));
+});
+
+test("a refused write token says what to change", async () => {
+  cloud("not-allowed");
+  await expect(publishDraft()).rejects.toThrow("Allow PRs");
+  restore();
+  cloud("not-granted");
+  await expect(publishDraft()).rejects.toThrow("GitHub App");
 });
